@@ -167,6 +167,24 @@ public final class Claims implements ClaimService {
     /** One charge in flight per player: buyer to their hold. Server thread only. */
     private final Map<UUID, Hold> holds = new HashMap<>();
 
+    /** Holds a player reset dropped (PR16): when the bank answers, nothing is completed and nothing paid back. Server thread only. */
+    private final Set<Hold> resetHolds = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+
+    /**
+     * A player reset (PR16): drops the player's charge in flight if it started before the reset ({@code before}, a local time),
+     * so the answer completes nothing and pays nothing back (the bank the money came from was wiped by the reset). Returns
+     * whether one was dropped.
+     */
+    public boolean dropHoldForReset(UUID player, long before) {
+        Hold h = holds.get(player);
+        if (h == null || h.since() > before) {
+            return false;
+        }
+        holds.remove(player, h);
+        resetHolds.add(h);
+        return true;
+    }
+
     private boolean busy(ServerPlayer player) {
         Hold h = holds.get(player.getUUID());
         return h != null && h.live();
@@ -203,6 +221,12 @@ public final class Claims implements ClaimService {
         holds.put(buyer, hold);
         Consumer<Boolean> answered = paid -> {
             holds.remove(buyer, hold);
+            if (resetHolds.remove(hold)) {
+                // the buyer was reset while the bank answered: no claim, and no pay-back into the new player's bank (PR16)
+                BSPRegionGuard.LOGGER.info("{} for {} was answered after a player reset: nothing bought, nothing paid back", reason, buyer);
+                then.accept(new ClaimResult(false, "Your player was reset; nothing was bought.", hold.plotId(), price));
+                return;
+            }
             if (!paid) {
                 then.accept(new ClaimResult(false, "The bank did not take " + BspCore.money(price)
                         + ": your balance is too low, or the bank could not be reached. Nothing was bought.", hold.plotId(), price));
@@ -628,6 +652,20 @@ public final class Claims implements ClaimService {
         } else {
             coinRefund = 0;
         }
+        release(store, claim);
+        MinecraftForge.EVENT_BUS.post(new ClaimAbandonedEvent(player, claimId, level.dimension(), refund > 0 ? refund : coinRefund, bounds));
+        String back = refund <= 0 ? "" : (owner ? "; your bank gets " : "; the owner's bank gets ") + BspCore.money(refund) + " back";
+        if (coinRefund > 0) {
+            back += (owner ? "; you get " : "; the owner gets ") + Prices.worthText(coinRefund) + " back";
+        }
+        return ClaimResult.ok("You gave up " + claimId + back + ".", claimId, refund > 0 ? refund : coinRefund);
+    }
+
+    /**
+     * The claim leaves its owner: an admin plot goes back on sale at its original price with owners and members cleared,
+     * an outlined claim is removed.
+     */
+    private static void release(RegionStore store, Region claim) {
         if (ClaimData.ORIGIN_PLOT.equals(ClaimData.origin(claim))) {
             // an admin plot goes back on sale at its original price
             for (UUID u : new ArrayList<>(claim.owners())) {
@@ -647,12 +685,30 @@ public final class Claims implements ClaimService {
         } else {
             store.remove(claim.id());
         }
-        MinecraftForge.EVENT_BUS.post(new ClaimAbandonedEvent(player, claimId, level.dimension(), refund > 0 ? refund : coinRefund, bounds));
-        String back = refund <= 0 ? "" : (owner ? "; your bank gets " : "; the owner's bank gets ") + BspCore.money(refund) + " back";
-        if (coinRefund > 0) {
-            back += (owner ? "; you get " : "; the owner gets ") + Prices.worthText(coinRefund) + " back";
+    }
+
+    /**
+     * The staff/system path (player reset, PR16): gives a claim up with no player acting and <b>no refund</b>, as
+     * {@link #abandon} would otherwise (admin plot back on sale, outlined claim removed). {@link ClaimAbandonedEvent} is
+     * posted as usual with refund 0 and {@link ClaimAbandonedEvent#system()} true; its player is {@code owner} (the
+     * online player, else a Forge fake player with the owner's profile), so listeners that read the player keep working.
+     * Returns false when there is no claim of that id in this world.
+     */
+    public boolean abandonWithoutRefund(ServerLevel level, String claimId, UUID owner, String ownerName) {
+        RegionStore store = RegionStore.get(level);
+        Region claim = store.get(claimId);
+        if (claim == null || claim.type() != RegionType.CLAIM) {
+            return false;
         }
-        return ClaimResult.ok("You gave up " + claimId + back + ".", claimId, refund > 0 ? refund : coinRefund);
+        Cuboid bounds = claim.bounds();
+        String id = claim.id();
+        release(store, claim);
+        ServerPlayer actor = level.getServer().getPlayerList().getPlayer(owner);
+        if (actor == null) {
+            actor = net.minecraftforge.common.util.FakePlayerFactory.get(level, new com.mojang.authlib.GameProfile(owner, ownerName == null || ownerName.isBlank() ? "[reset]" : ownerName));
+        }
+        MinecraftForge.EVENT_BUS.post(new ClaimAbandonedEvent(actor, id, level.dimension(), 0, bounds, true));
+        return true;
     }
 
     // ------------------------------------------------------------------ the Land Office (CR-1 to CR-3)

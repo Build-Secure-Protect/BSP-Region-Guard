@@ -290,6 +290,7 @@ public class EdgeLinkGameTests {
         RegionMirror here = RegionMirror.startWith(level.getServer(), new MemoryBackend(), "beta");
         RegionMirror.setActive(here);
         BlockPos o = h.absolutePos(new BlockPos(3, 0, 3));
+        Map<BlockPos, net.minecraft.world.level.block.state.BlockState> ground = layGround(level, o.getX(), o.getZ(), 1, new java.util.HashMap<>());
         try {
             double x = o.getX() + 0.5, z = o.getZ() + 0.5;
             MinecraftForge.EVENT_BUS.post(new RemoteMessageEvent("alpha", EdgeLinks.KIND_ARRIVAL, dim, Region.GLOBAL_ID,
@@ -307,6 +308,7 @@ public class EdgeLinkGameTests {
             MovementTracker.clearAll();
             RegionMirror.setActive(null);
             player.discard();
+            ground.forEach((p, st) -> level.setBlock(p, st, 2));
         }
         h.succeed();
     }
@@ -330,11 +332,12 @@ public class EdgeLinkGameTests {
         BlockPos pillar = h.absolutePos(new BlockPos(2, 0, 2));
         // and a small tree on the world's surface above it (the owner's test world is spruce forest): the old search
         // refused the trunk's top, capped by leaves, and fell back to the traveller's own height, into the cave
+        // on dry ground laid over the real surface (the random world may have sea there)
+        java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> saved = layGround(level, pillar.getX(), pillar.getZ(), 1, new java.util.HashMap<>());
         BlockPos base = new BlockPos(pillar.getX(), level.getHeight(surfaceMap, pillar.getX(), pillar.getZ()), pillar.getZ());
-        java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> saved = new java.util.HashMap<>();
         for (int y = 0; y <= 4; y++) {
             BlockPos p = base.above(y);
-            saved.put(p, level.getBlockState(p));
+            saved.putIfAbsent(p, level.getBlockState(p));
             level.setBlock(p, (y < 4 ? net.minecraft.world.level.block.Blocks.SPRUCE_LOG : net.minecraft.world.level.block.Blocks.SPRUCE_LEAVES).defaultBlockState()
                     .trySetValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true), 2);
         }
@@ -353,8 +356,9 @@ public class EdgeLinkGameTests {
         net.minecraft.world.level.block.state.BlockState[] pools = {net.minecraft.world.level.block.Blocks.LAVA.defaultBlockState(), net.minecraft.world.level.block.Blocks.WATER.defaultBlockState()};
         for (int i = 0; i < pools.length; i++) {
             BlockPos col = h.absolutePos(new BlockPos(6 + 4 * i, 0, 6));
+            java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> pad = layGround(level, col.getX(), col.getZ(), 1, new java.util.HashMap<>());
             BlockPos poolPos = new BlockPos(col.getX(), level.getHeight(surfaceMap, col.getX(), col.getZ()), col.getZ());
-            net.minecraft.world.level.block.state.BlockState before = level.getBlockState(poolPos);
+            pad.putIfAbsent(poolPos, level.getBlockState(poolPos));
             level.setBlock(poolPos, pools[i], 2);
             try {
                 net.minecraft.world.phys.Vec3 s2 = WorldBorders.groundSpot(level, null, col.getX() + 0.5, col.getZ() + 0.5, h.absolutePos(new BlockPos(6, 2, 6)).getY());
@@ -366,7 +370,7 @@ public class EdgeLinkGameTests {
                         && level.getBlockState(feet).getCollisionShape(level, feet).isEmpty(), "on dry, solid ground beside the " + what + ": " + level.getBlockState(below));
                 h.assertTrue(feet.getY() >= level.getHeight(surfaceMap, feet.getX(), feet.getZ()) - 1, "on the surface beside the " + what);
             } finally {
-                level.setBlock(poolPos, before, 2);
+                pad.forEach((p, st) -> level.setBlock(p, st, 2));
             }
         }
         h.succeed();
@@ -429,5 +433,28 @@ public class EdgeLinkGameTests {
             EdgeLinks.clearAll();
         }
         h.succeed();
+    }
+
+    /**
+     * Lays dry stone ground with two free blocks above it on the world's real surface, in the square of the given radius
+     * around (x0, z0), and returns what it replaced (first state kept) for putting back. The GameTest world has a random
+     * seed: without this the arrival tests landed on whatever was above them, and an ocean there failed them.
+     */
+    private static Map<BlockPos, net.minecraft.world.level.block.state.BlockState> layGround(ServerLevel level, int x0, int z0, int radius,
+                                                                                                Map<BlockPos, net.minecraft.world.level.block.state.BlockState> saved) {
+        var surfaceMap = net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES;
+        for (int x = x0 - radius; x <= x0 + radius; x++) {
+            for (int z = z0 - radius; z <= z0 + radius; z++) {
+                level.getChunk(x >> 4, z >> 4);
+                int y = level.getHeight(surfaceMap, x, z);
+                BlockPos ground = new BlockPos(x, y - 1, z);
+                for (int dy = 0; dy <= 2; dy++) {
+                    BlockPos p = ground.above(dy);
+                    saved.putIfAbsent(p, level.getBlockState(p));
+                    level.setBlock(p, (dy == 0 ? net.minecraft.world.level.block.Blocks.STONE : net.minecraft.world.level.block.Blocks.AIR).defaultBlockState(), 2);
+                }
+            }
+        }
+        return saved;
     }
 }

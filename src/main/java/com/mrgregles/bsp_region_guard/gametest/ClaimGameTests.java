@@ -474,4 +474,170 @@ public class ClaimGameTests {
         }
         h.succeed();
     }
+
+    /**
+     * PR16: BSP-Core reset a player. Every claim they alone own, in every world, is given up with no refund (the admin plot
+     * back on sale with owners and members cleared, the outlined claim removed), except one bought more than the clock grace
+     * after the reset; they leave co-owned claims (what they paid cleared when they bought it) and other players' claims;
+     * other regions keep them; their waiting coins are dropped. A repeat finds nothing.
+     */
+    @GameTest(template = EMPTY)
+    public void a_reset_player_is_forgotten_with_no_refund(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        var server = level.getServer();
+        ServerLevel nether = server.getLevel(net.minecraft.world.level.Level.NETHER);
+        java.util.UUID gone = java.util.UUID.randomUUID(), friend = java.util.UUID.randomUUID();
+        long resetMs = System.currentTimeMillis();
+        Region plot = new Region("rs_plot", level.dimension(), Cuboid.of(h.absolutePos(new BlockPos(1, 1, 1)), h.absolutePos(new BlockPos(3, 3, 3))), RegionType.CLAIM);
+        plot.addOwner(gone);
+        plot.addMember(friend);
+        plot.typeData().putString(ClaimData.ORIGIN, ClaimData.ORIGIN_PLOT);
+        ClaimData.set(plot, ClaimData.ORIGINAL_PRICE, 100);
+        ClaimData.set(plot, ClaimData.BOUGHT_FOR, 100);
+        ClaimData.set(plot, ClaimData.BOUGHT_AT, resetMs - 60_000);
+        Region open = new Region("rs_open", level.dimension(), Cuboid.of(h.absolutePos(new BlockPos(5, 1, 1)), h.absolutePos(new BlockPos(7, 3, 3))), RegionType.CLAIM);
+        open.addOwner(gone);
+        open.typeData().putString(ClaimData.ORIGIN, ClaimData.ORIGIN_OPEN);
+        ClaimData.set(open, ClaimData.BOUGHT_FOR, 50);
+        Region shared = new Region("rs_shared", level.dimension(), Cuboid.of(h.absolutePos(new BlockPos(1, 1, 5)), h.absolutePos(new BlockPos(3, 3, 7))), RegionType.CLAIM);
+        shared.addOwner(friend);
+        shared.addOwner(gone);
+        ClaimData.set(shared, ClaimData.BOUGHT_FOR, 40); // the friend bought it
+        Region boughtShared = new Region("rs_bought_shared", level.dimension(), Cuboid.of(h.absolutePos(new BlockPos(9, 1, 5)), h.absolutePos(new BlockPos(10, 3, 7))), RegionType.CLAIM);
+        boughtShared.addOwner(gone); // the reset player bought it, then the friend was made an owner
+        boughtShared.addOwner(friend);
+        ClaimData.set(boughtShared, ClaimData.BOUGHT_FOR, 80);
+        ClaimData.set(boughtShared, ClaimData.BOUGHT_COINS, 9);
+        ClaimData.set(boughtShared, ClaimData.BOUGHT_AT, resetMs - 1_000);
+        Region area = new Region("rs_area", level.dimension(), Cuboid.of(h.absolutePos(new BlockPos(1, 1, 9)), h.absolutePos(new BlockPos(3, 3, 10))), RegionType.PROTECTED);
+        area.addOwner(gone);
+        Region skewed = new Region("rs_skew", level.dimension(), Cuboid.of(h.absolutePos(new BlockPos(5, 1, 9)), h.absolutePos(new BlockPos(7, 3, 10))), RegionType.CLAIM);
+        skewed.addOwner(gone);
+        ClaimData.set(skewed, ClaimData.BOUGHT_AT, resetMs + 5_000); // "after" only by a clock difference between servers
+        Region friends = new Region("rs_friend", level.dimension(), Cuboid.of(h.absolutePos(new BlockPos(5, 1, 5)), h.absolutePos(new BlockPos(7, 3, 7))), RegionType.CLAIM);
+        friends.addOwner(friend);
+        friends.addMember(gone);
+        Region fresh = new Region("rs_new", level.dimension(), Cuboid.of(h.absolutePos(new BlockPos(9, 1, 1)), h.absolutePos(new BlockPos(10, 3, 3))), RegionType.CLAIM);
+        fresh.addOwner(gone);
+        ClaimData.set(fresh, ClaimData.BOUGHT_AT, resetMs + 60_000); // bought after the reset, before it reached a late server
+        Region far = nether == null ? null : new Region("rs_nether", nether.dimension(), Cuboid.of(new BlockPos(9001, 60, 9001), new BlockPos(9003, 62, 9003)), RegionType.CLAIM);
+        if (far != null) {
+            far.addOwner(gone);
+        }
+        for (Region r : java.util.List.of(plot, open, shared, boughtShared, area, skewed, friends, fresh)) {
+            store(h).add(r);
+        }
+        if (far != null) {
+            RegionStore.get(nether).add(far);
+        }
+        PendingCoins.refund(server, gone, 7);
+        java.util.List<com.mrgregles.bsp_region_guard.api.event.ClaimAbandonedEvent> events = new java.util.ArrayList<>();
+        Consumer<com.mrgregles.bsp_region_guard.api.event.ClaimAbandonedEvent> listener = e -> {
+            if (e.claimId().startsWith("rs_")) {
+                events.add(e);
+            }
+        };
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.NORMAL, false,
+                com.mrgregles.bsp_region_guard.api.event.ClaimAbandonedEvent.class, listener);
+        try {
+            h.assertTrue(PendingCoins.owed(server, gone) == 7, "coins wait for the offline player");
+            var done = com.mrgregles.bsp_region_guard.claim.PlayerForget.forget(server, gone, "rg_reset", resetMs);
+            int claims = far != null ? 4 : 3;
+            h.assertTrue(done.claimsGivenUp() == claims && done.regionsLeft() == 3 && done.coinsDropped() == 7, "given up " + claims + ", left 3, dropped 7: " + done);
+            h.assertTrue(plot.type() == RegionType.PLOT_FOR_SALE && plot.owners().isEmpty() && plot.members().isEmpty() && ClaimData.price(plot) == 100
+                    && ClaimData.boughtFor(plot) == 0 && store(h).get("rs_plot") == plot, "the admin plot is back on sale at its price, owners and members cleared");
+            h.assertFalse(store(h).has("rs_open"), "the outlined claim is removed");
+            h.assertTrue(shared.owners().equals(java.util.Set.of(friend)) && store(h).has("rs_shared") && ClaimData.boughtFor(shared) == 40,
+                    "a co-owned claim stays with the other owner, who keeps what they paid");
+            h.assertTrue(boughtShared.owners().equals(java.util.Set.of(friend)) && ClaimData.boughtFor(boughtShared) == 0 && ClaimData.boughtCoins(boughtShared) == 0
+                    && ClaimData.boughtAt(boughtShared) == resetMs - 1_000, "a co-owned claim the reset player bought: their payment cleared, the date kept");
+            h.assertTrue(area.isOwner(gone), "a region that is not a claim keeps them");
+            h.assertFalse(store(h).has("rs_skew"), "a claim only seconds 'after' the reset (clocks) is given up");
+            h.assertTrue(friends.members().isEmpty() && friends.isOwner(friend), "taken off a friend's claim");
+            h.assertTrue(fresh.isOwner(gone) && store(h).has("rs_new"), "a claim bought after the reset is kept");
+            h.assertTrue(far == null || !RegionStore.get(nether).has("rs_nether"), "every world, the Nether too");
+            h.assertTrue(PendingCoins.owed(server, gone) == 0, "the waiting coins are dropped");
+            h.assertTrue(events.size() == claims, "one abandon event per claim given up: " + events.size());
+            for (var e : events) {
+                h.assertTrue(e.system() && e.refund() == 0 && gone.equals(e.getEntity().getUUID()) && e.getEntity().getServer() != null,
+                        "a system abandon, no refund, the owner (a fake player) as its player: " + e.claimId());
+            }
+            h.assertTrue(com.mrgregles.bsp_region_guard.claim.PlayerForget.forget(server, gone, "rg_reset", resetMs).nothing() && events.size() == claims,
+                    "a repeat finds nothing");
+        } finally {
+            net.minecraftforge.common.MinecraftForge.EVENT_BUS.unregister(listener);
+            for (String id : java.util.List.of("rs_plot", "rs_open", "rs_shared", "rs_bought_shared", "rs_area", "rs_skew", "rs_friend", "rs_new")) {
+                store(h).remove(id);
+            }
+            if (far != null) {
+                RegionStore.get(nether).remove("rs_nether");
+            }
+            PendingCoins.forget(server, gone);
+        }
+        h.succeed();
+    }
+
+    /** PR16: a purchase waiting for the bank when its buyer is reset completes nothing and pays nothing back. */
+    @GameTest(template = EMPTY)
+    public void a_purchase_in_flight_is_dropped_by_a_reset(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        ServerPlayer buyer = TestPlayers.mockServerPlayer(h);
+        allowClaims(true);
+        Region plot = new Region("rs_inflight", level.dimension(), Cuboid.of(h.absolutePos(new BlockPos(1, 1, 1)), h.absolutePos(new BlockPos(4, 4, 4))), RegionType.PLOT_FOR_SALE);
+        ClaimData.set(plot, ClaimData.PRICE, 50);
+        store(h).add(plot);
+        BspCore.holdChargeAnswers(true);
+        try {
+            fund(buyer, 100);
+            AtomicReference<ClaimResult> got = new AtomicReference<>();
+            Claims.INSTANCE.purchasePlot(buyer, "rs_inflight", got::set);
+            h.assertTrue(got.get() == null, "waiting for the bank");
+            com.mrgregles.bsp_region_guard.claim.PlayerForget.forget(level.getServer(), buyer.getUUID(), buyer.getGameProfile().getName(), System.currentTimeMillis());
+            BspCore.releaseChargeAnswers();
+            h.assertTrue(got.get() != null && !got.get().ok() && got.get().message().contains("reset"), "answered: nothing bought: " + (got.get() == null ? null : got.get().message()));
+            h.assertTrue(plot.type() == RegionType.PLOT_FOR_SALE && plot.owners().isEmpty(), "the plot is still for sale");
+            h.assertTrue(BspCore.balance(buyer) == 50, "nothing paid back into the bank (the reset wiped the bank the money came from)");
+            ClaimResult next = Claims.INSTANCE.quotePlot(buyer, "rs_inflight");
+            h.assertFalse(next.message().contains("still going through"), "no hold left: " + next.message());
+        } finally {
+            BspCore.holdChargeAnswers(false);
+            allowClaims(false);
+            store(h).remove("rs_inflight");
+            buyer.discard();
+        }
+        h.succeed();
+    }
+
+    /**
+     * PR16: the reset listener is found by class name and reads the getters by reflection; a missing class registers nothing;
+     * the server's start registered BSP-Core's event exactly when this BSP-Core has it.
+     */
+    @GameTest(template = EMPTY)
+    public void the_reset_listener_is_found_by_class_name(GameTestHelper h) {
+        var server = h.getLevel().getServer();
+        String fake = FakeResetEvent.class.getName();
+        h.assertTrue(BspCore.isListeningForPlayerReset(BspCore.PLAYER_RESET_FORGOTTEN) == BspCore.hasPlayerResetEvent(),
+                "the server's start listens to BSP-Core's event when this BSP-Core has it (has it: " + BspCore.hasPlayerResetEvent() + ")");
+        java.util.List<Object[]> heard = new java.util.ArrayList<>();
+        BspCore.PlayerResetListener record = (s, player, name, resetMs, origin) -> heard.add(new Object[]{s, player, name, resetMs, origin});
+        try {
+            h.assertFalse(BspCore.listenForPlayerReset("com.mrgregles.bsp_core.api.event.NoSuchResetEvent", record), "no event class: nothing registered");
+            h.assertFalse(BspCore.isListeningForPlayerReset("com.mrgregles.bsp_core.api.event.NoSuchResetEvent"), "and nothing remembered");
+            h.assertFalse(BspCore.listenForPlayerReset(String.class.getName(), record), "not an event: nothing registered");
+            h.assertTrue(BspCore.listenForPlayerReset(fake, record), "registered by class name");
+            h.assertTrue(BspCore.listenForPlayerReset(fake, record), "a second start registers nothing more");
+            java.util.UUID who = java.util.UUID.randomUUID();
+            net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new FakeResetEvent(server, who, "rg_reset", 42L, true));
+            h.assertTrue(heard.size() == 1, "heard once: " + heard.size());
+            Object[] got = heard.get(0);
+            h.assertTrue(got[0] == server && who.equals(got[1]) && "rg_reset".equals(got[2]) && Long.valueOf(42L).equals(got[3]) && Boolean.TRUE.equals(got[4]),
+                    "the getters are read by reflection");
+            BspCore.stopListeningForPlayerReset(fake);
+            net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new FakeResetEvent(server, who, "rg_reset", 43L, false));
+            h.assertTrue(heard.size() == 1 && !BspCore.isListeningForPlayerReset(fake), "unregistered: not heard again");
+        } finally {
+            BspCore.stopListeningForPlayerReset(fake);
+        }
+        h.succeed();
+    }
 }

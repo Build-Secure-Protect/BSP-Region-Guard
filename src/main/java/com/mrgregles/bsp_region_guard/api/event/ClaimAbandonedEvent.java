@@ -5,15 +5,26 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 
-/** Fired on the Forge bus after a player gave a claim up; the refund (in Shatter Pieces) has been sent to the bank. Not cancellable. */
+/**
+ * Fired on the Forge bus after a player gave a claim up; the refund (in Shatter Pieces) has been sent to the bank. Not cancellable.
+ * When {@link #system()} is true nobody acted: BSP-Core reset the player (PR16), no refund was paid, and the player is the claim's
+ * owner (online, or a Forge fake player with the owner's profile).
+ */
 public class ClaimAbandonedEvent extends PlayerEvent {
     private final String claimId;
     private final ResourceKey<Level> dimension;
     private final long refund;
+    private final boolean system;
 
     /** Fired by Region Guard; other mods only listen. */
     public ClaimAbandonedEvent(ServerPlayer player, String claimId, ResourceKey<Level> dimension, long refund, @org.jetbrains.annotations.Nullable com.mrgregles.bsp_region_guard.api.Cuboid bounds) {
+        this(player, claimId, dimension, refund, bounds, false);
+    }
+
+    /** Fired by Region Guard; other mods only listen. {@code system}: given up with no player acting (a player reset). */
+    public ClaimAbandonedEvent(ServerPlayer player, String claimId, ResourceKey<Level> dimension, long refund, @org.jetbrains.annotations.Nullable com.mrgregles.bsp_region_guard.api.Cuboid bounds, boolean system) {
         super(player);
+        this.system = system;
         this.claimId = claimId;
         this.dimension = dimension;
         this.refund = refund;
@@ -33,6 +44,11 @@ public class ClaimAbandonedEvent extends PlayerEvent {
     /** What went back into the owner's bank, in Shatter Pieces (0 when nothing). */
     public long refund() {
         return refund;
+    }
+
+    /** True when nobody acted: BSP-Core reset the claim's owner, so no refund was paid (PR16). */
+    public boolean system() {
+        return system;
     }
 
     @org.jetbrains.annotations.Nullable

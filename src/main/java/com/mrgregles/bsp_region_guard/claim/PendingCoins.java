@@ -44,6 +44,17 @@ public final class PendingCoins extends SavedData {
         return get(server).owed.getOrDefault(player, 0L);
     }
 
+    /** Drops what was waiting for this player (player reset, PR16); returns what it was, in copper-coin units. */
+    public static long forget(MinecraftServer server, UUID player) {
+        PendingCoins data = get(server);
+        Long copper = data.owed.remove(player);
+        if (copper == null) {
+            return 0;
+        }
+        data.setDirty();
+        return copper;
+    }
+
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;

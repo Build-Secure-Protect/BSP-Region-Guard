@@ -2,6 +2,7 @@ package com.mrgregles.bsp_region_guard;
 
 import com.mojang.logging.LogUtils;
 import com.mrgregles.bsp_region_guard.command.RegionCommands;
+import com.mrgregles.bsp_region_guard.compat.BspCore;
 import com.mrgregles.bsp_region_guard.compat.BspTeleport;
 import com.mrgregles.bsp_region_guard.compat.LuckPermsBridge;
 import com.mrgregles.bsp_region_guard.event.WandHandler;
@@ -82,6 +83,9 @@ public class BSPRegionGuard {
         MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_region_guard.claim.MapTiles::onServerTick);
         MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_region_guard.claim.PlotBlocks::onServerTick);
         MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_region_guard.protection.EdgeLinks::onRemoteMessage);
+        // PR16: BSP-Core's player reset, by class name (the BSP-Core jar built against may predate the event)
+        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.server.ServerStartingEvent e) ->
+                BspCore.listenForPlayerReset(BspCore.PLAYER_RESET_FORGOTTEN, com.mrgregles.bsp_region_guard.claim.PlayerForget::onForgotten));
         MinecraftForge.EVENT_BUS.addListener(this::onServerStarted);
         MinecraftForge.EVENT_BUS.addListener(this::onServerStopped);
         registerProtection(MinecraftForge.EVENT_BUS);

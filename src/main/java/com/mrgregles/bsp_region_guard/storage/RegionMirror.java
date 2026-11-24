@@ -73,6 +73,18 @@ public final class RegionMirror {
         }
     });
     private volatile int delivered;
+    /**
+     * Regions removed here, "dimension|id" to the removal's number in {@link #removals}: a reconcile whose fetch began before
+     * the removal skips their rows, since its fetch can be older than the tombstone (a player reset's given-up claim came back).
+     * Server thread only; the oldest are forgotten past a few hundred.
+     */
+    private final Map<String, Long> removedHere = new java.util.LinkedHashMap<>(64, 0.75f, false) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, Long> eldest) {
+            return size() > 512;
+        }
+    };
+    private long removals;
 
     private RegionMirror(MinecraftServer server, MirrorBackend backend, String serverId, int pollSeconds, boolean threaded) {
         this.server = server;
@@ -320,6 +332,8 @@ public final class RegionMirror {
             if (key.startsWith(dim + "|") && !present.contains(key)) {
                 gone.add(key.substring(dim.length() + 1));
                 pushed.remove(key);
+                removedHere.remove(key);
+                removedHere.put(key, ++removals);
             }
         }
         if (rows.isEmpty() && gone.isEmpty()) {
@@ -353,14 +367,16 @@ public final class RegionMirror {
      */
     public void reconcile(ServerLevel level) {
         String dim = level.dimension().location().toString();
+        long removalsBefore = removals; // called on the server thread, like every removal
         submit(() -> {
             List<MirrorBackend.RegionRow> rows = backend.fetchRegions(serverId, dim);
-            server.execute(() -> merge(level, rows));
+            server.execute(() -> merge(level, rows, removalsBefore));
         });
     }
 
-    private void merge(ServerLevel level, List<MirrorBackend.RegionRow> rows) {
+    private void merge(ServerLevel level, List<MirrorBackend.RegionRow> rows, long removalsBefore) {
         RegionStore store = RegionStore.get(level);
+        String dimKey = level.dimension().location().toString() + "|";
         int replaced = 0, removed = 0, added = 0;
         Set<String> seen = new HashSet<>();
         java.util.Map<String, Integer> rowVersions = new java.util.HashMap<>();
@@ -378,6 +394,10 @@ public final class RegionMirror {
             }
             if (local != null && local.version() >= row.version()) {
                 continue;
+            }
+            Long removedAs = removedHere.get(dimKey + row.id());
+            if (local == null && removedAs != null && removedAs > removalsBefore) {
+                continue; // removed here after the fetch began: its tombstone is on the way, the fetched row is older
             }
             try {
                 Region fromDb = deserialize(row.data());

@@ -4,6 +4,18 @@ All notable changes to BSP Region Guard. Format follows Keep a Changelog; versio
 
 ## [Unreleased]
 
+## [0.7.3] - 2026-11-24
+
+### Changed
+- Built against BSP-Core 1.23.0, so the older BSP-Core jars are no longer needed to build it. It still runs with the BSP-Core versions it ran with before.
+
+### Added (2026-11-24, player reset: BSP Core decision PR16)
+- **A player reset with BSP Core's `/bsp player reset` now also starts the player over in Region Guard.** On every server the reset reaches, in every world: each claim the player owns alone is given up with **no refund** (an admin plot goes back on sale at its price with its owners and members cleared; an outlined claim is removed). The player is taken off claims and plots they share or are a member of; a claim with other owners stays with them, and if the reset player bought it, what they paid is cleared so a later give-up refunds nobody their money. Other regions (protected areas, open areas, mines) keep the player. A purchase of theirs still waiting for the bank completes nothing and pays nothing back. Coins waiting for their next login are dropped. A server that was down at the reset does it when the reset reaches it, even hours later; a claim bought after the reset is kept. Doing it twice changes nothing more.
+- `ClaimAbandonedEvent` is posted for each claim given up, with the new `system()` true and refund 0; its player is the owner (online, or a fake player with their profile). Region Guard finds BSP Core's event by class name, so it still runs with an older BSP Core (then nothing happens on a reset). Server side only; no protocol change. Untested on a real server and with the BSP Core build that has the event.
+
+### Fixed (2026-11-24, shared storage)
+- A region removed while shared storage was reading this server's regions (at a world's load or `/rg storage sync`) could come back from the older copy just read. Removals made after the read began are now skipped by it; the removal's tombstone follows as before.
+
 ## [0.7.2] - 2026-11-20
 
 The BANNED inventory button now comes after BSP Server Utilities' SUPPORT BSP key. Client side only: **network protocol 13 and API version 9, as in 0.7.1,** so 0.7.2 players and servers work with 0.7.1 ones.

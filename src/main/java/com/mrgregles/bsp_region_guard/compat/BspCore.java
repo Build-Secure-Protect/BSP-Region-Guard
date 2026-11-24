@@ -256,4 +256,85 @@ public final class BspCore {
     public static void forgetPlacedTotem(ServerLevel level, BlockPos pos) {
         TotemLedger.get(level.getServer()).recordRemoved(GlobalPos.of(level.dimension(), pos));
     }
+
+    // ------------------------------------------------------------------ player reset (BSP-Core PlayerResetEvent, PR16)
+
+    /** BSP-Core's event, found by class name: the jar Region Guard builds against may be older than the event. */
+    public static final String PLAYER_RESET_FORGOTTEN = "com.mrgregles.bsp_core.api.event.PlayerResetEvent$Forgotten";
+
+    /** What a reset listener is told. */
+    @FunctionalInterface
+    public interface PlayerResetListener {
+        void forgotten(MinecraftServer server, UUID player, String name, long resetMs, boolean origin);
+    }
+
+    /** Class name to the listener registered for it on the Forge bus. */
+    private static final java.util.Map<String, java.util.function.Consumer<net.minecraftforge.eventbus.api.Event>> RESET_LISTENING = new java.util.HashMap<>();
+
+    /** Whether the BSP-Core running here has the player reset event. */
+    public static boolean hasPlayerResetEvent() {
+        try {
+            Class.forName(PLAYER_RESET_FORGOTTEN);
+            return true;
+        } catch (ClassNotFoundException | LinkageError e) {
+            return false;
+        }
+    }
+
+    /**
+     * Listens on the Forge bus for the event class {@code className} (BSP-Core's {@link #PLAYER_RESET_FORGOTTEN}),
+     * reading {@code getServer}, {@code getPlayer}, {@code getName}, {@code getResetMs} and {@code isOrigin} by
+     * reflection. Returns false and registers nothing when the class (or a getter) is missing: an older BSP-Core.
+     * Registers once per class name, however many times a server starts in this game.
+     */
+    @SuppressWarnings("unchecked")
+    public static boolean listenForPlayerReset(String className, PlayerResetListener listener) {
+        if (RESET_LISTENING.containsKey(className)) {
+            return true;
+        }
+        if (net.minecraftforge.fml.ModList.get() != null && !net.minecraftforge.fml.ModList.get().isLoaded("bsp_core")) {
+            return false;
+        }
+        Class<net.minecraftforge.eventbus.api.Event> type;
+        java.lang.reflect.Method server, player, name, resetMs, origin;
+        try {
+            Class<?> c = Class.forName(className);
+            if (!net.minecraftforge.eventbus.api.Event.class.isAssignableFrom(c)) {
+                return false;
+            }
+            type = (Class<net.minecraftforge.eventbus.api.Event>) c;
+            server = c.getMethod("getServer");
+            player = c.getMethod("getPlayer");
+            name = c.getMethod("getName");
+            resetMs = c.getMethod("getResetMs");
+            origin = c.getMethod("isOrigin");
+        } catch (ClassNotFoundException | NoSuchMethodException | LinkageError e) {
+            com.mrgregles.bsp_region_guard.BSPRegionGuard.LOGGER.info("BSP-Core has no player reset event ({}): Region Guard will not forget reset players", className);
+            return false;
+        }
+        java.util.function.Consumer<net.minecraftforge.eventbus.api.Event> consumer = e -> {
+            try {
+                listener.forgotten((MinecraftServer) server.invoke(e), (UUID) player.invoke(e), String.valueOf(name.invoke(e)),
+                        ((Number) resetMs.invoke(e)).longValue(), Boolean.TRUE.equals(origin.invoke(e)));
+            } catch (ReflectiveOperationException | RuntimeException ex) {
+                com.mrgregles.bsp_region_guard.BSPRegionGuard.LOGGER.error("Region Guard could not forget a reset player", ex);
+            }
+        };
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.NORMAL, false, type, consumer);
+        RESET_LISTENING.put(className, consumer);
+        return true;
+    }
+
+    /** Whether a listener for the event class {@code className} is registered. */
+    public static boolean isListeningForPlayerReset(String className) {
+        return RESET_LISTENING.containsKey(className);
+    }
+
+    /** For tests: takes the listener for {@code className} off the Forge bus, so a test can register it again. */
+    public static void stopListeningForPlayerReset(String className) {
+        var consumer = RESET_LISTENING.remove(className);
+        if (consumer != null) {
+            net.minecraftforge.common.MinecraftForge.EVENT_BUS.unregister(consumer);
+        }
+    }
 }

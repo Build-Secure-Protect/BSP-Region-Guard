@@ -692,3 +692,18 @@ Built and tested headless (the row arithmetic in `BannedButtonRowGameTests`, 135
 - [ ] A server with no support link (SUPPORT BSP hidden): BANNED stands right after KITS, as before.
 - [ ] Without Server Utilities installed: BANNED right after KITS, as before. Without BSP Core but with Server Utilities: BANNED right after SUPPORT BSP.
 - [ ] Walk out of the banned area while the inventory is open: BANNED goes away and SUPPORT BSP stays where it was. Walk back in: BANNED comes back after SUPPORT BSP.
+
+## 2026-11-24: player reset (BSP Core PR16)
+
+Built and tested headless (`ClaimGameTests`: the forgetting itself called directly, a purchase in flight, the listener found by class name; `MirrorGameTests`: a removal during a reconcile; 139 GameTests). Untested on a real server and with the BSP Core build that has `/bsp player reset` (the dev run has BSP Core 1.4.6, without the event). Needs that BSP Core on every server.
+- [ ] Player A buys an admin plot, outlines and buys an open-area claim, and is a member of player B's claim. `/bsp player reset A confirm`: the admin plot is for sale again at its price with no owner or members, the outlined claim is gone, A is no longer a member of B's claim, and A got no refund (bank and coins).
+- [ ] The server log says "Player reset of A ...: gave up 2 claim(s) with no refund, left 1 region(s) ...".
+- [ ] A claim in the Nether or the End goes too.
+- [ ] A claim A bought, with C added as a second owner (`/rg owner add`): it stays, with C as its only owner. When C gives it up later, C gets no refund (what A paid was cleared).
+- [ ] A protected region or mine with A as owner or member: A stays on it (only claims and plots forget A).
+- [ ] Coins waiting for A (a refund paid while A was offline with `claims.currency = coins`): dropped; A gets nothing at the next login.
+- [ ] Two servers: reset A on server 1; server 2 (up) forgets A's claims there at once. With server 2 stopped during the reset: it forgets them when it starts again (or within about 5 minutes).
+- [ ] A claim bought after the reset is kept.
+- [ ] A buys a plot while the bank is slow (a network server) and is reset before the purchase finishes: nothing is bought and nothing is paid back.
+- [ ] A Land Office open while a reset gives up a plot: the plot shows as for sale again.
+- [ ] A reset of a player who owns nothing: nothing logged by Region Guard, no error.

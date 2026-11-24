@@ -99,6 +99,42 @@ public class MirrorGameTests {
         h.succeed();
     }
 
+    /**
+     * A region removed here after a reconcile's fetch began (a player reset giving up a claim while the world loads) is not
+     * brought back by that fetch's older row; its tombstone follows.
+     */
+    @GameTest(template = EMPTY)
+    public void a_removal_during_a_reconcile_is_not_undone(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        String dim = level.dimension().location().toString();
+        MemoryBackend backend = new MemoryBackend();
+        RegionMirror before = RegionMirror.active();
+        RegionMirror mirror = RegionMirror.startWith(level.getServer(), backend, "alpha");
+        RegionMirror.setActive(mirror);
+        try {
+            mirror.drain();
+            Region r = new Region("mr_racing", level.dimension(), Cuboid.of(h.absolutePos(new BlockPos(1, 1, 1)), h.absolutePos(new BlockPos(3, 3, 3))), RegionType.CLAIM);
+            store(h).add(r);
+            mirror.drain();
+            h.assertTrue(row(backend, "alpha", dim, "mr_racing") != null, "pushed");
+            mirror.reconcile(level); // the fetch is queued first...
+            store(h).remove("mr_racing"); // ...and the removal's tombstone after it
+            mirror.drain();
+            h.assertTrue(store(h).get("mr_racing") == null, "the fetched row from before the removal did not bring it back");
+            MirrorBackend.RegionRow gone = row(backend, "alpha", dim, "mr_racing");
+            h.assertTrue(gone != null && gone.deleted(), "the tombstone was written");
+            mirror.reconcile(level);
+            mirror.drain();
+            h.assertTrue(store(h).get("mr_racing") == null, "a later reconcile reads the tombstone");
+        } catch (Exception e) {
+            h.fail(e.toString());
+        } finally {
+            RegionMirror.setActive(before);
+            store(h).remove("mr_racing");
+        }
+        h.succeed();
+    }
+
     @GameTest(template = EMPTY)
     public void reconcile_restores_from_the_database_and_pushes_unknown_locals(GameTestHelper h) {
         ServerLevel level = h.getLevel();
