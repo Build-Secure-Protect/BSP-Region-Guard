@@ -337,4 +337,114 @@ public final class BspCore {
             net.minecraftforge.common.MinecraftForge.EVENT_BUS.unregister(consumer);
         }
     }
+
+    // ------------------------------------------------------------------ season reset (BSP-Core SeasonEvent.Ended, SR11)
+
+    /** BSP-Core's season-end event, found by class name like the player reset. */
+    public static final String SEASON_ENDED = "com.mrgregles.bsp_core.api.event.SeasonEvent$Ended";
+
+    /** What a season-end listener is told. {@code seasonReset} and {@code origin} are false on a BSP-Core without them. */
+    @FunctionalInterface
+    public interface SeasonEndListener {
+        void ended(MinecraftServer server, int endedNumber, boolean seasonReset, boolean origin);
+    }
+
+    /**
+     * Listens on the Forge bus for the event class {@code className} (BSP-Core's {@link #SEASON_ENDED}), reading
+     * {@code getServer} and {@code getEndedNumber} by reflection, and {@code isSeasonReset} and {@code isOrigin} when the
+     * class has them (an older BSP-Core has neither: both read as false). Returns false and registers nothing when the
+     * class or a required getter is missing. Registers once per class name.
+     */
+    @SuppressWarnings("unchecked")
+    public static boolean listenForSeasonEnd(String className, SeasonEndListener listener) {
+        if (RESET_LISTENING.containsKey(className)) {
+            return true;
+        }
+        if (net.minecraftforge.fml.ModList.get() != null && !net.minecraftforge.fml.ModList.get().isLoaded("bsp_core")) {
+            return false;
+        }
+        Class<net.minecraftforge.eventbus.api.Event> type;
+        java.lang.reflect.Method server, ended, seasonReset, origin;
+        try {
+            Class<?> c = Class.forName(className);
+            if (!net.minecraftforge.eventbus.api.Event.class.isAssignableFrom(c)) {
+                return false;
+            }
+            type = (Class<net.minecraftforge.eventbus.api.Event>) c;
+            server = c.getMethod("getServer");
+            ended = c.getMethod("getEndedNumber");
+            seasonReset = optionalMethod(c, "isSeasonReset");
+            origin = optionalMethod(c, "isOrigin");
+        } catch (ClassNotFoundException | NoSuchMethodException | LinkageError e) {
+            com.mrgregles.bsp_region_guard.BSPRegionGuard.LOGGER.info("BSP-Core has no season-end event ({}): Region Guard will not take part in a season reset", className);
+            return false;
+        }
+        if (seasonReset == null) {
+            com.mrgregles.bsp_region_guard.BSPRegionGuard.LOGGER.info("This BSP-Core has no season reset: Region Guard keeps claims when a season ends");
+        }
+        java.util.function.Consumer<net.minecraftforge.eventbus.api.Event> consumer = e -> {
+            try {
+                listener.ended((MinecraftServer) server.invoke(e), ((Number) ended.invoke(e)).intValue(),
+                        seasonReset != null && Boolean.TRUE.equals(seasonReset.invoke(e)), origin != null && Boolean.TRUE.equals(origin.invoke(e)));
+            } catch (ReflectiveOperationException | RuntimeException ex) {
+                com.mrgregles.bsp_region_guard.BSPRegionGuard.LOGGER.error("Region Guard could not handle the end of a season", ex);
+            }
+        };
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.NORMAL, false, type, consumer);
+        RESET_LISTENING.put(className, consumer);
+        return true;
+    }
+
+    @Nullable
+    private static java.lang.reflect.Method optionalMethod(Class<?> c, String name) {
+        try {
+            return c.getMethod(name);
+        } catch (NoSuchMethodException e) {
+            return null;
+        }
+    }
+
+    /** What {@link #seasonRefundClaim} answers when this BSP-Core has no {@code BspStoreCredit.seasonRefundClaim}. */
+    public static final int NO_SEASON_REFUND = -2;
+
+    private static final String STORE_CREDIT = "com.mrgregles.bsp_core.api.BspStoreCredit";
+    /** The looked-up method; {@code Optional.empty()} once it is known to be missing. */
+    private static Optional<java.lang.reflect.Method> seasonRefund;
+
+    /**
+     * SR11: a season reset gave this claim up; BSP-Core gives whoever paid for it with store credit a fresh ticket of each
+     * kind that paid. Must be called <b>before</b> the claim's {@code ClaimAbandonedEvent}, which makes BSP-Core forget the
+     * claim's credit. Returns the tickets given, 0 when credit paid nothing, -1 when the claim was paid before BSP-Core kept
+     * the ticket kinds or when BSP-Core's refund failed (staff give the ticket by hand), or {@link #NO_SEASON_REFUND} on an older BSP-Core. Called by reflection: the BSP-Core jar Region
+     * Guard builds against may not have it.
+     */
+    public static int seasonRefundClaim(MinecraftServer server, String dimension, String claimId) {
+        if (seasonRefund == null) {
+            try {
+                seasonRefund = Optional.of(Class.forName(STORE_CREDIT).getMethod("seasonRefundClaim", MinecraftServer.class, String.class, String.class));
+            } catch (ClassNotFoundException | NoSuchMethodException | LinkageError e) {
+                seasonRefund = Optional.empty();
+                com.mrgregles.bsp_region_guard.BSPRegionGuard.LOGGER.info("This BSP-Core has no BspStoreCredit.seasonRefundClaim: a season reset gives no store credit back");
+            }
+        }
+        if (seasonRefund.isEmpty()) {
+            return NO_SEASON_REFUND;
+        }
+        try {
+            return ((Number) seasonRefund.get().invoke(null, server, dimension, claimId)).intValue();
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            com.mrgregles.bsp_region_guard.BSPRegionGuard.LOGGER.error("BSP-Core's store credit refund for claim {} ({}) failed", claimId, dimension, e);
+            return -1; // staff check it by hand, like a claim BSP-Core cannot refund
+        }
+    }
+
+    /** Whether this BSP-Core has {@code BspStoreCredit.seasonRefundClaim}. */
+    public static boolean hasSeasonRefund() {
+        try {
+            Class.forName(STORE_CREDIT).getMethod("seasonRefundClaim", MinecraftServer.class, String.class, String.class);
+            return true;
+        } catch (ClassNotFoundException | NoSuchMethodException | LinkageError e) {
+            return false;
+        }
+    }
 }

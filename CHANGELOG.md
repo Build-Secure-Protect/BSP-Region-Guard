@@ -4,6 +4,13 @@ All notable changes to BSP Region Guard. Format follows Keep a Changelog; versio
 
 ## [Unreleased]
 
+## [0.7.4] - 2026-11-24
+
+### Added (2026-11-24, season reset: BSP Core decision SR11)
+- **BSP Core's season reset (`/bsp season reset`) now also starts every player over in Region Guard.** On every server the reset reaches, in every world: every claim is given up with **no refund** (an admin plot goes back on sale at its original price with its owners and members cleared; an outlined claim is removed), co-owned claims included. Blocks stay as built. Plots for sale lose any owners and members they had; protected areas, open areas and mines keep theirs. Every purchase still waiting for the bank completes nothing and pays nothing back, and all coins waiting for a login are dropped.
+- For each claim given up, BSP Core is asked to give back the store credit that paid for it (a fresh ticket of each kind, through `BspStoreCredit.seasonRefundClaim`). A claim paid with store credit before BSP Core kept which tickets paid is named in the server log, so staff can give the ticket by hand.
+- `ClaimAbandonedEvent` is posted for each claim given up, with `system()` true and refund 0. Region Guard finds BSP Core's event and the refund by name, so it still runs with an older BSP Core (then a season end keeps claims, as before); the season reset needs BSP Core 1.24.2 or later. A plain season end or a full reset still keeps claims. The same reset heard twice changes nothing more. Server side only; no protocol change. Untested on a real server and with the BSP Core build that has the season reset.
+
 ## [0.7.3] - 2026-11-24
 
 ### Changed

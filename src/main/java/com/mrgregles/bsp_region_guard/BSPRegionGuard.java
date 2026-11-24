@@ -86,6 +86,9 @@ public class BSPRegionGuard {
         // PR16: BSP-Core's player reset, by class name (the BSP-Core jar built against may predate the event)
         MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.server.ServerStartingEvent e) ->
                 BspCore.listenForPlayerReset(BspCore.PLAYER_RESET_FORGOTTEN, com.mrgregles.bsp_region_guard.claim.PlayerForget::onForgotten));
+        // SR11: BSP-Core's season reset, by class name; isSeasonReset/isOrigin read by reflection (missing: false)
+        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.server.ServerStartingEvent e) ->
+                BspCore.listenForSeasonEnd(BspCore.SEASON_ENDED, com.mrgregles.bsp_region_guard.claim.SeasonForget::onSeasonEnded));
         MinecraftForge.EVENT_BUS.addListener(this::onServerStarted);
         MinecraftForge.EVENT_BUS.addListener(this::onServerStopped);
         registerProtection(MinecraftForge.EVENT_BUS);

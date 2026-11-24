@@ -168,7 +168,7 @@ public final class Claims implements ClaimService {
     private final Map<UUID, Hold> holds = new HashMap<>();
 
     /** Holds a player reset dropped (PR16): when the bank answers, nothing is completed and nothing paid back. Server thread only. */
-    private final Set<Hold> resetHolds = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+    private final Map<Hold, String> resetHolds = new java.util.IdentityHashMap<>();
 
     /**
      * A player reset (PR16): drops the player's charge in flight if it started before the reset ({@code before}, a local time),
@@ -181,8 +181,23 @@ public final class Claims implements ClaimService {
             return false;
         }
         holds.remove(player, h);
-        resetHolds.add(h);
+        resetHolds.put(h, "Your player was reset; nothing was bought.");
         return true;
+    }
+
+    /**
+     * A season reset (SR11): drops every charge in flight of the players {@code who} picks, so the answer completes nothing
+     * and pays nothing back (the bank was wiped). Returns how many were dropped.
+     */
+    public int dropHoldsForSeasonReset(java.util.function.Predicate<UUID> who) {
+        int n = 0;
+        for (Hold h : new ArrayList<>(holds.values())) {
+            if (who.test(h.buyer()) && holds.remove(h.buyer(), h)) {
+                resetHolds.put(h, "The season was reset; nothing was bought.");
+                n++;
+            }
+        }
+        return n;
     }
 
     private boolean busy(ServerPlayer player) {
@@ -221,10 +236,11 @@ public final class Claims implements ClaimService {
         holds.put(buyer, hold);
         Consumer<Boolean> answered = paid -> {
             holds.remove(buyer, hold);
-            if (resetHolds.remove(hold)) {
-                // the buyer was reset while the bank answered: no claim, and no pay-back into the new player's bank (PR16)
-                BSPRegionGuard.LOGGER.info("{} for {} was answered after a player reset: nothing bought, nothing paid back", reason, buyer);
-                then.accept(new ClaimResult(false, "Your player was reset; nothing was bought.", hold.plotId(), price));
+            String reset = resetHolds.remove(hold);
+            if (reset != null) {
+                // the buyer was reset while the bank answered: no claim, and no pay-back into the new player's bank (PR16, SR11)
+                BSPRegionGuard.LOGGER.info("{} for {} was answered after a reset: nothing bought, nothing paid back", reason, buyer);
+                then.accept(new ClaimResult(false, reset, hold.plotId(), price));
                 return;
             }
             if (!paid) {

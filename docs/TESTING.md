@@ -707,3 +707,19 @@ Built and tested headless (`ClaimGameTests`: the forgetting itself called direct
 - [ ] A buys a plot while the bank is slow (a network server) and is reset before the purchase finishes: nothing is bought and nothing is paid back.
 - [ ] A Land Office open while a reset gives up a plot: the plot shows as for sale again.
 - [ ] A reset of a player who owns nothing: nothing logged by Region Guard, no error.
+
+## 2026-11-24: season reset (BSP Core SR11)
+
+Built in 0.7.4 and tested headless (`SeasonResetGameTests`: the reset itself over the test's own regions, a plain season end and an older BSP Core's event through the real handler, one failing claim not stopping the rest, a purchase in flight, the listener found by class name with and without the new getters). Untested on a real server and with the BSP Core build that has `/bsp season reset` (the dev run builds against BSP Core 1.23.0, without it). Needs that BSP Core on every server.
+- [ ] Player A buys an admin plot, B outlines and buys an open-area claim, A and B share a third claim, and C is a member of an admin plot still for sale. `/bsp season reset`: the admin plot is for sale again at its original price with no owner or members, the outlined and shared claims are gone, the plot for sale has no members, and nobody got a refund (bank or coins).
+- [ ] Every block built in those claims is still there.
+- [ ] The server log says "Season reset (season N ended, typed here): gave up 3 claim(s) with no refund, cleared 1 plot(s) for sale ...".
+- [ ] A claim in the Nether or the End goes too.
+- [ ] A protected region or mine with A as owner or member: A stays on it.
+- [ ] Coins waiting for A (a refund paid while A was offline with `claims.currency = coins`): dropped; A gets nothing at the next login.
+- [ ] A plot paid partly with store credit: after the reset the buyer gets a fresh ticket of each kind that paid (now, or at their next login), and the log says BSP Core gave back the tickets.
+- [ ] A plot paid with store credit on a BSP Core before the season reset: the log names it ("give its buyer a ticket by hand").
+- [ ] Two servers: reset on server 1; server 2 (up) gives up its own claims at once and logs it without "typed here". With server 2 stopped during the reset: it gives them up when it starts again.
+- [ ] A buys a plot while the bank is slow (a network server) and the season is reset before the purchase finishes: nothing is bought and nothing is paid back.
+- [ ] `/bsp season end` and a full reset without the season reset: every claim stays.
+- [ ] With an older BSP Core (no season reset): the server starts, and the log says "This BSP-Core has no season reset".

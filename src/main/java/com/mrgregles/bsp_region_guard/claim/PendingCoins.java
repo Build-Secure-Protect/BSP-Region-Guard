@@ -55,6 +55,25 @@ public final class PendingCoins extends SavedData {
         return copper;
     }
 
+    /** Drops what was waiting for every player {@code who} picks (season reset, SR11); returns the total, in copper-coin units. */
+    public static long forgetAll(MinecraftServer server, java.util.function.Predicate<UUID> who) {
+        PendingCoins data = get(server);
+        long total = 0;
+        boolean changed = false;
+        for (var it = data.owed.entrySet().iterator(); it.hasNext(); ) {
+            var e = it.next();
+            if (who.test(e.getKey())) {
+                total = Claims.saturatedAdd(total, e.getValue());
+                it.remove();
+                changed = true;
+            }
+        }
+        if (changed) {
+            data.setDirty();
+        }
+        return total;
+    }
+
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;
