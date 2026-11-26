@@ -68,6 +68,13 @@ public final class RegionEdits {
 
     /** Makes a region from {@code box}; without one it has no corners yet and applies nowhere until it gets some (D73, D74). */
     public static Result create(ServerLevel level, String id, @Nullable Cuboid box, int priority) {
+        if (id != null && id.trim().equalsIgnoreCase(Region.GLOBAL_ID)) {
+            return Result.fail("That id belongs to the world default (D189).");
+        }
+        String height = box == null ? null : heightProblem(level, box); // D185: /rg define checks the height too
+        if (height != null) {
+            return Result.fail(height);
+        }
         try {
             Region r = new Region(Region.validateId(id), level.dimension(), box == null ? Region.NO_CORNERS : box, RegionType.PROTECTED);
             r.setPriority(priority);
@@ -156,9 +163,18 @@ public final class RegionEdits {
         return r.hasCorners() ? null : Result.fail(r.id() + " has no corners yet, so it can't " + what + ". Set its corners first (SET CORNERS on the INFO tab, or /rg redefine).");
     }
 
+    /** Removes a region; a mine takes its shell with it (D184). The world default is never removed. */
     public static Result remove(RegionStore store, Region r) {
+        if (r.isGlobal()) {
+            return Result.fail("The world default can't be removed.");
+        }
         try {
+            Region shell = shellOf(store, r);
             store.remove(r.id());
+            if (shell != null) {
+                store.remove(shell.id());
+                return Result.ok("Region " + r.id() + " removed, with its shell " + shell.id() + ".");
+            }
             return Result.ok("Region " + r.id() + " removed.");
         } catch (IllegalArgumentException | IllegalStateException e) {
             return Result.fail(e.getMessage());
@@ -182,9 +198,15 @@ public final class RegionEdits {
             store.touch(r);
             return Result.ok("Region " + r.id() + " has no parent now.");
         }
+        if (r.isGlobal()) {
+            return Result.fail("The world default has no parent.");
+        }
         Region parent = store.get(p);
         if (parent == null) {
             return Result.fail("No region named '" + p + "' in this world.");
+        }
+        if (parent.isGlobal()) {
+            return Result.fail("Every region already falls back to the world default; it can't be a parent (D189).");
         }
         if (parent == r || store.isAncestor(r, parent)) {
             return Result.fail("That would make a loop of parents.");
@@ -232,14 +254,71 @@ public final class RegionEdits {
         String oldId = r.id();
         Region now = r;
         if (!newId.equals(oldId)) {
-            if (store.has(newId)) {
-                return Result.fail("A region with the id " + newId + " already exists; pick another name.");
+            String problem = idProblem(store, r, newId);
+            if (problem != null) {
+                return Result.fail(problem);
             }
+            now = moveId(store, r, newId);
+        }
+        now.setName(trimmed.isEmpty() ? now.id() : trimmed);
+        store.touch(now);
+        return Result.ok(newId.equals(oldId) ? "Region " + now.id() + " is now called \"" + now.name() + "\"."
+                : "Region " + oldId + " is now " + now.id() + ", called \"" + now.name() + "\".");
+    }
+
+    /** Null when {@code r} may take the id {@code newId}; otherwise why not (taken, the world default's, a shell that can't follow). */
+    @Nullable
+    public static String idProblem(RegionStore store, Region r, String newId) {
+        if (r.isGlobal()) {
+            return "The world default keeps its id.";
+        }
+        if (newId.equals(Region.GLOBAL_ID)) {
+            return "That id belongs to the world default (D189).";
+        }
+        try {
+            Region.validateId(newId);
+        } catch (IllegalArgumentException e) {
+            return "Ids: " + e.getMessage() + ".";
+        }
+        if (store.has(newId)) {
+            return "A region with the id " + newId + " already exists; pick another name.";
+        }
+        if (store.get(r.id() + "_shell") != null) {
+            if ((newId + "_shell").length() > Region.MAX_ID_LENGTH) {
+                return "A mine with a shell takes ids of at most " + (Region.MAX_ID_LENGTH - SHELL.length()) + " characters, so " + newId + "_shell still fits.";
+            }
+            if (store.has(newId + "_shell")) {
+                return "A region with the id " + newId + "_shell already exists, so the mine's shell could not follow.";
+            }
+        }
+        return null;
+    }
+
+    private static final String SHELL = "_shell";
+
+    /** A mine's shell: {@code <mine>_shell}, a protected region, next to a mine; otherwise null (a region that only shares the name is not one). */
+    @Nullable
+    public static Region shellOf(RegionStore store, Region mine) {
+        if (mine.type() != RegionType.MINE) {
+            return null;
+        }
+        Region shell = store.get(mine.id() + SHELL);
+        return shell != null && shell.type() == RegionType.PROTECTED ? shell : null;
+    }
+
+    /**
+     * Gives a region a new id (check {@link #idProblem} first): a mine's shell, the region map's undo steps, Land Office
+     * lists and a plot's backup files follow. Returns the region under its new id; the name is left as it was.
+     */
+    public static Region moveId(RegionStore store, Region r, String newId) {
+        String oldId = r.id();
+        Region now;
+        {
             Region shell = store.get(oldId + "_shell");
-            if (shell != null && store.has(newId + "_shell")) {
-                return Result.fail("A region with the id " + newId + "_shell already exists, so the mine's shell could not follow.");
-            }
             now = store.renameId(r, newId);
+            if (now.name().equals(oldId)) {
+                now.setName(newId); // a name that was just the id follows it (callers that set a name set it after this)
+            }
             if (shell != null) {
                 Region movedShell = store.renameId(shell, newId + "_shell");
                 if (movedShell.name().equals(oldId + "_shell")) {
@@ -261,10 +340,7 @@ public final class RegionEdits {
                 com.mrgregles.bsp_region_guard.claim.PlotBlocks.renameBackups(server, oldId, newId);
             }
         }
-        now.setName(trimmed.isEmpty() ? now.id() : trimmed);
-        store.touch(now);
-        return Result.ok(newId.equals(oldId) ? "Region " + now.id() + " is now called \"" + now.name() + "\"."
-                : "Region " + oldId + " is now " + now.id() + ", called \"" + now.name() + "\".");
+        return now;
     }
 
     public static String idFor(String name) {
@@ -564,7 +640,7 @@ public final class RegionEdits {
 
     // ------------------------------------------------------------------ triggers
 
-    public static Result addTrigger(ServerPlayer player, RegionStore store, Region r, String causeName, String destination) {
+    public static Result addTrigger(@Nullable ServerPlayer player, RegionStore store, Region r, String causeName, String destination) {
         RegionTriggerEvent.Cause cause;
         try {
             cause = RegionTriggerEvent.Cause.valueOf(causeName.trim().toUpperCase(Locale.ROOT));
@@ -615,6 +691,20 @@ public final class RegionEdits {
             return notMine;
         }
         List<MineData.Entry> entries = new java.util.ArrayList<>();
+        Result bad = readFill(table, rest, entries);
+        if (bad != null) {
+            return bad;
+        }
+        ResourceLocation filler = rest.isBlank() ? null : ResourceLocation.tryParse(rest.trim());
+        MineData.setFill(r, entries);
+        MineData.setFiller(r, filler);
+        store.touch(r);
+        return Result.ok(r.id() + ": " + entries.size() + " block" + (entries.size() == 1 ? "" : "s") + (filler == null ? "." : ", the rest filled with " + filler + "."));
+    }
+
+    /** Reads a fill table ({@code block=tenths;...}) into {@code entries}; null when it is good, otherwise the refusal. */
+    @Nullable
+    public static Result readFill(String table, String rest, List<MineData.Entry> entries) {
         int total = 0;
         for (String part : table.split(";")) {
             if (part.isBlank()) {
@@ -653,10 +743,7 @@ public final class RegionEdits {
         if (filler != null && entries.stream().noneMatch(x -> x.block().equals(filler))) {
             return Result.fail("The block that fills the rest must be in the list.");
         }
-        MineData.setFill(r, entries);
-        MineData.setFiller(r, filler);
-        store.touch(r);
-        return Result.ok(r.id() + ": " + entries.size() + " block" + (entries.size() == 1 ? "" : "s") + (filler == null ? "." : ", the rest filled with " + filler + "."));
+        return null;
     }
 
     public static Result makeMine(RegionStore store, Region r) {
@@ -711,10 +798,24 @@ public final class RegionEdits {
         return Result.ok(clear ? "Reset spawn of " + r.id() + " cleared." : "Players in " + r.id() + " are moved here when it resets.");
     }
 
+    /** Where players inside are moved on a reset; null clears it (just above the mine). */
+    public static Result mineSpawn(RegionStore store, Region r, @Nullable FlagLocation spawn) {
+        Result notMine = notAMine(r);
+        if (notMine != null) {
+            return notMine;
+        }
+        MineData.setSpawn(r, spawn);
+        store.touch(r);
+        return Result.ok(spawn == null ? "Reset spawn of " + r.id() + " cleared." : "Players in " + r.id() + " are moved to " + spawn.format() + " when it resets.");
+    }
+
     public static Result mineShell(ServerLevel level, RegionStore store, Region r, int radius) {
         Result notMine = notAMine(r);
         if (notMine != null) {
             return notMine;
+        }
+        if ((r.id() + SHELL).length() > Region.MAX_ID_LENGTH) {
+            return Result.fail(r.id() + " is too long an id for a shell (" + r.id() + SHELL + " is over " + Region.MAX_ID_LENGTH + " characters). Rename the mine first.");
         }
         int clamped = Math.max(1, Math.min(64, radius));
         Region shell = Mines.makeShell(level, store, r, clamped);

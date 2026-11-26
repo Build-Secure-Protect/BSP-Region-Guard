@@ -10,7 +10,7 @@ RegionGuardApi api = RegionGuardApi.get();
 
 Available from `FMLCommonSetupEvent` on; call the services on the server thread. A mod that treats Region Guard as optional checks `ModList.get().isLoaded("bsp_region_guard")` and keeps every call in one class.
 
-`RegionGuardApi.API_VERSION` is raised whenever a method is added or changed. **Version 2** (2026-10-14): claims are paid from the BSP Core bank in Shatter Pieces and `purchasePlot`, `purchaseOpen`, `enlarge` answer through a callback; `Cuboid` (from `region`), `Exemption` (from `region.RegionQuery.Exemption`) and the new `Border` are in `api`; `regions().bounds` and `regions().border` are new. **Version 3** (2026-10-15): `RegionTriggerEvent.Cause.EDGE`, fired when a player chooses to travel across a world edge linked to another server (region `__global__`, a cross-server destination 16 blocks inside the other world's edge). A listener that handles every cross-server `RegionTriggerEvent` (as BSP Teleport's does) needs no change. **Version 4** (2026-10-15): `claims().selection(player)`, `claims().claimsNear(level, area)` and `bounds()` on `ClaimPurchasedEvent` / `ClaimAbandonedEvent`, for BSP Core's Land Office. **Version 5** (2026-10-15): `serverId()`. **Version 6** (2026-10-23): plots can be priced in Shatter Coins; `claims().paysInCoins()` and `claims().priceText(level, regionId, amount)`. **Version 7** (2026-11-05): `api.client.BannedListView` (client only): `open(regionId)` and `count(regionId, answer)` show a region's banned blocks and items to the player, for the Land Office. **Version 8** (2026-11-05): plot lists per Land Office: `claims().plotsForSale(level, office)`, `claims().openAreas(level, office)`, `claims().listedAt(level, office, regionId)`, and `api.client.OfficePlotsView.open(office)` (client only) for the Land Office's ADMIN key. **Version 9** (2026-11-08): `regions().edgeWorlds()` with the records `EdgeWorld` and `EdgeTarget`: every world on the network with a border or edge links, read only (BSP Teleport request TR6).
+`RegionGuardApi.API_VERSION` is raised whenever a method is added or changed. **Version 2** (2026-10-14): claims are paid from the BSP Core bank in Shatter Pieces and `purchasePlot`, `purchaseOpen`, `enlarge` answer through a callback; `Cuboid` (from `region`), `Exemption` (from `region.RegionQuery.Exemption`) and the new `Border` are in `api`; `regions().bounds` and `regions().border` are new. **Version 3** (2026-10-15): `RegionTriggerEvent.Cause.EDGE`, fired when a player chooses to travel across a world edge linked to another server (region `__global__`, a cross-server destination 16 blocks inside the other world's edge). A listener that handles every cross-server `RegionTriggerEvent` (as BSP Teleport's does) needs no change. **Version 4** (2026-10-15): `claims().selection(player)`, `claims().claimsNear(level, area)` and `bounds()` on `ClaimPurchasedEvent` / `ClaimAbandonedEvent`, for BSP Core's Land Office. **Version 5** (2026-10-15): `serverId()`. **Version 6** (2026-10-23): plots can be priced in Shatter Coins; `claims().paysInCoins()` and `claims().priceText(level, regionId, amount)`. **Version 7** (2026-11-05): `api.client.BannedListView` (client only): `open(regionId)` and `count(regionId, answer)` show a region's banned blocks and items to the player, for the Land Office. **Version 8** (2026-11-05): plot lists per Land Office: `claims().plotsForSale(level, office)`, `claims().openAreas(level, office)`, `claims().listedAt(level, office, regionId)`, and `api.client.OfficePlotsView.open(office)` (client only) for the Land Office's ADMIN key. **Version 9** (2026-11-08): `regions().edgeWorlds()` with the records `EdgeWorld` and `EdgeTarget`: every world on the network with a border or edge links, read only (BSP Teleport request TR6). **Version 10** (2026-11-26, Server Utilities requests SU-RG3 to SU-RG5, for its staff web panel): `regions().all`, `regions().view`, `regions().flags` and `regions().world` with the records `RegionView`, `FlagInfo` and `WorldView`; `admin()`, the `RegionAdmin` service (edits with a version check, `create` and `preview`); and `event.RegionChangedEvent`. See Reading every region, Admin edits and Region changes below.
 
 Value types in `api`: `Cuboid` (a box of whole blocks, both corners inclusive: `of`, `contains`, `intersects`, `sizeX/Y/Z`, `area`, `volume`), `Border` (a world border: a square `size` blocks across around `centerX, centerZ`: `contains`, `toEdge`, `minX ... maxZ`), `ClaimResult`.
 
@@ -24,6 +24,11 @@ Value types in `api`: `Cuboid` (a box of whole blocks, both corners inclusive: `
 | `regions().bounds(level, regionId)` | a region's `Cuboid`, or null for an unknown id, the world default, or a region made without corners that has none yet (since 2026-10-22; such a region applies nowhere) |
 | `regions().border(level)` | the world's `Border`, or null when it has none (it belongs to the world's global region; set with `/rg border`) |
 | `regions().edgeWorlds()` | every world on the network with a border or edge links, as a `List<EdgeWorld>` (API 9; see Edge links below) |
+| `regions().all(level)` | every region of the world as `RegionView`s, the world default and mines' shells included (API 10; see Reading every region below) |
+| `regions().view(level, regionId)` | one region as a `RegionView`, or null for an unknown id (API 10) |
+| `regions().flags()` | every registered flag as a `FlagInfo`, other mods' included (API 10) |
+| `regions().world(level)` | a `WorldView`: the world's heights, whether it is a PvP world and whether plots may be made there (API 10) |
+| `admin()` | admin edits, create and preview (API 10; see Admin edits below) |
 | `regions().registerFlag(flag)` | add your own flag before the server starts; it appears in the admin screen |
 | `regions().addExemption(exemption)` | lift region rules for a player in a spot (an `api.Exemption`, see below) |
 | `serverId()` | this server's name in the shared storage (`storage.serverId`), which must equal its Velocity server name; given even when shared storage is off, so a mod can check it against its own name for this server |
@@ -109,6 +114,65 @@ Since API 8 (owner decisions D140 to D148). Admins choose which plots each Land 
 
 A plot's sale group is its `sale-group` flag. A broken Land Office forgets its list.
 
+## Reading every region (`regions().all`, `view`, `flags`)
+
+Since API 10 (Server Utilities request SU-RG3). **Server thread only:** from another thread `all` and `view` throw `IllegalStateException`, so a web or network thread wraps the call in `server.execute(...)`. `all(level)` lists every region of that world in store order: protected areas, plots for sale, open areas, claims, mines, mines' shells, and the world default (`__global__`) once it exists. `view(level, id)` gives one, or null. Each `RegionView` is an immutable record read at the moment of the call:
+
+| Field | What |
+|---|---|
+| `id`, `name`, `type`, `dimension` | `type` is the `RegionType` key: `protected`, `global`, `plot_for_sale`, `open_for_buying`, `claim`, `mine`; `dimension` the world id |
+| `bounds`, `hasCorners` | both corners inclusive; null for the world default and for a region made without corners (`hasCorners` false) |
+| `priority`, `parentId` | the world default has `Integer.MIN_VALUE` |
+| `owners`, `members` | `Person(id, name)`: UUID and last known name (blank when the server never saw the player) |
+| `flags` | the region's own values, flag name to the text `/rg flag` prints: `allow`/`deny`, `true`/`false`, numbers, game modes, locations as `world x y z yaw pitch`, string sets joined with commas. Unset flags are absent. For plots, open areas and claims this is the VISITORS list |
+| `lists` | plots for sale, open areas and claims: `owners` and `members` (the admin's starting values), and for a claim `memberSet` (the owner's own choices), each flag name to `allow` or `deny`; empty for other kinds |
+| `shellOf` | for a mine's shell (`<mine>_shell`): the mine's id |
+| `plotLimit` | the most plots one player may own inside (D100), -1 for none |
+| `claim` | plots, open areas and claims: `price`, `costPerBlock`, `minSize`, `maxSize`, `coinTier`, `buyerFlags`, `look` (`marker;#RRGGBB;size;nameSize;height`), `boughtFor`, `boughtCoins`, `boughtAt`, `origin` (`plot` or `open`) |
+| `mine` | mines: `fill` (block id and share in tenths of a percent, 1000 in all), `filler`, `intervalSeconds`, `nextResetAt`, `spawn`, `shellId` |
+| `world` | the world default: `border` (or null) and `plotsInPvp` (`allow`, `deny`, `default`). Edge links are in `regions().edgeWorlds()` |
+| `triggers` | `cause`, `server`, `world`, `x y z`, `intervalSeconds`, `message`, and `text` as `/rg trigger list` shows it (numbered from 1) |
+| `version` | raised by every change except a mine's timer (D180); the admin api checks it |
+| `updatedAt` | when it last changed (ms), a mine's timer included |
+
+`flags()` lists every registered flag in registration order as `FlagInfo(name, kind, def, group, about, lists)`. `kind` is `state`, `boolean`, `string`, `string-set`, `int`, `double`, `location`, `game-mode`, or `other` for a flag class of another mod. `def` is the default as text, `build` for the build family (members may, others may not, unless set), empty when there is none. `group` is the flag's category (as in `docs/FLAGS.md`), `about` its one-line hint, `lists` true when plots, open areas and claims keep owner and member values for it.
+
+`world(level)` gives a `WorldView(dimension, minY, maxY, pvpWorld, plotsAllowed, plotRule, border)`: `minY` and `maxY` are the lowest and highest blocks a region may cover (both inclusive), `pvpWorld` whether it counts as a PvP world (`claims.pvpWorlds`, else BSP Core's totem worlds), `plotsAllowed` whether plots for sale and open areas may be made there, and `plotRule` why (`not_pvp`, `pvp_denied`, `world_allows`, `config_allows`, `world_refuses`, `config_refuses`). For the list of worlds, call it for each of `server.getAllLevels()`.
+
+## Admin edits (`RegionGuardApi.get().admin()`)
+
+Since API 10 (Server Utilities requests SU-RG4 and SU-RG5). A `RegionAdmin` service for a mod that has already decided its user may edit regions (Region Guard does not check who asks). **Server thread only:** from another thread every call is refused (`ok` false, nothing changed); wrap it in `server.execute(...)`. Each call applies the same rules and side effects as `/rg` and the admin screen: the clients' region lists, shared storage, and `RegionChangedEvent`. `actor` is a name for one line in the server log per change ("Region api, <actor> in <world>: <message>", D187).
+
+**Versions.** Every edit takes `expectedVersion`, the `RegionView.version()` the caller read. When the region changed since, nothing happens and the `Result` has `stale` true, so an edit made in game is never overwritten unseen. A successful edit returns the new `version`: pass it to the next call when one save makes several edits. Nothing is rolled back when a later call is refused (D182). A mine's timer does not move the version (D180).
+
+`Result(ok, stale, message, regionId, version)`: `ok` false means refused and nothing changed, except after an unexpected error part way through, which the message says ("That could not be done: ...") and the server log shows. `message` is the sentence `/rg` would print, or the reason; `regionId` the id afterwards (the new one after `rename`; null after a removal); `version` the version afterwards (-1 when gone).
+
+| Call | Rules |
+|---|---|
+| `setFlag(level, id, v, actor, flag, value, audience)` | `value` as `/rg flag` takes it (`allow`/`deny`, `true`/`false`, numbers, game modes, `world x y z [yaw pitch]`, sets with commas; not `here`); null or blank clears. `audience` null or `visitors` sets the region's own value; `owners` or `members` a plot's, open area's or claim's list (`allow`, `deny`, null) for the flags `FlagInfo.lists` marks |
+| `setName(..., name)` | the shown name only; the id stays (D188). Blank goes back to the id; at most 64 characters |
+| `rename(..., newId)` | a new id; a mine's shell, the region map's undo steps, Land Office lists and plot backups follow, and a name that was just the old id becomes the new id. `__global__`, a taken id, the world default, a shell on its own, and an id whose `_shell` would pass 32 characters for a mine with a shell are refused (D188, D189, D199) |
+| `setPriority(..., priority)` | not the world default; a plot keeps to D59 (above a plot or open area it sits in, below one inside it); a mine stays above its shell and a shell below its mine (D198) |
+| `setParent(..., parentId)` | null or blank removes it; loops, `__global__` and the world default's own parent are refused (D189) |
+| `setType(..., type)` | only between `protected`, `plot_for_sale` and `open_for_buying`, and only for a region that is one of these: a claim, a mine and the world default keep their kind (D190). A plot for sale needs a price already, an open area a cost; plots keep to the nesting rule D59 |
+| `redefine(..., box)` | within the world's height; a plot keeps to D59 |
+| `addOwner`, `removeOwner`, `addMember`, `removeMember` `(..., uuid)` | by UUID, online or not. A claim's last owner is refused: remove the claim instead (D186) |
+| `sale(..., price)` | as `/rg sale`: sets the price and makes it a plot for sale; 0 takes it off sale (protected). Protected, plots and open areas only; PvP-world rule and D59 |
+| `open(..., cost, min, max)` | as `/rg open` with the size limits (0: the config's); 0 closes it |
+| `coinTier(..., tier)`, `plotLimit(..., n)`, `look(..., line)`, `buyerFlags(..., list)` | as `/rg cointier`, `/rg plotlimit` (-1 none), `/rg look`, and `/rg plotflags` (BUYER chips; null: the config's list) |
+| `mineFill(..., fill, filler)` | the whole table, shares in tenths of a percent adding up to 1000; `filler` one of its blocks or null |
+| `mineInterval(..., seconds)`, `mineSpawn(..., location)`, `mineShell(..., radius)` | 0 seconds for no automatic reset; a null spawn means just above the mine; a shell 1 to 64 blocks thick |
+| `resetMine(level, id, actor)` | as `/rg mine reset`; takes no version |
+| `border(level, v, actor, border)`, `plotsInPvp(level, v, actor, value)` | the world default's (`v` is its version, 0 when `view(level, "__global__")` is null: the first edit makes it): a square at least 16 blocks across, null for none; `allow`, `deny` or `default` |
+| `addTrigger(..., cause, destination)`, `removeTrigger(..., index)` | as `/rg trigger add` (not `here`, D195) and `/rg trigger remove` (from 1) |
+| `remove(level, id, v, actor)` | a claim is given up with the refund an admin's `/claim abandon` gives (the refund percentage of what was paid to the first owner's bank, coins at their next login): an admin plot goes back on sale, an outlined claim is removed, and `ClaimAbandonedEvent` is posted with `system()` true (D183). A mine takes its shell with it; a shell on its own and the world default are refused (D184) |
+
+**Creating from two corners.** `create(level, newRegion, actor)` and `preview(level, newRegion)` take a `RegionAdmin.NewRegion(id, box, type, priority, parentId, name, price, costPerBlock, minSize, maxSize, fill, intervalSeconds)` (`NewRegion.protectedRegion(id, box, priority)` for the plain case). `type` is `protected`, `mine`, `plot_for_sale` (price above 0) or `open_for_buying` (cost above 0). `preview` runs exactly the checks of `create` and makes nothing, so a page can say "Can't put it here: it partly overlaps market_3." while the outline is drawn. The checks (D191): the id rules and that it is free; the world's height; the parent exists and is not the world default; plots and open areas only where the PvP-world rule allows them, never partly over another plot, claim or open area, and inside one only with a higher priority (D59); a mine's fill adds up to 100%. Claims (players buy them) and a second world default are refused. A new mine gets no shell (`mineShell` adds one), as with `/rg mine create`; its id is at most 26 characters, so `<id>_shell` fits (D199).
+
+## Region changes (`RegionChangedEvent`)
+
+Since API 10 (SU-RG3). Posted on the Forge bus after a region of this server was created, changed or removed, by any route: commands, the admin screen, the region map, purchases, abandons, wipes, resets, the admin api and shared storage. It comes at the end of the server tick in which the change happened, once per region per tick with its last state (D181): `level()`, `regionId()`, `change()` (`CREATED`, `CHANGED`, `REMOVED`), `version()` (as `RegionView.version()`; for a removal the last one), `timerOnly()` (true when only a mine's timer moved, the version did not), `renamedFrom()` (on the `CREATED` of a rename: the old id, the first one when renamed twice in a tick; the old id gets a `REMOVED`; also on a `CHANGED` when a region was renamed onto an id removed earlier in that tick). A storage reconcile that replaces a region is a `CHANGED`. Not cancellable. Other servers' regions do not post it on this server.
+
 ## Exemptions
 
 `RegionGuardApi.get().regions().addExemption((level, pos, flag, player) -> ...)` registers an `api.Exemption`: a rule that lifts a region's decision for a player in a spot, the way the Shatter Totem rule does. Exemptions are asked only when a region would refuse a player, never for the world's own events (fire, fluids, mobs), on the server thread and possibly every tick for a moving player, so keep them quick. Register once, early.
@@ -123,7 +187,8 @@ A plot's sale group is its `sale-group` flag. A broken Land Office forgets its l
 Both extend `PlayerEvent`; `getEntity()` is the `ServerPlayer`. They fire from the server tick, so a listener may teleport or message the player freely.
 
 | `MineResetEvent` | a mine starts refilling (players inside already moved out); `level()`, `mineId()`, `blocks()` | not cancellable |
-| `ClaimPurchasedEvent`, `ClaimAbandonedEvent` | see the claims section | not cancellable |
+| `ClaimPurchasedEvent`, `ClaimAbandonedEvent` | see the claims section; `ClaimAbandonedEvent.system()` is true when no player acted (a player reset, or staff through `admin().remove`) | not cancellable |
+| `RegionChangedEvent` | a region of this server was created, changed or removed (API 10; see Region changes) | not cancellable |
 | `RegionTriggerEvent` | a region trigger fired for a player: `player()`, `regionId()`, `cause()` (ENTER, EXIT, TIMER, SHUTDOWN), `destinationServer()` (empty = this server), `destinationWorld()`, `x() y() z()`, `message()`; cancel to take the move over | cancellable |
 | `RemoteMessageEvent` | another server published a message through the shared storage: `source()`, `kind()`, `dimension()`, `regionId()`, `payload()`; publish with `storage.RegionMirror.active().publish(kind, dimension, regionId, payload)` (null when storage is off) | not cancellable |
 

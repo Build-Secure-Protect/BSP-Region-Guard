@@ -402,6 +402,7 @@ public final class RegionMirror {
             try {
                 Region fromDb = deserialize(row.data());
                 if (local != null) {
+                    fromDb.keepEditVersionAtLeast(local.editVersion()); // add() raises it once more, so callers holding the local version are refused
                     store.remove(local.id());
                     replaced++;
                 } else {

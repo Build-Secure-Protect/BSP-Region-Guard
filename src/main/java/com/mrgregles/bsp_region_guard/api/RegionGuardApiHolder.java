@@ -35,6 +35,11 @@ final class RegionGuardApiHolder {
         }
 
         @Override
+        public RegionAdmin admin() {
+            return com.mrgregles.bsp_region_guard.admin.AdminApi.INSTANCE;
+        }
+
+        @Override
         public boolean publish(String kind, String dimension, String regionId, String payload) {
             var mirror = com.mrgregles.bsp_region_guard.storage.RegionMirror.active();
             if (mirror == null) {
@@ -75,6 +80,26 @@ final class RegionGuardApiHolder {
         @Override
         public java.util.List<EdgeWorld> edgeWorlds() {
             return com.mrgregles.bsp_region_guard.protection.EdgeLinks.edgeWorlds(net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer());
+        }
+
+        @Override
+        public java.util.List<RegionView> all(net.minecraft.server.level.ServerLevel level) {
+            return com.mrgregles.bsp_region_guard.region.RegionViews.all(level);
+        }
+
+        @Override
+        public RegionView view(net.minecraft.server.level.ServerLevel level, String regionId) {
+            return com.mrgregles.bsp_region_guard.region.RegionViews.view(level, regionId);
+        }
+
+        @Override
+        public java.util.List<FlagInfo> flags() {
+            return com.mrgregles.bsp_region_guard.region.RegionViews.flags();
+        }
+
+        @Override
+        public WorldView world(net.minecraft.server.level.ServerLevel level) {
+            return com.mrgregles.bsp_region_guard.region.RegionViews.world(level);
         }
 
         @Override

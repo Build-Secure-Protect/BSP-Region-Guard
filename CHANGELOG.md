@@ -4,6 +4,28 @@ All notable changes to BSP Region Guard. Format follows Keep a Changelog; versio
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-11-26
+
+A regions api for BSP Server Utilities' staff web panel (its requests SU-RG3 to SU-RG5). **API version 10;** network protocol 13 as in 0.7.4, so 0.8.0 players and servers work with 0.7.x ones. Server side only.
+
+### Added (2026-11-26, SU-RG3 to SU-RG5)
+- **Worlds:** `regions().world(level)` gives a world's heights, whether it is a PvP world and whether plots may be made there.
+- **Reading every region:** `regions().all(level)` and `regions().view(level, id)` give every region of a world (the world default, mines' shells, claims, plots, open areas, mines, protected areas) as a read-only `RegionView`: box, priority, parent, owners and members with names, flags as `/rg flag` text, the owner and member lists of plots, the plot, claim and mine settings, the world border, and the triggers. `regions().flags()` lists every flag (other mods' too) with its kind, default, group and description.
+- **Region changes:** `RegionChangedEvent` (created, changed, removed) after every region change from any route, once per region per tick.
+- **Admin edits:** `RegionGuardApi.get().admin()` edits a region as `/rg` does (flags and the owner and member lists, name, id, priority, parent, kind, box, owners and members by UUID offline too, plot and open-area settings, mine fill, interval, spawn and shell, the world border, triggers, remove). Each edit checks the version the caller read, so an edit made in game is never overwritten unseen. Each change is one line in the server log naming who made it.
+- **Creating from two corners:** `admin().create` makes a protected region, mine, plot for sale or open area with the commands' and the region map's checks; `admin().preview` runs the same checks without making anything.
+
+### Changed (2026-11-26)
+- A mine's timer (its next reset) no longer raises the version other mods see, so a staff edit is not refused because the mine reset meanwhile. Shared storage still gets the change.
+- `/rg define` (and the admin screen's NEW) refuse a box beyond the world's height, as `/rg redefine` and the region map already did.
+- Removing a mine removes its shell too, with `/rg remove`, the admin screen, the region map and the api. On the region map, UNDO brings the mine back and a second UNDO its shell. The world default can no longer be removed with `/rg remove`.
+- A mine with a shell can't be renamed to an id too long for its shell's id (32 characters), and a mine with too long an id gets a clear refusal instead of a shell. Before, the rename stopped half way.
+- `/rg define __global__` (and the admin screen's NEW) is refused; it used to make a protected region under the world default's id.
+- No region can be parented to the world default (`__global__`) or renamed to its id; `/rg rename` to it is refused instead of failing with an error.
+- Staff removing a claim through the api pays the owner the refund an admin's `/claim abandon` gives; `ClaimAbandonedEvent.system()` is then true.
+
+The api refuses calls from any thread but the server's, and every edit answers instead of throwing. Untested in game: there is no client part, and Server Utilities' side (its SU-158) is not built yet.
+
 ## [0.7.4] - 2026-11-24
 
 ### Added (2026-11-24, season reset: BSP Core decision SR11)

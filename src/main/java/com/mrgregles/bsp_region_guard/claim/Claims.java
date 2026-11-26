@@ -727,6 +727,52 @@ public final class Claims implements ClaimService {
         return true;
     }
 
+    /**
+     * Staff removing a claim from another mod (the admin api, D183): the refund an admin's {@code /claim abandon} gives
+     * (the refund percentage of what was paid, to the first owner's bank, coins at their next login), then an admin plot
+     * goes back on sale and an outlined claim is removed. {@link ClaimAbandonedEvent} is posted with {@code system()}
+     * true; its player is the owner (online, else a Forge fake player with the owner's profile).
+     */
+    public ClaimResult abandonByStaff(ServerLevel level, String claimId) {
+        RegionStore store = RegionStore.get(level);
+        Region claim = store.get(claimId);
+        if (claim == null || claim.type() != RegionType.CLAIM) {
+            return ClaimResult.fail("No claim named '" + claimId + "'.");
+        }
+        Cuboid bounds = claim.bounds();
+        String id = claim.id();
+        int percent = RegionGuardConfig.getOr(RegionGuardConfig.CLAIM_REFUND_PERCENT, 50);
+        long refund = ClaimData.boughtFor(claim) / 100 * percent + ClaimData.boughtFor(claim) % 100 * percent / 100;
+        long coinRefund = ClaimData.boughtCoins(claim) / 100 * percent + ClaimData.boughtCoins(claim) % 100 * percent / 100;
+        UUID payee = claim.owners().stream().findFirst().orElse(null);
+        if (refund > 0 && payee != null) {
+            payBack(level.getServer(), payee, refund, "staff removed " + id + " in " + level.dimension().location());
+        } else {
+            refund = 0;
+        }
+        if (coinRefund > 0 && payee != null) {
+            PendingCoins.refund(level.getServer(), payee, coinRefund);
+        } else {
+            coinRefund = 0;
+        }
+        String backOnSale = ClaimData.ORIGIN_PLOT.equals(ClaimData.origin(claim)) ? " It is back on sale." : "";
+        release(store, claim);
+        // posted even for a claim with no owner left, so listeners (BSP Core's Land Office) still refresh; its player is then a nil-UUID fake player
+        UUID who = payee != null ? payee : new UUID(0L, 0L);
+        ServerPlayer actor = level.getServer().getPlayerList().getPlayer(who);
+        if (actor == null) {
+            String name = payee == null || level.getServer().getProfileCache() == null ? null
+                    : level.getServer().getProfileCache().get(payee).map(com.mojang.authlib.GameProfile::getName).orElse(null);
+            actor = net.minecraftforge.common.util.FakePlayerFactory.get(level, new com.mojang.authlib.GameProfile(who, name == null || name.isBlank() ? "[staff]" : name));
+        }
+        MinecraftForge.EVENT_BUS.post(new ClaimAbandonedEvent(actor, id, level.dimension(), refund > 0 ? refund : coinRefund, bounds, true));
+        String back = refund > 0 ? "; the owner's bank gets " + BspCore.money(refund) + " back" : "";
+        if (coinRefund > 0) {
+            back += "; the owner gets " + Prices.worthText(coinRefund) + " back";
+        }
+        return ClaimResult.ok("Claim " + id + " given up" + back + "." + backOnSale, id, refund > 0 ? refund : coinRefund);
+    }
+
     // ------------------------------------------------------------------ the Land Office (CR-1 to CR-3)
 
     /** D46: a finished wand outline opens the Land Office for this player (not for admins drawing regions with bypass on). */

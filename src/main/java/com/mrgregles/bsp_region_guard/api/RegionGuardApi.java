@@ -20,9 +20,12 @@ public interface RegionGuardApi {
      * screen and count for a region, for the Land Office. 8 (2026-11-05): plot lists per Land Office,
      * {@code claims().plotsForSale(level, office)}, {@code openAreas(level, office)}, {@code listedAt}, and
      * {@code api.client.OfficePlotsView}. 9 (2026-11-08): {@code regions().edgeWorlds()} with {@code EdgeWorld} and
-     * {@code EdgeTarget}, every world on the network with a border or edge links, read only.
+     * {@code EdgeTarget}, every world on the network with a border or edge links, read only. 10 (2026-11-26): for
+     * Server Utilities' staff panel, {@code regions().all}, {@code view} and {@code flags} with {@code RegionView} and
+     * {@code FlagInfo}, {@link #admin()} ({@code RegionAdmin}: edits with a version check, create and preview), and
+     * {@code event.RegionChangedEvent}.
      */
-    int API_VERSION = 9;
+    int API_VERSION = 10;
 
     /** The live API instance. */
     static RegionGuardApi get() {
@@ -46,6 +49,9 @@ public interface RegionGuardApi {
 
     /** Automated mines: whether a region is one, resetting it, its countdown. */
     MineService mines();
+
+    /** Admin edits of regions with a version check, and creating regions from two corners (API 10). */
+    RegionAdmin admin();
 
     /**
      * Publishes a message to the other servers through the shared storage; it arrives there as

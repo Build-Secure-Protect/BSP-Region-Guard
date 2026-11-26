@@ -56,6 +56,8 @@ public class BSPRegionGuard {
         MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_region_guard.network.PlotBoughtPacket::onPurchased);
         MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_region_guard.network.RegionSync::onChangedDimension);
         MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_region_guard.network.RegionSync::onRespawn);
+        MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_region_guard.region.RegionChanges::onServerTick);
+        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.server.ServerStoppedEvent e) -> com.mrgregles.bsp_region_guard.region.RegionChanges.clear());
         com.mrgregles.bsp_region_guard.region.RegionStore.setChangeListener(store -> {
             com.mrgregles.bsp_region_guard.network.RegionSync.broadcast(store);
             var mirror = com.mrgregles.bsp_region_guard.storage.RegionMirror.active();

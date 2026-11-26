@@ -7,8 +7,9 @@ import net.minecraftforge.event.entity.player.PlayerEvent;
 
 /**
  * Fired on the Forge bus after a player gave a claim up; the refund (in Shatter Pieces) has been sent to the bank. Not cancellable.
- * When {@link #system()} is true nobody acted: BSP-Core reset the player (PR16), no refund was paid, and the player is the claim's
- * owner (online, or a Forge fake player with the owner's profile).
+ * When {@link #system()} is true no player acted: BSP-Core reset the player (PR16, no refund), or staff removed the claim through
+ * the admin api (D183, refund as an admin's {@code /claim abandon}); the player is then the claim's owner (online, or a Forge
+ * fake player with the owner's profile).
  */
 public class ClaimAbandonedEvent extends PlayerEvent {
     private final String claimId;
@@ -46,7 +47,7 @@ public class ClaimAbandonedEvent extends PlayerEvent {
         return refund;
     }
 
-    /** True when nobody acted: BSP-Core reset the claim's owner, so no refund was paid (PR16). */
+    /** True when no player acted: BSP-Core reset the claim's owner (PR16, refund 0) or staff removed it through the admin api (D183). */
     public boolean system() {
         return system;
     }

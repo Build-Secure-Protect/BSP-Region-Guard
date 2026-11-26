@@ -51,6 +51,23 @@ public interface RegionService {
      */
     List<EdgeWorld> edgeWorlds();
 
+    /**
+     * Every region of this world, of every kind (SU-RG3): the world default ({@code __global__}, with null bounds) once
+     * it exists, mines' shells ({@link RegionView#shellOf()} set), claims, plots and the rest, as they are now. API 10.
+     * On the server thread only: from another thread it throws {@link IllegalStateException} (use {@code server.execute}).
+     */
+    List<RegionView> all(ServerLevel level);
+
+    /** One region as it is now, or {@code null} for an unknown id. Server thread only, as {@link #all}. API 10. */
+    @Nullable
+    RegionView view(ServerLevel level, String regionId);
+
+    /** Every registered flag, Region Guard's and other mods', in registration order (D192). API 10. */
+    List<FlagInfo> flags();
+
+    /** The world's heights, whether it counts as a PvP world and whether plots may be made there. API 10. */
+    WorldView world(ServerLevel level);
+
     /** Registers a flag of another mod; it then appears in the admin screen. Call it before the server starts. Returns the flag. */
     <F extends Flag<?>> F registerFlag(F flag);
 

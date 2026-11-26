@@ -164,7 +164,7 @@ public final class Mines {
         int interval = MineData.intervalSeconds(mine);
         if (interval > 0) {
             MineData.setNextResetAt(mine, System.currentTimeMillis() + interval * 1000L);
-            store.touch(mine);
+            store.touchTimer(mine); // D180: the timer alone does not move the edit version
         }
         WARNED.removeIf(k -> k.startsWith(mine.id() + "@"));
         MinecraftForge.EVENT_BUS.post(new MineResetEvent(level, mine.id(), job.total()));
@@ -223,7 +223,7 @@ public final class Mines {
                 long at = MineData.nextResetAt(mine);
                 if (at <= 0) {
                     MineData.setNextResetAt(mine, now + MineData.intervalSeconds(mine) * 1000L);
-                    store.touch(mine);
+                    store.touchTimer(mine);
                     continue;
                 }
                 long left = (at - now) / 1000;

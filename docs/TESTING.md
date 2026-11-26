@@ -723,3 +723,18 @@ Built in 0.7.4 and tested headless (`SeasonResetGameTests`: the reset itself ove
 - [ ] A buys a plot while the bank is slow (a network server) and the season is reset before the purchase finishes: nothing is bought and nothing is paid back.
 - [ ] `/bsp season end` and a full reset without the season reset: every claim stays.
 - [ ] With an older BSP Core (no season reset): the server starts, and the log says "This BSP-Core has no season reset".
+
+## 2026-11-26: regions api for Server Utilities' staff panel (SU-RG3 to SU-RG5, 0.8.0)
+
+Built and tested headless (`RegionApiGameTests`, 16 tests, and one in `MapEditorGameTests`; 161 GameTests in all, run twice after the audit). Server side only; nothing to see in a client. The real test is Server Utilities' staff panel once its SU-158 is built against this jar.
+- [ ] The panel's WORLDS tab lists every region of a world: the world default, protected areas, plots for sale, open areas, claims (with their owners' names), mines and their shells, with flags as `/rg flag` would show them.
+- [ ] A flag set on the panel shows in game at once (`/rg info`), and the server log has one "Region api, <staff name> ..." line for it.
+- [ ] Change a flag in game, then save an edit on the panel from the page read before: refused as changed meanwhile, nothing overwritten.
+- [ ] A mine resetting every minute: a panel edit made two minutes after reading still goes through (the timer does not count as a change).
+- [ ] Rename a region from the panel: a mine's shell follows; the old id disappears from the panel and the new one appears.
+- [ ] Remove a bought admin plot from the panel: the owner gets the refund percentage back, the plot is for sale again, a Land Office shows it for sale.
+- [ ] Remove a mine from the panel: its shell goes too. Removing the shell alone, or the world default, is refused.
+- [ ] Draw a plot on the panel's map across an existing plot: the check refuses it naming that plot; draw it clear of plots: it is made, for sale at its price.
+- [ ] `/rg define` with a selection taller than the world: refused with the world's heights.
+- [ ] On the region map, delete a mine with a shell: both go. UNDO brings the mine back, a second UNDO the shell.
+- [ ] `/rg rename` a mine that has a shell to a 30-letter name: refused with the id limit, mine and shell unchanged.

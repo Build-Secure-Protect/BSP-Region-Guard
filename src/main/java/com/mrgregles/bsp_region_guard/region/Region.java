@@ -61,6 +61,11 @@ public final class Region {
     private CompoundTag typeData = new CompoundTag();
     private long updatedAt;
     private int version;
+    /**
+     * The version other mods see and check (D180): raised by every change except a mine's timer, which raises only
+     * {@link #version} (the storage copy's version, so the timer still reaches shared storage).
+     */
+    private int editVersion;
     /** Read from a save made before plot owner flags (D166); {@link com.mrgregles.bsp_region_guard.claim.OwnerFlags#migrate} clears it. */
     private boolean beforeOwnerFlags;
 
@@ -272,8 +277,14 @@ public final class Region {
         return updatedAt;
     }
 
+    /** Raised by every change, a mine's timer included; shared storage compares this one. */
     public int version() {
         return version;
+    }
+
+    /** Raised by every change except a mine's timer (D180): the version the api shows and the admin api checks. */
+    public int editVersion() {
+        return editVersion;
     }
 
     /** True for a region saved before plot owner flags existed, until its build denies have been looked at (D166). */
@@ -287,6 +298,23 @@ public final class Region {
 
     /** Called by the store whenever the region is saved after a change. */
     void bumpVersion() {
+        version++;
+        editVersion++;
+        updatedAt = System.currentTimeMillis();
+    }
+
+    /**
+     * For shared storage replacing a region with its stored copy: the edit version never goes back below what this
+     * server already showed, so a caller's old version can't match different content (audit 2026-11-26).
+     */
+    public void keepEditVersionAtLeast(int seen) {
+        if (editVersion < seen) {
+            editVersion = seen;
+        }
+    }
+
+    /** A change made only by a mine's timer (D180): shared storage sees it, the edit version stays. */
+    void bumpTimer() {
         version++;
         updatedAt = System.currentTimeMillis();
     }
@@ -318,6 +346,7 @@ public final class Region {
         }
         tag.putLong("updatedAt", updatedAt);
         tag.putInt("version", version);
+        tag.putInt("editVersion", editVersion);
         tag.putInt(OWNER_FLAGS_FORMAT, 1);
         return tag;
     }
@@ -355,6 +384,7 @@ public final class Region {
         }
         r.updatedAt = tag.getLong("updatedAt");
         r.version = tag.getInt("version");
+        r.editVersion = tag.contains("editVersion") ? tag.getInt("editVersion") : r.version;
         r.beforeOwnerFlags = !tag.contains(OWNER_FLAGS_FORMAT);
         return r;
     }

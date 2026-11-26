@@ -100,6 +100,21 @@ public class MapEditorGameTests {
     }
 
     @GameTest(template = EMPTY)
+    public void deleting_a_mine_on_the_map_takes_its_shell_and_undo_brings_both_back(GameTestHelper h) {
+        run(h, admin -> {
+            RegionStore store = store(h);
+            Region mine = new Region("me_mn", h.getLevel().dimension(), box(h, 3, 3, 3, 3), RegionType.PROTECTED);
+            store.add(mine);
+            com.mrgregles.bsp_region_guard.mine.Mines.makeMine(store, mine);
+            com.mrgregles.bsp_region_guard.mine.Mines.makeShell(h.getLevel(), store, mine, 1);
+            h.assertTrue(store.has("me_mn_shell"), "the mine has a shell");
+            h.assertTrue(PlotMap.delete(admin, "me_mn").ok() && !store.has("me_mn") && !store.has("me_mn_shell"), "deleting the mine takes its shell (D184)");
+            h.assertTrue(PlotMap.undo(admin).ok() && store.has("me_mn") && store.get("me_mn").type() == RegionType.MINE, "undo brings the mine back");
+            h.assertTrue(PlotMap.undo(admin).ok() && store.has("me_mn_shell"), "a second undo brings its shell back");
+        }, "me_mn", "me_mn_shell");
+    }
+
+    @GameTest(template = EMPTY)
     public void delete_from_the_map_and_undo_brings_everything_back(GameTestHelper h) {
         run(h, admin -> {
             RegionStore store = store(h);

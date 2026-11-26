@@ -2,6 +2,7 @@ package com.mrgregles.bsp_region_guard.region;
 
 import com.mrgregles.bsp_region_guard.BSPRegionGuard;
 import com.mrgregles.bsp_region_guard.api.Cuboid;
+import com.mrgregles.bsp_region_guard.api.event.RegionChangedEvent.Change;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -93,6 +94,7 @@ public final class RegionStore extends SavedData {
             global = Region.global(dimension);
             regions.put(global.id(), global);
             setDirty();
+            note(global, Change.CREATED, null);
         }
         return global;
     }
@@ -124,6 +126,7 @@ public final class RegionStore extends SavedData {
             BSPRegionGuard.LOGGER.info("Plot owner flags: kept the build denies of {} for its owners too (D166)", region.id());
         }
         region.bumpVersion();
+        note(region, Change.CREATED, null);
         changed();
     }
 
@@ -142,8 +145,10 @@ public final class RegionStore extends SavedData {
             if (removed.id().equals(r.parentId())) {
                 r.setParentId(null);
                 r.bumpVersion();
+                note(r, Change.CHANGED, null);
             }
         }
+        note(removed, Change.REMOVED, null);
         changed();
         return true;
     }
@@ -177,9 +182,12 @@ public final class RegionStore extends SavedData {
             if (region.id().equals(r.parentId())) {
                 r.setParentId(id);
                 r.bumpVersion();
+                note(r, Change.CHANGED, null);
             }
         }
         moved.bumpVersion();
+        note(region, Change.REMOVED, null);
+        note(moved, Change.CREATED, region.id());
         changed();
         return moved;
     }
@@ -194,7 +202,25 @@ public final class RegionStore extends SavedData {
             index.add(region);
         }
         region.bumpVersion();
+        note(region, Change.CHANGED, null);
         changed();
+    }
+
+    /**
+     * Saves a change made only by a mine's timer (D180): shared storage and the screens hear of it, but the edit version
+     * other mods check stays, so a staff edit is not refused because a mine reset meanwhile.
+     */
+    public void touchTimer(Region region) {
+        if (regions.get(region.id()) != region) {
+            throw new IllegalArgumentException(region.id() + " is not in this store");
+        }
+        region.bumpTimer();
+        RegionChanges.note(dimension, region.id(), Change.CHANGED, region.editVersion(), true, null);
+        changed();
+    }
+
+    private void note(Region region, Change change, @Nullable String renamedFrom) {
+        RegionChanges.note(dimension, region.id(), change, region.editVersion(), false, renamedFrom);
     }
 
     /** Rebuilds the index from scratch (after a bulk load). */

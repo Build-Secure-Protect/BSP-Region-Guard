@@ -158,7 +158,7 @@ public final class Triggers {
      * Parses what an admin typed: {@code here [message]} (the player's world and position), {@code <world> <x> <y> <z> [message]}
      * or {@code <server>/<world> <x> <y> <z> [message]}; a TIMER takes {@code <seconds>} first. Throws with a message for the admin.
      */
-    public static Trigger parse(ServerPlayer admin, RegionTriggerEvent.Cause cause, String destination) {
+    public static Trigger parse(@org.jetbrains.annotations.Nullable ServerPlayer admin, RegionTriggerEvent.Cause cause, String destination) {
         String[] parts = destination.trim().split("\\s+");
         int i = 0, interval = 0;
         if (cause == RegionTriggerEvent.Cause.TIMER) {
@@ -177,6 +177,9 @@ public final class Triggers {
         String server = "", world;
         double x, y, z;
         if (parts[i].equalsIgnoreCase("here")) {
+            if (admin == null) {
+                throw new IllegalArgumentException("'here' needs a player standing there; give a world and x y z instead");
+            }
             world = admin.serverLevel().dimension().location().toString();
             x = admin.getX();
             y = admin.getY();

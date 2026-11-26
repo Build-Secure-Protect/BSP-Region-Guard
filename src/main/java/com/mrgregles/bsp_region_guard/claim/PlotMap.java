@@ -456,12 +456,19 @@ public final class PlotMap {
             return Result.fail("The blocks of " + r.id() + " are still being worked on.");
         }
         CompoundTag before = r.save();
+        Region shell = com.mrgregles.bsp_region_guard.command.RegionEdits.shellOf(store, r);
+        CompoundTag shellBefore = shell == null ? null : shell.save();
         var removed = com.mrgregles.bsp_region_guard.command.RegionEdits.remove(store, r);
         if (!removed.ok()) {
             return Result.fail(removed.message());
         }
-        record(admin, new Step(level.dimension().location().toString(), r.id(), before, before, null, 0, null, Kind.DELETE));
-        return Result.ok(r.id() + " deleted. UNDO brings it back.");
+        String dim = level.dimension().location().toString();
+        if (shellBefore != null && !store.has(shell.id())) { // D184: the shell went with the mine; UNDO brings the mine back, a second UNDO its shell
+            record(admin, new Step(dim, shell.id(), shellBefore, shellBefore, null, 0, null, Kind.DELETE));
+        }
+        record(admin, new Step(dim, r.id(), before, before, null, 0, null, Kind.DELETE));
+        return Result.ok(shellBefore != null ? r.id() + " deleted with its shell. UNDO brings the mine back, a second UNDO its shell."
+                : r.id() + " deleted. UNDO brings it back.");
     }
 
     // ------------------------------------------------------------------ backups (D69)
