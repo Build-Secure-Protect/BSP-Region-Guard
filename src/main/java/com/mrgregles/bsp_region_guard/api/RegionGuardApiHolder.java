@@ -132,6 +132,28 @@ final class RegionGuardApiHolder {
             var r = com.mrgregles.bsp_region_guard.region.RegionStore.get(level).get(mineId);
             return r == null || r.type() != com.mrgregles.bsp_region_guard.region.RegionType.MINE ? -1 : com.mrgregles.bsp_region_guard.mine.Mines.secondsToReset(r);
         }
+
+        @Override
+        public java.util.Optional<String> mineHolding(net.minecraft.server.level.ServerPlayer player) {
+            var mine = com.mrgregles.bsp_region_guard.mine.Mines.mineHolding(player);
+            return mine == null ? java.util.Optional.empty() : java.util.Optional.of(mine.id());
+        }
+
+        @Override
+        public String backWarp(net.minecraft.server.level.ServerLevel level, String mineId) {
+            var r = mineId == null ? null : com.mrgregles.bsp_region_guard.region.RegionStore.get(level).get(mineId);
+            return r == null || r.type() != com.mrgregles.bsp_region_guard.region.RegionType.MINE ? "" : com.mrgregles.bsp_region_guard.mine.MineData.backWarp(r);
+        }
+
+        @Override
+        public java.util.Optional<MineSpot> spawn(net.minecraft.server.level.ServerLevel level, String mineId) {
+            var r = mineId == null ? null : com.mrgregles.bsp_region_guard.region.RegionStore.get(level).get(mineId);
+            if (r == null || r.type() != com.mrgregles.bsp_region_guard.region.RegionType.MINE || r.bounds() == null || !r.hasCorners()) {
+                return java.util.Optional.empty();
+            }
+            var at = com.mrgregles.bsp_region_guard.mine.Mines.spawnOf(level, r);
+            return java.util.Optional.of(new MineSpot(at.dimension().location().toString(), at.x(), at.y(), at.z(), at.yaw(), at.pitch()));
+        }
     };
 
     private RegionGuardApiHolder() {

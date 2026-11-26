@@ -202,6 +202,17 @@ public final class RegionCommands {
                 .then(Commands.literal("interval").then(id().then(Commands.argument("seconds", IntegerArgumentType.integer(0))
                         .executes(ctx -> mineInterval(ctx.getSource(), id(ctx), IntegerArgumentType.getInteger(ctx, "seconds"))))))
                 .then(Commands.literal("spawn").then(id().executes(ctx -> mineSpawn(ctx.getSource(), id(ctx)))))
+                .then(Commands.literal("backwarp").then(id().then(Commands.argument("warp", StringArgumentType.string())
+                        .suggests((c, b) -> { // TR7: every BSP-Teleport warp, portal warps included, and "none"
+                            java.util.Set<String> names = new java.util.LinkedHashSet<>(List.of("none")); // one per name: network warps can repeat
+                            List<String> warps = com.mrgregles.bsp_region_guard.compat.BspTeleport.warpNames();
+                            if (warps != null) {
+                                names.addAll(warps);
+                            }
+                            return SharedSuggestionProvider.suggest(names, b);
+                        })
+                        .executes(ctx -> answer(ctx.getSource(), RegionEdits.mineBackWarp(RegionStore.get(ctx.getSource().getLevel()), region(ctx.getSource(), id(ctx)),
+                                StringArgumentType.getString(ctx, "warp")))))))
                 .then(Commands.literal("shell").then(id().then(Commands.argument("radius", IntegerArgumentType.integer(1, 64))
                         .executes(ctx -> mineShell(ctx.getSource(), id(ctx), IntegerArgumentType.getInteger(ctx, "radius"))))))
                 .then(Commands.literal("reset").then(id().executes(ctx -> mineReset(ctx.getSource(), id(ctx)))))
@@ -605,6 +616,8 @@ public final class RegionCommands {
         MutableComponent out = Component.literal(r.id() + ": " + r.bounds().volume() + " blocks");
         long left = com.mrgregles.bsp_region_guard.mine.Mines.secondsToReset(r);
         out.append(left < 0 ? ", no automatic reset" : ", resets every " + com.mrgregles.bsp_region_guard.mine.MineData.intervalSeconds(r) + " s, next in " + left + " s");
+        String back = com.mrgregles.bsp_region_guard.mine.MineData.backWarp(r);
+        out.append("\n  back warp: " + (back.isEmpty() ? "none (reset spawn)" : back));
         out.append(fill.isEmpty() ? "\n  fill table empty" : "");
         for (var e : fill) {
             out.append("\n  " + e.block() + "  " + e.weight() + "  (" + (100 * e.weight() / Math.max(1, total)) + "%)");

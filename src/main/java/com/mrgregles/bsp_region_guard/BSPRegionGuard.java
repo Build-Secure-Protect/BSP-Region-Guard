@@ -76,6 +76,7 @@ public class BSPRegionGuard {
             }
         });
         MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_region_guard.mine.Mines::onServerTick);
+        MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_region_guard.mine.Mines::onLoggedIn);
         MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_region_guard.trigger.Triggers::onEnter);
         MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_region_guard.trigger.Triggers::onLeave);
         MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_region_guard.trigger.Triggers::onServerTick);

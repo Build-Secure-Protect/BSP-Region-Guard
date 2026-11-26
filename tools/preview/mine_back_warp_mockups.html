@@ -1,0 +1,197 @@
+<title>Mine Back Warp Mock-ups</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+/* Layout: notes, then per option the admin screen's MINE tab in a game window and a short for/against, then the defaults. Single dark look: these are game screens, as in the other Region Guard mock-ups. */
+:root {
+    color-scheme: dark;
+    --page: #0b0e13; --panel: rgba(16,21,28,.97); --inset: #0c0e12; --line: #2a2f3a; --slot: #1a1f28;
+    --tq: #19d3b0; --vio: #b58cff; --gold: #ffd23a; --bad: #ff6b5c; --text: #e6eaf2; --muted: #9aa3b5; --hint: #6f7788; --warn: #ffb03a;
+    --mc: "VT323", ui-monospace, Menlo, monospace; --ui: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+body { background: var(--page); color: var(--text); font-family: var(--ui); }
+.wrap { max-width: 1020px; margin: 0 auto; padding-block: 28px 64px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1 { font-family: var(--mc); font-weight: normal; font-size: 2.6rem; color: var(--tq); margin: 0 0 4px; text-wrap: balance; }
+h2 { font-family: var(--mc); font-weight: normal; font-size: 1.9rem; margin: 44px 0 4px; text-wrap: balance; }
+h2 .tag { color: var(--muted); font-size: 1.2rem; margin-left: 8px; }
+p, li { line-height: 1.55; color: var(--muted); max-width: 72ch; }
+p strong, li strong { color: var(--text); font-weight: 600; }
+code { font-family: ui-monospace, Menlo, monospace; font-size: .88em; color: var(--text); }
+.lede { color: var(--text); }
+.scroller { overflow-x: auto; margin-top: 10px; padding-bottom: 6px; }
+.win { position: relative; width: 960px; height: 540px; background: #05070a; font-family: var(--mc); overflow: hidden; user-select: none; }
+.terrain { position: absolute; inset: 0; opacity: .3;
+    background: repeating-linear-gradient(90deg, rgba(0,0,0,.08) 0 1px, transparent 1px 16px), repeating-linear-gradient(0deg, rgba(0,0,0,.08) 0 1px, transparent 1px 16px),
+      linear-gradient(135deg, #56595e, #6b6e73 40%, #4f5257 70%, #77736b); }
+.pnl { position: absolute; background: var(--panel); border: 1px solid var(--line); color: var(--text); }
+.btn { display: inline-flex; align-items: center; justify-content: center; height: 22px; padding: 0 9px; font-family: var(--mc); font-size: 16px;
+    background: var(--inset); border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.btn.tq { color: var(--tq); border-color: var(--tq); background: rgba(25,211,176,.12); }
+.btn.gold { color: var(--gold); border-color: var(--gold); background: rgba(255,210,58,.12); }
+.btn.no { color: var(--bad); border-color: var(--bad); background: rgba(255,107,92,.1); }
+.btn.vio { color: var(--vio); border-color: var(--vio); background: rgba(181,140,255,.12); }
+.lbl { font-size: 16px; color: var(--gold); letter-spacing: .04em; }
+.tiny { font-size: 14px; color: var(--hint); }
+.abs { position: absolute; }
+.flex { display: flex; gap: 6px; align-items: center; }
+.list .it { font-size: 17px; height: 24px; display: flex; align-items: center; padding: 0 8px; gap: 8px; color: var(--muted); border-bottom: 1px solid #141821; }
+.list .it.on { color: var(--text); background: rgba(25,211,176,.1); border-left: 2px solid var(--tq); }
+.dot { width: 8px; height: 8px; flex: none; }
+.tabs { display: flex; gap: 2px; }
+.tab { font-size: 16px; padding: 2px 9px; color: var(--muted); border: 1px solid var(--line); border-bottom: none; background: var(--inset); }
+.tab.on { color: var(--tq); border-color: var(--tq); }
+.row { display: flex; align-items: center; gap: 8px; font-size: 17px; height: 20px; }
+.row .nm { width: 230px; }
+.row .pct { width: 80px; color: var(--muted); }
+.row .x { color: var(--bad); font-size: 14px; }
+.field { height: 22px; background: #050608; border: 1px solid var(--line); color: var(--text); font-size: 17px; padding: 0 6px; display: flex; align-items: center; }
+.field.focus { border-color: var(--tq); }
+.field .caret { width: 1px; height: 15px; background: var(--tq); margin-left: 1px; }
+.warn { color: var(--warn); }
+.ok { color: var(--tq); }
+.pick .it { font-size: 16px; height: 22px; display: flex; align-items: center; gap: 8px; padding: 0 6px; color: var(--muted); }
+.pick .it.on { color: var(--text); background: rgba(25,211,176,.12); }
+.pick .it .tagp { margin-left: auto; color: var(--vio); font-size: 13px; }
+.callout { position: absolute; font-family: var(--ui); font-size: 11px; color: #000; background: var(--gold); padding: 1px 6px; border-radius: 2px; pointer-events: none; z-index: 5; }
+.divider { position: absolute; height: 1px; background: var(--line); }
+.pros { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 4px 24px; margin-top: 6px; }
+.pros p { margin: 0; font-size: .92rem; }
+ol.dec li { margin: 5px 0; font-size: .95rem; }
+</style>
+
+<div class="wrap">
+<h1>Mine back warp: three layouts</h1>
+<p class="lede">The MINE tab of the admin screen gains one setting: the <strong>back warp</strong>. It names a BSP-Teleport warp. When a player leaves from inside this mine, <code>/back</code> takes them to that warp instead of the spot where they stood, which may be solid rock after a reset. With no back warp, <code>/back</code> goes to the reset spawn.</p>
+<p>Each option below shows the bottom of the MINE tab with the mine <strong>Deepcopper</strong> selected. The fill table stays as it is today. The command <code>/rg mine backwarp &lt;mine&gt; &lt;warp|none&gt;</code> works the same way under every option.</p>
+
+<!-- ============================================================ A -->
+<h2>A. One line under RESET <span class="tag">type the name</span></h2>
+<div class="scroller"><div class="win" role="img" aria-label="Option A: a BACK WARP line under the reset buttons, with a SET button that opens a text field and a CLEAR button">
+    <div class="terrain"></div>
+    <div class="pnl" style="left:48px; top:30px; width:864px; height:480px;">
+        <div class="abs list" style="left:0; top:0; width:190px; height:478px; border-right:1px solid var(--line);">
+            <div class="it"><span class="dot" style="background:#6f7788"></span>__global__</div>
+            <div class="it"><span class="dot" style="background:#4f8cff"></span>spawn</div>
+            <div class="it on"><span class="dot" style="background:var(--gold)"></span>deepcopper</div>
+            <div class="it"><span class="dot" style="background:#9aa3b5"></span>deepcopper_shell</div>
+            <div class="it"><span class="dot" style="background:var(--gold)"></span>ironvale</div>
+            <div class="it"><span class="dot" style="background:#19d3b0"></span>market_plot_1</div>
+        </div>
+        <div class="abs tabs" style="left:204px; top:10px;"><span class="tab">INFO</span><span class="tab">FLAGS</span><span class="tab">MEMBERS</span><span class="tab">BANNED</span><span class="tab on">MINE</span><span class="tab">TELEPORT</span></div>
+        <div class="abs" style="left:204px; top:40px; width:640px;">
+            <div class="lbl">FILL TABLE <span class="tiny">the heaviest block fills the mine, the others grow as veins</span></div>
+            <div class="row" style="margin-top:6px"><span class="nm">minecraft:stone</span><span class="pct">82.5%  <span class="gold" style="color:var(--gold)">rest</span></span><span class="x">x</span></div>
+            <div class="row"><span class="nm">minecraft:copper_ore</span><span class="pct">15.0%</span><span class="x">x</span></div>
+            <div class="row"><span class="nm">minecraft:gold_ore</span><span class="pct">2.5%</span><span class="x">x</span></div>
+            <div style="margin-top:8px"><span class="btn gold">EDIT FILL</span></div>
+        </div>
+        <div class="abs" style="left:204px; top:250px; width:640px;">
+            <div class="flex"><span class="lbl">RESET</span><span style="font-size:17px">every 600 s, next in 214 s</span></div>
+            <div class="flex" style="margin-top:6px"><span class="btn">INTERVAL</span><span class="btn no">RESET NOW</span><span class="btn tq">MOVE SPAWN</span><span class="btn">RESIZE SHELL</span></div>
+            <div class="tiny" style="margin-top:6px">Players inside are moved to the spawn, or above the mine when none is set.</div>
+            <div class="flex" style="margin-top:16px"><span class="lbl">BACK WARP</span><span style="font-size:17px">mine_entrance</span><span class="btn tq">SET</span><span class="btn no">CLEAR</span></div>
+            <div class="tiny" style="margin-top:6px">/back out of this mine leads to this warp. None: to the reset spawn.</div>
+            <div class="flex" style="margin-top:14px"><span class="field focus" style="width:240px">mine_entr<span class="caret"></span></span><span class="tiny">Enter saves, Esc cancels</span></div>
+        </div>
+    </div>
+    <span class="callout" style="left:560px; top:370px;">SET opens the text field the INTERVAL button uses</span>
+</div></div>
+<div class="pros">
+    <p><strong>For:</strong> the smallest change. It works the way INTERVAL already does, so nothing new to learn. It works without BSP-Teleport too.</p>
+    <p><strong>Against:</strong> the admin has to remember and type the warp name. A typo only shows up as the warning in the reply.</p>
+</div>
+
+<!-- ============================================================ B -->
+<h2>B. Pick from the warp list <span class="tag">a fifth button with a drop-down</span></h2>
+<div class="scroller"><div class="win" role="img" aria-label="Option B: a BACK WARP button in the reset row opens a list of BSP-Teleport's warps with a search field">
+    <div class="terrain"></div>
+    <div class="pnl" style="left:48px; top:30px; width:864px; height:480px;">
+        <div class="abs list" style="left:0; top:0; width:190px; height:478px; border-right:1px solid var(--line);">
+            <div class="it"><span class="dot" style="background:#6f7788"></span>__global__</div>
+            <div class="it"><span class="dot" style="background:#4f8cff"></span>spawn</div>
+            <div class="it on"><span class="dot" style="background:var(--gold)"></span>deepcopper</div>
+            <div class="it"><span class="dot" style="background:#9aa3b5"></span>deepcopper_shell</div>
+            <div class="it"><span class="dot" style="background:var(--gold)"></span>ironvale</div>
+            <div class="it"><span class="dot" style="background:#19d3b0"></span>market_plot_1</div>
+        </div>
+        <div class="abs tabs" style="left:204px; top:10px;"><span class="tab">INFO</span><span class="tab">FLAGS</span><span class="tab">MEMBERS</span><span class="tab">BANNED</span><span class="tab on">MINE</span><span class="tab">TELEPORT</span></div>
+        <div class="abs" style="left:204px; top:40px; width:640px;">
+            <div class="lbl">FILL TABLE <span class="tiny">the heaviest block fills the mine, the others grow as veins</span></div>
+            <div class="row" style="margin-top:6px"><span class="nm">minecraft:stone</span><span class="pct">82.5%  <span style="color:var(--gold)">rest</span></span><span class="x">x</span></div>
+            <div class="row"><span class="nm">minecraft:copper_ore</span><span class="pct">15.0%</span><span class="x">x</span></div>
+            <div class="row"><span class="nm">minecraft:gold_ore</span><span class="pct">2.5%</span><span class="x">x</span></div>
+            <div style="margin-top:8px"><span class="btn gold">EDIT FILL</span></div>
+        </div>
+        <div class="abs" style="left:204px; top:250px; width:640px;">
+            <div class="flex"><span class="lbl">RESET</span><span style="font-size:17px">every 600 s, next in 214 s</span></div>
+            <div class="flex" style="margin-top:6px"><span class="btn">INTERVAL</span><span class="btn no">RESET NOW</span><span class="btn tq">MOVE SPAWN</span><span class="btn">RESIZE SHELL</span><span class="btn vio">BACK WARP ▾</span></div>
+            <div class="tiny" style="margin-top:6px">Players inside are moved to the spawn, or above the mine when none is set.</div>
+            <div class="tiny" style="margin-top:2px">/back out of here: <span style="color:var(--text)">mine_entrance</span></div>
+        </div>
+        <div class="pnl abs pick" style="left:604px; top:310px; width:220px; height:156px; border-color:var(--vio); padding:6px;">
+            <div class="field" style="height:20px; font-size:15px; color:var(--hint);">search warps</div>
+            <div style="margin-top:4px">
+                <div class="it">none <span class="tagp" style="color:var(--hint)">reset spawn</span></div>
+                <div class="it on">mine_entrance</div>
+                <div class="it">mines_hub</div>
+                <div class="it">copper_gate <span class="tagp">portal</span></div>
+                <div class="it">spawn</div>
+            </div>
+        </div>
+    </div>
+    <span class="callout" style="left:300px; top:430px;">the list comes from BSP-Teleport (portal warps included)</span>
+</div></div>
+<div class="pros">
+    <p><strong>For:</strong> no typing and no typos. The admin sees the warps that exist on the network. It keeps the reset row as the one place for "where players go".</p>
+    <p><strong>Against:</strong> the server has to send the warp list to the screen, which adds a little more work. A warp made after the screen opened needs a reopen, or the command.</p>
+</div>
+
+<!-- ============================================================ C -->
+<h2>C. A WHERE PLAYERS GO card <span class="tag">spawn and back warp side by side</span></h2>
+<div class="scroller"><div class="win" role="img" aria-label="Option C: a card with two lines, AFTER A RESET with the spawn and BACK OUT with the warp, a text field and a red warning when the name is not a warp">
+    <div class="terrain"></div>
+    <div class="pnl" style="left:48px; top:30px; width:864px; height:480px;">
+        <div class="abs list" style="left:0; top:0; width:190px; height:478px; border-right:1px solid var(--line);">
+            <div class="it"><span class="dot" style="background:#6f7788"></span>__global__</div>
+            <div class="it"><span class="dot" style="background:#4f8cff"></span>spawn</div>
+            <div class="it on"><span class="dot" style="background:var(--gold)"></span>deepcopper</div>
+            <div class="it"><span class="dot" style="background:#9aa3b5"></span>deepcopper_shell</div>
+            <div class="it"><span class="dot" style="background:var(--gold)"></span>ironvale</div>
+            <div class="it"><span class="dot" style="background:#19d3b0"></span>market_plot_1</div>
+        </div>
+        <div class="abs tabs" style="left:204px; top:10px;"><span class="tab">INFO</span><span class="tab">FLAGS</span><span class="tab">MEMBERS</span><span class="tab">BANNED</span><span class="tab on">MINE</span><span class="tab">TELEPORT</span></div>
+        <div class="abs" style="left:204px; top:40px; width:640px;">
+            <div class="lbl">FILL TABLE <span class="tiny">the heaviest block fills the mine, the others grow as veins</span></div>
+            <div class="row" style="margin-top:6px"><span class="nm">minecraft:stone</span><span class="pct">82.5%  <span style="color:var(--gold)">rest</span></span><span class="x">x</span></div>
+            <div class="row"><span class="nm">minecraft:copper_ore</span><span class="pct">15.0%</span><span class="x">x</span></div>
+            <div class="row"><span class="nm">minecraft:gold_ore</span><span class="pct">2.5%</span><span class="x">x</span></div>
+            <div style="margin-top:8px"><span class="btn gold">EDIT FILL</span></div>
+        </div>
+        <div class="abs" style="left:204px; top:200px; width:640px;">
+            <div class="flex"><span class="lbl">RESET</span><span style="font-size:17px">every 600 s, next in 214 s</span></div>
+            <div class="flex" style="margin-top:6px"><span class="btn">INTERVAL</span><span class="btn no">RESET NOW</span><span class="btn">RESIZE SHELL</span></div>
+        </div>
+        <div class="pnl abs" style="left:204px; top:268px; width:470px; height:150px; border-color:var(--tq); padding:10px 12px;">
+            <div class="lbl" style="color:var(--tq)">WHERE PLAYERS GO</div>
+            <div class="flex" style="margin-top:10px"><span style="width:120px; font-size:16px; color:var(--muted)">AFTER A RESET</span><span style="font-size:17px; width:180px">-12.5 64 30.5</span><span class="btn tq">MOVE HERE</span><span class="btn no">CLEAR</span></div>
+            <div class="flex" style="margin-top:10px"><span style="width:120px; font-size:16px; color:var(--muted)">/BACK OUT</span><span class="field focus" style="width:174px">mine_entrence<span class="caret"></span></span><span class="btn tq">SAVE</span><span class="btn no">CLEAR</span></div>
+            <div class="tiny warn" style="margin-top:6px; padding-left:126px;">No warp called mine_entrence. Saved anyway; the reset spawn is used until it exists.</div>
+            <div class="tiny" style="margin-top:8px">Players logging in inside the refilled mine are also moved to AFTER A RESET.</div>
+        </div>
+    </div>
+    <span class="callout" style="left:700px; top:380px;">the warning comes back from the server after SAVE</span>
+</div></div>
+<div class="pros">
+    <p><strong>For:</strong> puts both "where players go" settings in one place and shows the spawn's position, which the tab doesn't show today. The warning appears on the screen, next to the name.</p>
+    <p><strong>Against:</strong> the biggest change: SET SPAWN moves out of the reset row into the card. Typing is still needed.</p>
+</div>
+
+<h2>Defaults if you pick one without comments</h2>
+<ol class="dec">
+    <li>The back warp is stored with the mine and copied with it. An empty field or <code>none</code> clears it.</li>
+    <li>A name that isn't a BSP-Teleport warp is still saved, with a warning. Capitals don't matter when checking.</li>
+    <li>Without BSP-Teleport the field still saves a name, and nothing is checked.</li>
+    <li>The network protocol stays at 13. Only the text the screen receives changes.</li>
+</ol>
+</div>

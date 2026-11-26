@@ -13,10 +13,12 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
-/** The mine settings kept in a region's type data: the fill table, the interval, the next reset and the spawn point. */
+/** The mine settings kept in a region's type data: the fill table, the interval, the next reset, the spawn point and the back warp. */
 public final class MineData {
     public static final String FILL = "fill", INTERVAL = "intervalSeconds", NEXT_RESET = "nextResetAt", SPAWN = "mineSpawn",
-            FILLER = "mineFiller";
+            FILLER = "mineFiller", BACK_WARP = "mineBackWarp";
+    /** Longest back warp name kept (TR7). */
+    public static final int MAX_WARP_LENGTH = 64;
     /** The MINE FILL window saves shares in tenths of a percent, so they add up to this (D116, D117). */
     public static final int WHOLE = 1000;
     /** Most rows the MINE FILL window saves at once. */
@@ -121,6 +123,20 @@ public final class MineData {
             mine.typeData().remove(SPAWN);
         } else {
             mine.typeData().put(SPAWN, spawn.save());
+        }
+    }
+
+    /** The BSP-Teleport warp a {@code /back} out of this mine leads to (TR7, D201), or {@code ""} for none. */
+    public static String backWarp(Region mine) {
+        return mine.typeData().getString(BACK_WARP);
+    }
+
+    /** Sets the back warp; null or blank clears it. */
+    public static void setBackWarp(Region mine, @Nullable String warp) {
+        if (warp == null || warp.isBlank()) {
+            mine.typeData().remove(BACK_WARP);
+        } else {
+            mine.typeData().putString(BACK_WARP, warp.trim());
         }
     }
 }

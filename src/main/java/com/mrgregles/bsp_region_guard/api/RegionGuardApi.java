@@ -23,9 +23,11 @@ public interface RegionGuardApi {
      * {@code EdgeTarget}, every world on the network with a border or edge links, read only. 10 (2026-11-26): for
      * Server Utilities' staff panel, {@code regions().all}, {@code view} and {@code flags} with {@code RegionView} and
      * {@code FlagInfo}, {@link #admin()} ({@code RegionAdmin}: edits with a version check, create and preview), and
-     * {@code event.RegionChangedEvent}.
+     * {@code event.RegionChangedEvent}. 11 (2026-11-26): for BSP-Teleport's {@code /back} out of a mine (TR7),
+     * {@code mines().mineHolding}, {@code backWarp} and {@code spawn} with {@code MineSpot}, the mine's back warp in
+     * {@code RegionView.Mine.backWarp} and {@code admin().mineBackWarp}.
      */
-    int API_VERSION = 10;
+    int API_VERSION = 11;
 
     /** The live API instance. */
     static RegionGuardApi get() {

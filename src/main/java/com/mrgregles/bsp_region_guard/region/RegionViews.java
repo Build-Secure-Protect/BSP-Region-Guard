@@ -106,7 +106,7 @@ public final class RegionViews {
             var filler = MineData.filler(r);
             Region shell = store.get(r.id() + "_shell");
             mine = new RegionView.Mine(List.copyOf(fill), filler == null ? null : filler.toString(), MineData.intervalSeconds(r), MineData.nextResetAt(r),
-                    location(MineData.spawn(r)), shell == null ? null : shell.id());
+                    location(MineData.spawn(r)), shell == null ? null : shell.id(), MineData.backWarp(r));
         }
         RegionView.World world = null;
         if (r.isGlobal()) {

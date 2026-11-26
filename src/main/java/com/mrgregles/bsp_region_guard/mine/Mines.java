@@ -19,14 +19,18 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * Runs the mines: schedules resets, warns the players near a mine before one, moves the players inside out, and
@@ -87,10 +91,13 @@ public final class Mines {
         return shell;
     }
 
-    /** The spawn to send players to on reset: the set point, else just above the top of the mine's centre. */
+    /**
+     * The spawn to send players to on reset: the set point, else just above the top of the mine's centre. A set point in
+     * a world this server does not have counts as none, so players are never left inside (TR7 audit).
+     */
     public static FlagLocation spawnOf(ServerLevel level, Region mine) {
         FlagLocation set = MineData.spawn(mine);
-        if (set != null) {
+        if (set != null && level.getServer().getLevel(set.dimension()) != null) {
             return set;
         }
         Cuboid b = mine.bounds();
@@ -99,10 +106,38 @@ public final class Mines {
         return FlagLocation.of(level, x, y, z, 0, 0);
     }
 
+    /** The mine's box as an entity test box: the blocks' full extent. */
+    private static AABB boxOf(Region mine) {
+        Cuboid b = mine.bounds();
+        return new AABB(b.minX(), b.minY(), b.minZ(), b.maxX() + 1, b.maxY() + 1, b.maxZ() + 1);
+    }
+
+    /**
+     * The mine whose box the player's body overlaps: the reset's own test (TR7, D206). The shell is a protected region,
+     * not a mine, so it never counts. Overlapping mines: the highest priority, then the lowest id, so the answer is stable.
+     */
+    @Nullable
+    public static Region mineHolding(ServerPlayer player) {
+        RegionStore store = RegionStore.get(player.serverLevel());
+        if (!store.hasBoundedRegions()) {
+            return null;
+        }
+        AABB body = player.getBoundingBox();
+        Region best = null;
+        for (Region r : store.all()) {
+            if (r.type() != RegionType.MINE || r.bounds() == null || !r.hasCorners() || !body.intersects(boxOf(r))) {
+                continue;
+            }
+            if (best == null || r.priority() > best.priority() || r.priority() == best.priority() && r.id().compareTo(best.id()) < 0) {
+                best = r;
+            }
+        }
+        return best;
+    }
+
     /** Players whose body overlaps the mine box. */
     public static List<ServerPlayer> playersInside(ServerLevel level, Region mine) {
-        Cuboid b = mine.bounds();
-        AABB box = new AABB(b.minX(), b.minY(), b.minZ(), b.maxX() + 1, b.maxY() + 1, b.maxZ() + 1);
+        AABB box = boxOf(mine);
         List<ServerPlayer> out = new ArrayList<>();
         for (ServerPlayer p : level.players()) {
             if (p.getBoundingBox().intersects(box)) {
@@ -190,6 +225,89 @@ public final class Mines {
         store.touch(mine);
     }
 
+    // ------------------------------------------------------------------ logins inside a reset mine (TR7, D205)
+
+    /** Ticks after a login before the check: after BSP-Teleport's landings, which apply a tick after login or when its database answers. */
+    public static final int LOGIN_CHECK_TICKS = 40;
+    /** A player waiting for the check, and the server tick it runs at. */
+    private record LoginCheck(ServerPlayer player, int dueTick) {
+    }
+
+    /** By player id: a new login replaces an older wait. */
+    private static final Map<UUID, LoginCheck> LOGIN_CHECKS = new HashMap<>();
+
+    public static void onLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer p) {
+            LOGIN_CHECKS.put(p.getUUID(), new LoginCheck(p, p.server.getTickCount() + LOGIN_CHECK_TICKS));
+        }
+    }
+
+    /**
+     * Moves a player whose body is in a mine and stuck in its blocks to the mine's spawn, as a reset does. Someone in a
+     * mined-out part of the box stays where they are, and spectators are left alone. True when the player was moved.
+     */
+    public static boolean unstick(ServerPlayer p) {
+        if (p.isSpectator() || !p.isAlive()) {
+            return false;
+        }
+        Region mine = mineHolding(p);
+        if (mine == null) {
+            return false;
+        }
+        ServerLevel level = p.serverLevel();
+        if (!inBlocks(level, p)) {
+            return false;
+        }
+        FlagLocation spawn = spawnOf(level, mine);
+        ServerLevel dest = level.getServer().getLevel(spawn.dimension());
+        if (dest == null) {
+            return false;
+        }
+        p.teleportTo(dest, spawn.x(), spawn.y(), spawn.z(), spawn.yaw(), spawn.pitch());
+        p.displayClientMessage(Component.literal(mine.name() + " reset while you were away."), true);
+        BSPRegionGuard.LOGGER.info("Moved {} out of the blocks of mine {} after logging in", p.getGameProfile().getName(), mine.id());
+        return true;
+    }
+
+    /**
+     * Whether the player's body is inside solid blocks. Only blocks count: a boat, a shulker or the world border next to
+     * a player in a dug-out mine is no reason to move them (TR7 audit). The box is shrunk a hair so standing on a block
+     * or against a wall is not "inside".
+     */
+    static boolean inBlocks(ServerLevel level, ServerPlayer p) {
+        for (var shape : level.getBlockCollisions(p, p.getBoundingBox().deflate(1.0E-5))) {
+            if (!shape.isEmpty()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void runLoginChecks(MinecraftServer server) {
+        if (LOGIN_CHECKS.isEmpty()) {
+            return;
+        }
+        int now = server.getTickCount();
+        var it = LOGIN_CHECKS.entrySet().iterator();
+        while (it.hasNext()) {
+            LoginCheck check = it.next().getValue();
+            if (check.dueTick() > now) {
+                continue;
+            }
+            it.remove();
+            ServerPlayer p = check.player();
+            // gone again, or respawned as a new player object (a death within the two seconds): nothing to check
+            if (!p.isRemoved() && !p.hasDisconnected()) {
+                unstick(p);
+            }
+        }
+    }
+
+    /** For tests: whether a login check is waiting for this player. */
+    public static boolean loginCheckPending(UUID player) {
+        return LOGIN_CHECKS.containsKey(player);
+    }
+
     // ------------------------------------------------------------------ the tick
 
     public static void onServerTick(TickEvent.ServerTickEvent event) {
@@ -197,6 +315,7 @@ public final class Mines {
             return;
         }
         MinecraftServer server = event.getServer();
+        runLoginChecks(server);
         // refills: a budget of blocks per tick, oldest job first
         int budget = RegionGuardConfig.getOr(RegionGuardConfig.MINE_BLOCKS_PER_TICK, 20000);
         while (budget > 0 && !JOBS.isEmpty()) {
@@ -266,6 +385,7 @@ public final class Mines {
     public static void clearAll() {
         JOBS.clear();
         WARNED.clear();
+        LOGIN_CHECKS.clear();
     }
 
     @Nullable

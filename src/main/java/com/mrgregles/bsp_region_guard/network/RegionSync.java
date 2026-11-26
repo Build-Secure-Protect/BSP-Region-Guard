@@ -299,6 +299,7 @@ public final class RegionSync {
             data.put("secondsToReset", String.valueOf(com.mrgregles.bsp_region_guard.mine.Mines.secondsToReset(r)));
         }
         data.put("hasSpawn", String.valueOf(com.mrgregles.bsp_region_guard.mine.MineData.spawn(r) != null));
+        data.put("backWarp", com.mrgregles.bsp_region_guard.mine.MineData.backWarp(r));
         data.put("hasShell", String.valueOf(store.has(r.id() + "_shell")));
     }
 
@@ -557,6 +558,7 @@ public final class RegionSync {
             case RegionActionPacket.MINE_SPAWN -> RegionEdits.mineSpawn(player, store, r, a.equals("clear"));
             case RegionActionPacket.MINE_SHELL -> RegionEdits.mineShell(level, store, r, a.isEmpty() ? 5 : Integer.parseInt(a));
             case RegionActionPacket.MINE_RESET -> RegionEdits.mineReset(level, store, r);
+            case RegionActionPacket.MINE_BACKWARP -> RegionEdits.mineBackWarp(store, r, a);
             case RegionActionPacket.MINE_FILL -> RegionEdits.mineFill(store, r, b, a);
             case RegionActionPacket.TRIGGER_ADD -> RegionEdits.addTrigger(player, store, r, a, b);
             case RegionActionPacket.TRIGGER_REMOVE -> RegionEdits.removeTrigger(store, r, Integer.parseInt(a));

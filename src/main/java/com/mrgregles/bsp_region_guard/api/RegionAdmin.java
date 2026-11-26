@@ -132,6 +132,12 @@ public interface RegionAdmin {
     /** Where players inside are moved on a reset; null for just above the mine. */
     Result mineSpawn(ServerLevel level, String regionId, int expectedVersion, String actor, @Nullable RegionView.Location spawn);
 
+    /**
+     * The BSP-Teleport warp a {@code /back} out of the mine leads to (API 11); null, blank or {@code none} clears it. The
+     * name is saved as given; when BSP-Teleport is installed and has no such warp, it is saved with a warning in the message.
+     */
+    Result mineBackWarp(ServerLevel level, String regionId, int expectedVersion, String actor, @Nullable String warp);
+
     /** Makes or resizes the mine's shell, {@code radius} 1 to 64 blocks around it. */
     Result mineShell(ServerLevel level, String regionId, int expectedVersion, String actor, int radius);
 

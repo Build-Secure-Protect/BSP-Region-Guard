@@ -68,7 +68,7 @@ public class RegionScreen extends HoloScreen {
         }
     }
 
-    private enum Input { NONE, NEW_ID, FLAG_VALUE, PLAYER, RANK, PARENT, NAME, TELEPORT_MESSAGE, DATA, MINE_BLOCK, MINE_INTERVAL, MINE_SHELL, TRIGGER, BORDER, WIPE_CODE }
+    private enum Input { NONE, NEW_ID, FLAG_VALUE, PLAYER, RANK, PARENT, NAME, TELEPORT_MESSAGE, DATA, MINE_BLOCK, MINE_INTERVAL, MINE_SHELL, MINE_BACKWARP, TRIGGER, BORDER, WIPE_CODE }
 
     private String triggerCause = "enter";
     /** The edge whose "leads to" list is open on the BORDER tab, or null. */
@@ -351,6 +351,7 @@ public class RegionScreen extends HoloScreen {
                 }
             }
             case MINE_SHELL -> act(RegionActionPacket.MINE_SHELL, value.isEmpty() ? "5" : value);
+            case MINE_BACKWARP -> act(RegionActionPacket.MINE_BACKWARP, value.isEmpty() ? "none" : value); // empty clears (D201)
             case WIPE_CODE -> send(new RegionActionPacket(RegionActionPacket.WIPE_CONFIRM, "", value, ""));
             case BORDER -> {
                 String[] parts = value.split("\\s+");
@@ -1456,6 +1457,19 @@ public class RegionScreen extends HoloScreen {
         button(g, px + 130, ty + 9, 56, 11, Boolean.parseBoolean(data.getOrDefault("hasSpawn", "false")) ? Tr.t("move_spawn") : Tr.t("set_spawn"), TQ, () -> act(RegionActionPacket.MINE_SPAWN, ""));
         button(g, px + 190, ty + 9, 70, 11, Boolean.parseBoolean(data.getOrDefault("hasShell", "false")) ? Tr.t("resize_shell") : Tr.t("make_shell"), MUTED, () -> openInput(Input.MINE_SHELL, "5", Tr.t("blocks_around_the_mine_where_only_the_mine_can_b")));
         text(g, Tr.t("players_inside_are_moved_to_the_spawn_or_above_t"), px + 6, ty + 23, 0xFF6F7788, 0.5f);
+        // D208 (layout A): the back warp, typed in the same field INTERVAL uses; the server's answer carries any warning
+        String back = data.getOrDefault("backWarp", "");
+        int by = ty + 31;
+        if (inputMode != Input.NONE && by + 18 > cy + contentH - 18) {
+            return; // the text field opens on this spot in a small window
+        }
+        text(g, Tr.t("back_warp"), px + 6, by + 2, GOLD, 0.6f);
+        text(g, back.isEmpty() ? Tr.t("back_warp_none") : font.plainSubstrByWidth(back, 150), px + 56, by + 2, back.isEmpty() ? MUTED : TEXT, 0.6f);
+        button(g, px + 150, by, 30, 11, Tr.t("set"), TQ, () -> openInput(Input.MINE_BACKWARP, back, Tr.t("back_warp_input")));
+        if (!back.isEmpty()) {
+            button(g, px + 184, by, 36, 11, Tr.t("clear"), BAD, () -> act(RegionActionPacket.MINE_BACKWARP, "none"));
+        }
+        text(g, Tr.t("back_warp_hint"), px + 6, by + 13, 0xFF6F7788, 0.5f);
     }
 
     /** An amount in this region's currency (D95): {@code 500 pieces} or {@code 5 gold coins}; {@code currency} null reads the detail's. */

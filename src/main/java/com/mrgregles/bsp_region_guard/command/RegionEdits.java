@@ -809,6 +809,44 @@ public final class RegionEdits {
         return Result.ok(spawn == null ? "Reset spawn of " + r.id() + " cleared." : "Players in " + r.id() + " are moved to " + spawn.format() + " when it resets.");
     }
 
+    /** Words that clear a mine's back warp. */
+    public static boolean clearsBackWarp(@Nullable String warp) {
+        return warp == null || warp.isBlank() || warp.trim().equalsIgnoreCase("none");
+    }
+
+    /**
+     * The BSP-Teleport warp a {@code /back} out of this mine leads to (TR7, D201); {@code none} or blank clears it.
+     * The name is saved as typed. With BSP-Teleport present, a name that is not one of its warps (ignoring capitals)
+     * is still saved, with a warning (D204).
+     */
+    public static Result mineBackWarp(RegionStore store, Region r, @Nullable String warp) {
+        Result notMine = notAMine(r);
+        if (notMine != null) {
+            return notMine;
+        }
+        // the screen shows an answer on one short line, so the texts stay short (TR7 audit)
+        if (clearsBackWarp(warp)) {
+            if (!MineData.backWarp(r).isEmpty()) { // an edit that changes nothing does not move the edit version
+                MineData.setBackWarp(r, null);
+                store.touch(r);
+            }
+            return Result.ok("Back warp of " + r.id() + " cleared.");
+        }
+        String name = warp.trim();
+        if (name.length() > MineData.MAX_WARP_LENGTH || name.chars().anyMatch(c -> Character.isWhitespace(c) || Character.isISOControl(c))) {
+            return Result.fail("A warp name is one word of at most " + MineData.MAX_WARP_LENGTH + " characters.");
+        }
+        if (!MineData.backWarp(r).equals(name)) {
+            MineData.setBackWarp(r, name);
+            store.touch(r);
+        }
+        List<String> warps = com.mrgregles.bsp_region_guard.compat.BspTeleport.warpNames();
+        if (warps != null && warps.stream().noneMatch(w -> w.equalsIgnoreCase(name))) {
+            return Result.ok("Saved, but there is no warp called " + name + " yet.");
+        }
+        return Result.ok("/back out of " + r.id() + " leads to the warp " + name + ".");
+    }
+
     public static Result mineShell(ServerLevel level, RegionStore store, Region r, int radius) {
         Result notMine = notAMine(r);
         if (notMine != null) {

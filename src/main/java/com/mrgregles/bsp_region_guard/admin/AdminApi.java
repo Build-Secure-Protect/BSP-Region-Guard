@@ -457,6 +457,11 @@ public final class AdminApi implements RegionAdmin {
     }
 
     @Override
+    public Result mineBackWarp(ServerLevel level, String regionId, int expectedVersion, String actor, @Nullable String warp) {
+        return edit(level, regionId, expectedVersion, actor, (store, r) -> RegionEdits.mineBackWarp(store, r, warp));
+    }
+
+    @Override
     public Result mineShell(ServerLevel level, String regionId, int expectedVersion, String actor, int radius) {
         return edit(level, regionId, expectedVersion, actor, (store, r) -> radius < 1 || radius > 64 ? no("A shell is 1 to 64 blocks thick.") : RegionEdits.mineShell(level, store, r, radius));
     }

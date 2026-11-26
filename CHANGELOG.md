@@ -4,6 +4,22 @@ All notable changes to BSP Region Guard. Format follows Keep a Changelog; versio
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-11-26
+
+A mine's back warp and a mines api for BSP Teleport's `/back` (its request TR7, its bug B51). **API version 11;** network protocol 13 as in 0.8.0, so 0.9.0 players and servers work with 0.8.x ones.
+
+### Added (2026-11-26, TR7)
+- **Back warp per mine:** `/rg mine backwarp <mine> <warp>` names the BSP Teleport warp that `/back` out of the mine leads to; `/rg mine backwarp <mine> none` clears it. The command suggests every BSP Teleport warp, portal warps included. A name BSP Teleport doesn't know (capitals ignored) is still saved, with a warning. `/rg mine info` shows it. With no back warp, BSP Teleport uses the mine's reset spawn.
+- **Mines api:** `mines().mineHolding(player)` (the mine whose box the player's body is in; the shell doesn't count), `mines().backWarp(level, id)` and `mines().spawn(level, id)` with the record `MineSpot`. `RegionView.Mine.backWarp` and `admin().mineBackWarp` for Server Utilities' staff panel.
+- **No one stuck in a reset mine after a login:** 2 seconds after a login, a player inside a mine's blocks is moved to the mine's spawn, as a reset does, with the line "<mine> reset while you were away.". This also covers coming back by a plain server switch and a teleport landing inside a refilled mine. A player in a dug-out part of the mine stays put, even next to a boat.
+
+- **Admin screen:** the MINE tab has a BACK WARP line under the reset buttons: the warp name (or "none (reset spawn)"), SET to type a name in the screen's text field, and CLEAR. The server's answer, with any warning, shows in the screen.
+
+### Fixed (2026-11-26)
+- A mine whose set reset spawn is in a world the server doesn't have now sends players above the mine on a reset. Before, they were left inside while it refilled.
+
+Untested in game.
+
 ## [0.8.0] - 2026-11-26
 
 A regions api for BSP Server Utilities' staff web panel (its requests SU-RG3 to SU-RG5). **API version 10;** network protocol 13 as in 0.7.4, so 0.8.0 players and servers work with 0.7.x ones. Server side only.

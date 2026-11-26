@@ -33,4 +33,34 @@ public final class BspTeleport {
             return null;
         }
     }
+
+    /**
+     * The names of every warp BSP-Teleport knows ({@code BspTeleportApi.warps()}, BSP-Teleport 3.9.0 and later, portal
+     * warps included), or null when BSP-Teleport is absent, older or unreadable. Found by reflection; an older
+     * BSP-Teleport gives a {@code LinkageError} or a missing method, both read as null (TR7).
+     */
+    @org.jetbrains.annotations.Nullable
+    public static java.util.List<String> warpNames() {
+        if (!isPresent()) {
+            return null;
+        }
+        try {
+            Class<?> api = Class.forName("com.mrgregles.bsp_teleport.api.BspTeleportApi");
+            Object instance = api.getMethod("get").invoke(null);
+            Object list = api.getMethod("warps").invoke(instance);
+            if (!(list instanceof java.util.List<?> warps)) {
+                return null;
+            }
+            java.util.List<String> out = new java.util.ArrayList<>();
+            for (Object w : warps) {
+                Object name = w.getClass().getMethod("name").invoke(w);
+                if (name instanceof String s && !s.isBlank()) {
+                    out.add(s);
+                }
+            }
+            return out;
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            return null;
+        }
+    }
 }

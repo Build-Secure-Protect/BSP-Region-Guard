@@ -74,8 +74,14 @@ public record RegionView(String id, String name, String type, String dimension, 
      * @param nextResetAt     the next automatic reset (ms), 0 when none is planned
      * @param spawn           where players inside are moved on a reset, or null for just above the mine
      * @param shellId         the shell's id, or null when the mine has none
+     * @param backWarp        the BSP-Teleport warp a {@code /back} out of the mine leads to, or {@code ""} for none (API 11)
      */
-    public record Mine(List<Fill> fill, @Nullable String filler, int intervalSeconds, long nextResetAt, @Nullable Location spawn, @Nullable String shellId) {
+    public record Mine(List<Fill> fill, @Nullable String filler, int intervalSeconds, long nextResetAt, @Nullable Location spawn, @Nullable String shellId,
+                       String backWarp) {
+        /** The shape before API 11, without the back warp (kept for code built against API 10). */
+        public Mine(List<Fill> fill, @Nullable String filler, int intervalSeconds, long nextResetAt, @Nullable Location spawn, @Nullable String shellId) {
+            this(fill, filler, intervalSeconds, nextResetAt, spawn, shellId, "");
+        }
     }
 
     /** One fill row: a block id and its share in tenths of a percent. */

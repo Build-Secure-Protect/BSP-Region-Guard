@@ -738,3 +738,21 @@ Built and tested headless (`RegionApiGameTests`, 16 tests, and one in `MapEditor
 - [ ] `/rg define` with a selection taller than the world: refused with the world's heights.
 - [ ] On the region map, delete a mine with a shell: both go. UNDO brings the mine back, a second UNDO the shell.
 - [ ] `/rg rename` a mine that has a shell to a 30-letter name: refused with the id limit, mine and shell unchanged.
+
+## 2026-11-26: a mine's back warp and logins inside a reset mine (BSP Teleport TR7, 0.9.0)
+
+Built and tested headless (`MineBackGameTests`, 4 tests; 165 GameTests in all). The `/back` swap itself is BSP Teleport's, once it builds against this jar. Untested in game.
+- [ ] `/rg mine backwarp deepcopper mine_entrance` with BSP Teleport's warp `mine_entrance`: the reply names the warp, with no warning. `/rg mine info deepcopper` shows "back warp: mine_entrance".
+- [ ] Tab after `/rg mine backwarp deepcopper `: `none` and every warp, portal warps too.
+- [ ] `/rg mine backwarp deepcopper mine_entrence` (a typo): the reply is "Saved, but there is no warp called mine_entrence yet." `MINE_ENTRANCE` gives no warning.
+- [ ] `/rg mine backwarp deepcopper none`: cleared; `/rg mine info` shows "none (reset spawn)".
+- [ ] Admin screen, MINE tab of a mine: under the reset buttons, BACK WARP shows "none (reset spawn)" and a SET button. SET, type `mine_entrance`, Enter: the line shows the name and a CLEAR button. CLEAR: back to none. A name BSP Teleport doesn't know shows the warning in the screen.
+- [ ] At the smallest window size, press INTERVAL or SET: the text field sits where the BACK WARP line was, with nothing drawn over it; Esc brings the line back.
+- [ ] Restart the server: the back warp is still set. On a second server with shared storage, the mine shows the same back warp.
+- [ ] Stand inside the mine, log out, reset the mine (`/rg mine reset deepcopper`) from another account or the console, log back in: about 2 seconds later you are at the mine's spawn, with "Deepcopper reset while you were away." in the action bar.
+- [ ] Same, but dig out the spot first and log out there, with no reset: logging back in leaves you where you were.
+- [ ] Same as the reset case in spectator mode: you are left where you are.
+- [ ] Log out in a dug-out part of the mine sitting in a boat, log back in: you stay in the boat where you were.
+- [ ] Log out in the mine's shell (around the mine, not in it) next to solid rock: not moved.
+- [ ] With BSP Teleport built against 0.9.0: teleport out of the mine, reset it, `/back`: you land at `mine_entrance` (or at the mine's spawn with no back warp).
+
