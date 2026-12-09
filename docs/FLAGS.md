@@ -123,6 +123,8 @@ Each group is one config switch under `mixins` in the server config and patches 
 
 Build Secure Protect's standing rule is that a totem must never be made impossible to steal. So in a PvP world (where totems can be placed), within BSP Core's steal radius of another player's placed totem, a region does not stop a raider: `entry`, `exit`, `interact`, `use`, `chest-access`, `enderpearl`, `chorus-fruit-teleport`, `teleport-in`, `teleport-out` always pass, `pvp` cannot be denied and `invincible` does not apply, and unless `totem.exemptBuild` is off in the config, `build`, `block-break`, `block-place`, `lighter`, `tnt`, the explosion flags and the vehicle flags pass too. The totem's owner gets none of this. World flags (fire, fluids, growth) are unaffected. Claims cannot be made in PvP worlds.
 
+**No-totem servers (BSP Core's `restrictions.noTotemServers`):** on such a server nobody can place a totem anywhere, whatever `totem-place` says, and the world default's admin view says so. With `claims.pvpWorlds` empty, Region Guard counts no world there as a PvP world (BSP Core allows totems in none). If you list PvP worlds by hand in `claims.pvpWorlds`, leave a no-totem server's worlds out of its config.
+
 ## Known gaps
 
 - Mods that change blocks without a fake player (most quarries and contraptions do use one) are not stopped.

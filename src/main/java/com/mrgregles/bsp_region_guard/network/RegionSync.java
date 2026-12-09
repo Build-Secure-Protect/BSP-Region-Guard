@@ -234,7 +234,7 @@ public final class RegionSync {
             }
         }
         if (r.isGlobal() && view == null) {
-            borderData(player.serverLevel(), data);
+            worldDefaultData(player.serverLevel(), data);
         }
         if (view != null) {
             data.put("remote", view.server());
@@ -588,6 +588,12 @@ public final class RegionSync {
      * width|own or theirs" for each linked edge, and {@code net.<n>} = "server|world|width|free sides" for every other
      * server's world (width 0 when it has no border).
      */
+    /** The world default's own data on this server: the BORDER tab's, and BSP Core's no-totem server rule (CR-5, read only). */
+    public static void worldDefaultData(ServerLevel level, Map<String, String> data) {
+        borderData(level, data);
+        data.put("noTotemServer", String.valueOf(BspCore.isNoTotemServer()));
+    }
+
     public static void borderData(ServerLevel level, Map<String, String> data) {
         data.put("plots.rule", com.mrgregles.bsp_region_guard.protection.TotemRule.plotRule(level).name().toLowerCase(java.util.Locale.ROOT));
         data.remove(com.mrgregles.bsp_region_guard.protection.EdgeLinks.KEY);

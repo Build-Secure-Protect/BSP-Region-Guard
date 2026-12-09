@@ -266,4 +266,25 @@ public class ArenaScheduleGameTests {
         }
         h.succeed();
     }
+
+    /** BSP Core's CR-5: the world default's view knows when the server allows no totem placement. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public void a_no_totem_server_is_known_to_the_world_default(GameTestHelper h) {
+        Boolean before = com.mrgregles.bsp_region_guard.compat.BspCore.noTotemServerForTests;
+        try {
+            com.mrgregles.bsp_region_guard.compat.BspCore.noTotemServerForTests = null;
+            h.assertFalse(com.mrgregles.bsp_region_guard.compat.BspCore.isNoTotemServer(), "BSP Core's own answer: the dev server lists no no-totem servers");
+            java.util.Map<String, String> data = new java.util.HashMap<>();
+            com.mrgregles.bsp_region_guard.network.RegionSync.worldDefaultData(h.getLevel(), data);
+            h.assertTrue("false".equals(data.get("noTotemServer")), "the world default's detail says no");
+            com.mrgregles.bsp_region_guard.compat.BspCore.noTotemServerForTests = true;
+            data.clear();
+            com.mrgregles.bsp_region_guard.network.RegionSync.worldDefaultData(h.getLevel(), data);
+            h.assertTrue(com.mrgregles.bsp_region_guard.compat.BspCore.isNoTotemServer() && "true".equals(data.get("noTotemServer")),
+                    "a no-totem server reaches the world default's detail (audit)");
+        } finally {
+            com.mrgregles.bsp_region_guard.compat.BspCore.noTotemServerForTests = before;
+        }
+        h.succeed();
+    }
 }

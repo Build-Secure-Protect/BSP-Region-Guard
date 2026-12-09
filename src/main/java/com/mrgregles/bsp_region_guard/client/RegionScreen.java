@@ -1166,6 +1166,22 @@ public class RegionScreen extends HoloScreen {
             text(g, Tr.t("links_need_shared_storage"), px + 4, cy + 4, MUTED, 0.5f);
         }
         drawPlotsCard(g, data, px + 177, cy + 96, 85, 30);
+        if ("true".equals(data.get("noTotemServer"))) {
+            drawServerRule(g, px + 4, cy + 96, 85, 30); // CR-5 (22A): BSP Core's no-totem server rule, read only
+        }
+    }
+
+    /** SERVER RULE (22A, BSP Core's CR-5): on a no-totem server, no Shatter Totem placement anywhere; set in BSP Core's config. */
+    private void drawServerRule(GuiGraphics g, int sx, int sy, int sw, int sh) {
+        g.fill(sx, sy, sx + sw, sy + sh, 0x22FF6B5C);
+        frame(g, sx, sy, sw, sh, BAD);
+        text(g, Tr.t("server_rule"), sx + 3, sy + 3, BAD, 0.6f);
+        var lines = font.getSplitter().splitLines(Tr.t("no_totem_server"), (int) ((sw - 6) / 0.45f), net.minecraft.network.chat.Style.EMPTY);
+        for (int i = 0; i < lines.size() && i < 2; i++) { // audit: two lines at most, so the source line keeps its room
+            String line = lines.get(i).getString();
+            text(g, i == 1 && lines.size() > 2 ? fit(line + " " + lines.get(2).getString(), sw - 6, 0.45f) : line, sx + 3, sy + 11 + i * 5, TEXT, 0.45f);
+        }
+        text(g, fit(Tr.t("no_totem_server_source"), sw - 6, 0.4f), sx + 3, sy + sh - 6, HINT, 0.4f);
     }
 
     /**

@@ -1156,3 +1156,9 @@ Tested headless (`ArenaScheduleGameTests`: warnings, starts, too few players, th
 - [ ] Restart the server across a start time: nothing starts late.
 - [ ] `/rg arena schedule <arena>` lists the times; `add 20:00 weekends 30m`, `del 1`, `warn 10,1,now`, `reach server`, `min 3` work.
 
+## 2026-12-09: the no-totem server line (BSP Core's CR-5, look 22A)
+
+Tested headless (`a_no_totem_server_is_known_to_the_world_default`; 244 GameTests). Untested in game.
+- [ ] On a server with `restrictions.noTotemServers` listing it in BSP Core's server config: open any world's world default, BORDER tab. A red SERVER RULE card sits in the bottom-left corner: "No Shatter Totem placement anywhere on this server", and "BSP Core config: restrictions.noTotemServers".
+- [ ] On a normal server the corner stays empty.
+

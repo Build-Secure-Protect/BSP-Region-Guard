@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>No-Totem Line Mock-ups</title>
+<meta name="claude:search" content="Mock-ups of where a Minecraft mod's admin screen shows that a server forbids placing totems: a card on the border tab, locked flag rows, or a banner. Three options with notes.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+/* VOICE: plain notes for the owner, like the other Region Guard mock-ups.
+   IDEA: the game's own admin screen and chat, drawn at their real size.
+   PICTURE: per option, the admin screen on the world default with the no-totem server rule shown.
+   COLOUR and TYPE: the Holo look of the mod (teal, gold, violet, red on near-black), VT323 for game text.
+   LAYOUT: notes, three options (tab, panel, for and against), then the defaults. Single dark look: these are game screens. */
+:root {
+    color-scheme: dark;
+    --page: #0b0e13; --panel: rgba(16,21,28,.97); --inset: #0c0e12; --line: #2a2f3a;
+    --tq: #19d3b0; --vio: #b58cff; --gold: #ffd23a; --bad: #ff6b5c; --red: #ff5a5a; --text: #e6eaf2; --muted: #9aa3b5; --hint: #6f7788; --warn: #ffb03a;
+    --mc: "VT323", ui-monospace, Menlo, monospace; --ui: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--text); font-family: var(--ui); }
+.wrap { max-width: 1020px; margin: 0 auto; padding-block: 28px 64px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1 { font-family: var(--mc); font-weight: normal; font-size: 2.6rem; color: var(--tq); margin: 0 0 4px; text-wrap: balance; }
+h2 { font-family: var(--mc); font-weight: normal; font-size: 1.9rem; margin: 48px 0 4px; text-wrap: balance; }
+h3 { font-family: var(--mc); font-weight: normal; font-size: 1.4rem; margin: 22px 0 0; color: var(--muted); }
+h2 .tag { color: var(--muted); font-size: 1.2rem; margin-left: 8px; }
+p, li { line-height: 1.55; color: var(--muted); max-width: 74ch; }
+p strong, li strong { color: var(--text); font-weight: 600; }
+code { font-family: ui-monospace, Menlo, monospace; font-size: .88em; color: var(--text); }
+.lede { color: var(--text); }
+.scroller { overflow-x: auto; margin-top: 10px; padding-bottom: 6px; }
+.win { position: relative; width: 960px; height: 540px; background: #05070a; font-family: var(--mc); overflow: hidden; user-select: none; }
+.terrain { position: absolute; inset: 0; opacity: .32;
+    background: repeating-linear-gradient(90deg, rgba(0,0,0,.08) 0 1px, transparent 1px 16px), repeating-linear-gradient(0deg, rgba(0,0,0,.08) 0 1px, transparent 1px 16px),
+      linear-gradient(160deg, #6f8a5a, #5d7a4c 35%, #7a6a52 60%, #4f5257); }
+.sky { position: absolute; inset: 0; background: linear-gradient(#5a86c7, #9fc0e8 55%, #6f8a5a 55.5%, #4f6b3f); opacity: .55; }
+.pnl { position: absolute; background: var(--panel); border: 1px solid var(--line); color: var(--text); }
+.card { border: 1px solid var(--line); background: rgba(12,14,18,.8); padding: 6px 8px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; height: 21px; padding: 0 8px; font-family: var(--mc); font-size: 16px;
+    background: var(--inset); border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.btn.tq { color: var(--tq); border-color: var(--tq); background: rgba(25,211,176,.12); }
+.btn.gold { color: var(--gold); border-color: var(--gold); background: rgba(255,210,58,.12); }
+.btn.no { color: var(--bad); border-color: var(--bad); background: rgba(255,107,92,.1); }
+.btn.vio { color: var(--vio); border-color: var(--vio); background: rgba(181,140,255,.12); }
+.btn.off { color: #474d59; border-color: #222731; border-style: dashed; }
+.btn.lit { color: #05070a; background: var(--tq); border-color: var(--tq); }
+.btn.litred { color: #05070a; background: var(--red); border-color: var(--red); }
+.lbl { font-size: 16px; color: var(--gold); letter-spacing: .04em; }
+.tiny { font-size: 14px; color: var(--hint); }
+.v { font-size: 17px; }
+.abs { position: absolute; }
+.flex { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
+.list .it { font-size: 17px; height: 24px; display: flex; align-items: center; padding: 0 8px; gap: 8px; color: var(--muted); border-bottom: 1px solid #141821; }
+.list .it.on { color: var(--text); background: rgba(255,90,90,.1); border-left: 2px solid var(--red); }
+.list .it .ty { margin-left: auto; font-size: 14px; color: var(--hint); }
+.dot { width: 8px; height: 8px; flex: none; }
+.tabs { display: flex; gap: 2px; }
+.tab { font-size: 15px; padding: 2px 6px; color: var(--muted); border: 1px solid var(--line); border-bottom: none; background: var(--inset); }
+.tab.on { color: var(--red); border-color: var(--red); }
+.field { height: 21px; background: #050608; border: 1px solid var(--line); color: var(--text); font-size: 17px; padding: 0 6px; display: inline-flex; align-items: center; }
+.clock { font-size: 46px; line-height: 1; color: var(--red); letter-spacing: .02em; }
+.clock.sm { font-size: 30px; }
+.bar { height: 6px; background: #1a1f28; position: relative; }
+.bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--red); }
+.fi { font-size: 16px; display: flex; align-items: center; gap: 6px; height: 20px; }
+.fi .st { margin-left: auto; font-size: 14px; }
+.alive { color: var(--tq); } .dead { color: var(--hint); } .gone { color: var(--warn); }
+.chip { display: inline-flex; align-items: center; gap: 5px; font-size: 15px; padding: 1px 6px; border: 1px solid var(--line); background: var(--inset); }
+.callout { position: absolute; font-family: var(--ui); font-size: 11px; color: #000; background: var(--gold); padding: 1px 6px; border-radius: 2px; pointer-events: none; z-index: 5; max-width: 230px; line-height: 1.35; }
+.srow { display: grid; grid-template-columns: 120px 1fr; align-items: center; min-height: 27px; border-bottom: 1px solid #141821; font-size: 17px; }
+.srow .k { color: var(--gold); font-size: 15px; letter-spacing: .04em; }
+.sect { font-size: 14px; color: var(--hint); margin: 8px 0 2px; letter-spacing: .06em; }
+.hud { position: absolute; left: 0; right: 0; top: 0; height: 100%; }
+.cross { position: absolute; left: 474px; top: 264px; width: 12px; height: 12px; }
+.cross::before, .cross::after { content: ""; position: absolute; background: #fff; opacity: .8; }
+.cross::before { left: 5px; top: 0; width: 2px; height: 12px; } .cross::after { top: 5px; left: 0; width: 12px; height: 2px; }
+.hotbar { position: absolute; left: 389px; bottom: 6px; width: 182px; height: 22px; border: 2px solid #222; background: rgba(0,0,0,.35); }
+.pros { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 4px 24px; margin-top: 6px; }
+.pros p { margin: 0; font-size: .92rem; }
+ol.dec li { margin: 6px 0; font-size: .95rem; }
+
+.pg { font-size: 17px; height: 26px; display: flex; align-items: center; padding: 0 10px; color: var(--muted); border-bottom: 1px solid #141821; }
+.pg.on { color: var(--text); background: rgba(255,90,90,.1); border-left: 2px solid var(--red); }
+.tile { border: 1px solid var(--line); background: rgba(12,14,18,.85); padding: 8px 10px; }
+.tile .big { font-size: 26px; color: var(--text); }
+.tile.on { border-color: var(--red); }
+.trow { display: grid; grid-template-columns: 140px 70px 110px 60px 60px; align-items: center; font-size: 17px; height: 24px; border-bottom: 1px solid #141821; }
+.trow.h { color: var(--gold); font-size: 15px; }
+
+.pgs .pg { font-size:17px; height:26px; display:flex; align-items:center; padding:0 10px; color:var(--muted); border-bottom:1px solid #141821; }
+.day { display:inline-flex; width:24px; height:20px; align-items:center; justify-content:center; font-size:15px; border:1px solid var(--line); background:var(--inset); color:#474d59; }
+.day.on { color:var(--tq); border-color:var(--tq); background:rgba(25,211,176,.12); }
+.trow2 { display:grid; grid-template-columns:58px 200px 70px 1fr; gap:6px; align-items:center; height:28px; border-bottom:1px solid #141821; font-size:17px; }
+.wk { display:grid; grid-template-columns:44px repeat(7, 1fr); gap:2px; font-size:15px; }
+.wk div { height:22px; display:flex; align-items:center; justify-content:center; background:#0d1016; color:#474d59; }
+.wk .h { background:none; color:var(--gold); }
+.wk .t { background:none; color:var(--hint); justify-content:flex-end; padding-right:4px; }
+.wk .ev { background:rgba(255,90,90,.18); color:var(--red); border:1px solid var(--red); }
+.wk .rd { background:rgba(25,211,176,.15); color:var(--tq); border:1px solid var(--tq); }
+.chat { position:absolute; left:8px; bottom:40px; width:620px; font-size:19px; line-height:21px; }
+.chat div { background:rgba(0,0,0,.45); padding:0 4px; color:#fff; text-shadow:2px 2px 0 #3f3f3f; }
+.c-g { color:#ffd23a !important; } .c-r { color:#ff5a5a !important; } .c-t { color:#19d3b0 !important; } .c-m { color:#aaaaaa !important; } .c-w { color:#fff !important; }
+.title { position:absolute; left:0; right:0; top:170px; text-align:center; font-size:64px; color:#ff5a5a; text-shadow:4px 4px 0 #3f1515; }
+.sub { position:absolute; left:0; right:0; top:240px; text-align:center; font-size:26px; color:#fff; text-shadow:2px 2px 0 #3f3f3f; }
+.boss { position:absolute; left:330px; top:10px; width:300px; text-align:center; font-size:17px; color:#fff; text-shadow:2px 2px 0 #3f3f3f; }
+.boss i { display:block; height:5px; margin-top:2px; background:#3a1414; } .boss i b { display:block; height:5px; width:62%; background:#ff5a5a; }
+.toast { position:absolute; right:10px; top:10px; width:250px; background:#212121; border:2px solid #555; padding:6px 8px; font-size:17px; color:#fff; }
+.toast .h { color:#ff5a5a; } .toast .s { color:#aaa; font-size:15px; }
+</style></head><body><div class="wrap">
+<h1>The no-totem server line (BSP-Core's CR-5)</h1>
+<p class="lede">On a server listed in BSP-Core's <strong>restrictions.noTotemServers</strong>, nobody can place a Shatter Totem anywhere. When an admin opens a world's <strong>world default</strong> on such a server, Region Guard shows: <strong>"No Shatter Totem placement anywhere on this server"</strong>, and where it is set. Read only; nothing is saved. Pick one: 22A, 22B or 22C.</p>
+<h3>22A SERVER RULE card on BORDER</h3><div class="scroller"><div class="win" style="height:380px" role="img" aria-label="Option A: a SERVER RULE card on the BORDER tab under PLOTS HERE"><div class="terrain"></div><div class="pnl" style="left:30px;top:10px;width:900px;height:360px"><div class="abs" style="left:8px;top:8px"><span class="lbl" style="font-size:20px">REGION GUARD</span> <span class="tiny">world default of minecraft:overworld · server frostwarf</span></div><div class="abs list" style="left:8px;top:52px;width:130px;height:300px;border:1px solid var(--line)"><div class="it on">__global__<span class="ty">G</span></div><div class="it">spawn<span class="ty">P</span></div><div class="it">market<span class="ty">P</span></div><div class="it">crimson_pit<span class="ty">A</span></div></div><div class="tabs" style="position:absolute;left:146px;top:30px"><span class="tab">MAP</span><span class="tab">FLAGS</span><span class="tab">ACCESS</span><span class="tab">RANKS</span><span class="tab">INFO</span><span class="tab on">BORDER</span><span class="tab">BANNED</span></div><div class="abs" style="left:146px;top:56px;width:740px;display:grid;gap:8px">
+<div class="card" style="height:90px"><div class="lbl">BORDER</div><div class="v" style="margin-top:6px">15000 across, around 0 0 · edges: north to Stormfall</div></div>
+<div class="card" style="height:60px"><div class="lbl c-t">PLOTS HERE</div><div class="v">allowed: this world doesn't count as a PvP world</div></div>
+<div class="card" style="height:56px;border-color:var(--bad)"><div class="lbl" style="color:var(--bad)">SERVER RULE</div><div class="v">No Shatter Totem placement anywhere on this server</div><div class="tiny">set in BSP-Core's server config: restrictions.noTotemServers</div></div></div></div></div></div><div class="pros"><p><strong>For:</strong> sits with the other world-wide rules (border, PLOTS HERE).</p><p><strong>Against:</strong> only seen on the BORDER tab.</p></div>
+<h3>22B Locked flag rows</h3><div class="scroller"><div class="win" style="height:380px" role="img" aria-label="Option B: on the FLAGS tab, totem-place and totem-drop read DENY server rule, read only"><div class="terrain"></div><div class="pnl" style="left:30px;top:10px;width:900px;height:360px"><div class="abs" style="left:8px;top:8px"><span class="lbl" style="font-size:20px">REGION GUARD</span> <span class="tiny">world default of minecraft:overworld · server frostwarf</span></div><div class="abs list" style="left:8px;top:52px;width:130px;height:300px;border:1px solid var(--line)"><div class="it on">__global__<span class="ty">G</span></div><div class="it">spawn<span class="ty">P</span></div><div class="it">market<span class="ty">P</span></div><div class="it">crimson_pit<span class="ty">A</span></div></div><div class="tabs" style="position:absolute;left:146px;top:30px"><span class="tab">MAP</span><span class="tab on">FLAGS</span><span class="tab">ACCESS</span><span class="tab">RANKS</span><span class="tab">INFO</span><span class="tab">BORDER</span><span class="tab">BANNED</span></div><div class="abs" style="left:146px;top:56px;width:740px">
+<div class="srow"><span class="k">pvp</span><span>deny</span></div>
+<div class="srow"><span class="k">totem-place</span><span style="color:var(--bad)">DENY · server rule <span class="tiny">(no shatter totem placement anywhere on this server; set in BSP-Core's server config: restrictions.noTotemServers)</span></span></div>
+<div class="srow"><span class="k">totem-drop</span><span style="color:var(--bad)">DENY · server rule</span></div>
+<div class="srow"><span class="k">teleport-in</span><span>inherit</span></div>
+<div class="tiny" style="margin-top:8px">The two rows are read only on this server; the world default's own values still show under them when set.</div></div></div></div></div><div class="pros"><p><strong>For:</strong> right where an admin would look to allow totems; explains why the flag does nothing here.</p><p><strong>Against:</strong> only on FLAGS; a long note in a narrow row.</p></div>
+<h3>22C Banner</h3><div class="scroller"><div class="win" style="height:380px" role="img" aria-label="Option C: a red banner over every tab while the world default is open"><div class="terrain"></div><div class="pnl" style="left:30px;top:10px;width:900px;height:360px"><div class="abs" style="left:8px;top:8px"><span class="lbl" style="font-size:20px">REGION GUARD</span> <span class="tiny">world default of minecraft:overworld · server frostwarf</span></div><div class="abs list" style="left:8px;top:52px;width:130px;height:300px;border:1px solid var(--line)"><div class="it on">__global__<span class="ty">G</span></div><div class="it">spawn<span class="ty">P</span></div><div class="it">market<span class="ty">P</span></div><div class="it">crimson_pit<span class="ty">A</span></div></div><div class="tabs" style="position:absolute;left:146px;top:30px"><span class="tab">MAP</span><span class="tab">FLAGS</span><span class="tab">ACCESS</span><span class="tab">RANKS</span><span class="tab on">INFO</span><span class="tab">BORDER</span><span class="tab">BANNED</span></div><div class="abs" style="left:146px;top:52px;width:740px;height:22px;background:rgba(255,107,92,.15);border:1px solid var(--bad);display:flex;align-items:center;padding:0 8px;gap:8px"><span style="color:var(--bad)">NO SHATTER TOTEM PLACEMENT ANYWHERE ON THIS SERVER</span><span class="tiny">set in BSP-Core's server config: restrictions.noTotemServers</span></div>
+<div class="abs" style="left:146px;top:84px;width:740px"><div class="srow"><span class="k">ID</span><span>__global__</span></div><div class="srow"><span class="k">TYPE</span><span>world default</span></div></div></div></div></div><div class="pros"><p><strong>For:</strong> seen on every tab of the world default.</p><p><strong>Against:</strong> takes a line of room on every tab.</p></div>
+</div></body></html>

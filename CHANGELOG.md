@@ -4,6 +4,14 @@ All notable changes to BSP Region Guard. Format follows Keep a Changelog; versio
 
 ## [Unreleased]
 
+## [0.11.1] - 2026-12-09
+
+BSP Core's request CR-5. No api or network change: 0.11.1 works alongside 0.11.0, and players need 0.11.1 to see the card. Audited (two small findings, fixed).
+
+### Added (2026-12-09, BSP Core's request CR-5; D485)
+- On a server that BSP Core lists in `restrictions.noTotemServers`, the world default's BORDER tab shows a red **SERVER RULE** card: "No Shatter Totem placement anywhere on this server", set in BSP Core's config. It's read only; nothing is saved. If BSP Core can't answer, there's no card.
+- `docs/FLAGS.md`: on a no-totem server no world counts as a PvP world, and admins who list `claims.pvpWorlds` by hand should leave that server's worlds out.
+
 ## [0.11.0] - 2026-12-09
 
 Arena schedules and network announcements (decisions D470 to D483). **API version 13. Network protocol 15:** every server and player needs this version together (the toasts are a new packet). Still needs BSP-Core 1.30.0 or newer.

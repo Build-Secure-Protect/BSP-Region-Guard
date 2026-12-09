@@ -448,6 +448,26 @@ public final class BspCore {
         }
     }
 
+    /** GameTests only: answers {@link #isNoTotemServer()} in place of BSP-Core's config. */
+    @Nullable
+    public static Boolean noTotemServerForTests;
+
+    /**
+     * Whether BSP-Core forbids Shatter Totem placement anywhere on this server ({@code restrictions.noTotemServers}, its
+     * request CR-5). False when it can't be read.
+     */
+    public static boolean isNoTotemServer() {
+        Boolean t = noTotemServerForTests;
+        if (t != null) {
+            return t;
+        }
+        try {
+            return BspZones.isNoTotemServer();
+        } catch (RuntimeException | LinkageError e) {
+            return false;
+        }
+    }
+
     // ------------------------------------------------------------------ raid kits (extraction mode, RG-C18, BSP-Core 1.30.0)
 
     /**
