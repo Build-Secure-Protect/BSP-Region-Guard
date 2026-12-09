@@ -144,6 +144,34 @@ public interface ArenaService {
 
     Result deleteRaidPoint(ServerLevel level, String arenaId, int expectedVersion, String actor, int number);
 
+    // ------------------------------------------------------------------ SCHEDULE (API 13, D470 to D479; version checked)
+
+    /**
+     * + TIME: a weekly start at {@code time} ({@code HH:MM}, 24-hour, in the network's zone) on {@code days} ({@code mon}
+     * to {@code sun}; empty for every day), lasting {@code lengthSeconds} (0: the arena's own). Up to 200 (D480).
+     */
+    Result addScheduleTime(ServerLevel level, String arenaId, int expectedVersion, String actor, String time, List<String> days, int lengthSeconds);
+
+    /** Changes start time {@code number} (from 1). */
+    Result editScheduleTime(ServerLevel level, String arenaId, int expectedVersion, String actor, int number, String time, List<String> days, int lengthSeconds);
+
+    Result deleteScheduleTime(ServerLevel level, String arenaId, int expectedVersion, String actor, int number);
+
+    /** The warnings: any of 30, 10, 5 and 1 (minutes before), and whether "starting now" is announced. */
+    Result setWarnings(ServerLevel level, String arenaId, int expectedVersion, String actor, List<Integer> minutes, boolean atStart);
+
+    /** Who hears the announcements: {@code off}, {@code server} or {@code network}. */
+    Result setReach(ServerLevel level, String arenaId, int expectedVersion, String actor, String reach);
+
+    /** The fewest players a scheduled start needs (D472); an extraction arena's is its raid minimum. */
+    Result setMinPlayers(ServerLevel level, String arenaId, int expectedVersion, String actor, int players);
+
+    /**
+     * The events coming up on the network in the next 7 days, earliest first: this server's, and what the other servers
+     * last told it (they tell every 5 minutes and when a schedule changes; arenas with reach {@code off} are left out).
+     */
+    List<ArenaInfo.Upcoming> upcoming(MinecraftServer server);
+
     // ------------------------------------------------------------------ actions (no version)
 
     /** START: a battle (or a raid's 10-second warning) of {@code seconds}, or null for the arena's last time. */

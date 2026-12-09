@@ -413,6 +413,11 @@ public final class Raids {
         return list == null ? List.of() : List.copyOf(list.keySet());
     }
 
+    /** Signed-up players online now (a scheduled raid's minimum counts these, D472). */
+    public static int onlineSignupCount(MinecraftServer server, Region r) {
+        return onlineSignups(server, Arenas.key(r.dimension(), r.id()));
+    }
+
     private static int onlineSignups(MinecraftServer server, String key) {
         int n = 0;
         LinkedHashMap<UUID, String> list = SIGNUPS.get(key);

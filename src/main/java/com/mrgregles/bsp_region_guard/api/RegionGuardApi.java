@@ -29,9 +29,12 @@ public interface RegionGuardApi {
      * {@code arena}, {@code RegionView.shape} (box, circle, hexagon) and {@code RegionView.Arena} (read only); the flag
      * {@code Flags.GRAVES_OPEN} and {@code regions().gravesOpen} for BSP-InventorySync's graves (D277); extraction
      * mode and, for Server Utilities' staff panel, {@link #arenas()} ({@code ArenaService}, {@code ArenaInfo}) and
-     * {@code event.ArenaEvent} (D401, D414). API 12 is unreleased, so all of this is one version.
+     * {@code event.ArenaEvent} (D401, D414); released in 0.10.0. 13 (2026-12-09): arena schedules and
+     * announcements (D470 to D479): {@code ArenaInfo.schedule}, {@code arenas().addScheduleTime}, {@code editScheduleTime},
+     * {@code deleteScheduleTime}, {@code setWarnings}, {@code setReach}, {@code setMinPlayers}, {@code upcoming}, and
+     * {@code event.ArenaEvent.Announced}.
      */
-    int API_VERSION = 12;
+    int API_VERSION = 13;
 
     /** The live API instance. */
     static RegionGuardApi get() {

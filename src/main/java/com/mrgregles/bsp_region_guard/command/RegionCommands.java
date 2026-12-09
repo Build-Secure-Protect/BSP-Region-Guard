@@ -108,6 +108,13 @@ public final class RegionCommands {
 
     public static void onRegister(RegisterCommandsEvent event) {
         register(event.getDispatcher());
+        // D477: /arenas for everyone, the next arena events on the network
+        event.getDispatcher().register(Commands.literal("arenas").executes(ctx -> {
+            List<String> lines = com.mrgregles.bsp_region_guard.arena.ArenaSchedule.upcomingLines(ctx.getSource().getServer(), System.currentTimeMillis(), 10);
+            ctx.getSource().sendSuccess(() -> net.minecraft.network.chat.Component.literal(lines.isEmpty() ? "No arena events are scheduled."
+                    : "Arena events (" + com.mrgregles.bsp_region_guard.arena.ArenaSchedule.zone().getId() + "):\n" + String.join("\n", lines)), false);
+            return lines.size();
+        }));
     }
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
@@ -419,6 +426,28 @@ public final class RegionCommands {
                                 "height 8", "offset 0 0", "size 1.0"), b))
                         .executes(ctx -> answer(ctx.getSource(), com.mrgregles.bsp_region_guard.arena.ArenaSky.set(RegionStore.get(ctx.getSource().getLevel()),
                                 region(ctx.getSource(), id(ctx)), StringArgumentType.getString(ctx, "setting")))))))
+                // schedules and announcements (D470 to D479): times in the network's zone; warnings, reach, minimum
+                .then(Commands.literal("schedule").then(id()
+                        .executes(ctx -> ok(ctx.getSource(), com.mrgregles.bsp_region_guard.arena.ArenaSchedule.describe(region(ctx.getSource(), id(ctx)), System.currentTimeMillis())))
+                        .then(Commands.literal("add").then(Commands.argument("time days length", StringArgumentType.greedyString())
+                                .executes(ctx -> {
+                                    String[] a = StringArgumentType.getString(ctx, "time days length").trim().split("\\s+");
+                                    return answer(ctx.getSource(), com.mrgregles.bsp_region_guard.arena.ArenaSchedule.add(RegionStore.get(ctx.getSource().getLevel()),
+                                            region(ctx.getSource(), id(ctx)), a[0], a.length > 1 ? a[1] : "", a.length > 2 ? a[2] : ""));
+                                })))
+                        .then(Commands.literal("del").then(Commands.argument("n", IntegerArgumentType.integer(1))
+                                .executes(ctx -> answer(ctx.getSource(), com.mrgregles.bsp_region_guard.arena.ArenaSchedule.delete(RegionStore.get(ctx.getSource().getLevel()),
+                                        region(ctx.getSource(), id(ctx)), IntegerArgumentType.getInteger(ctx, "n"))))))
+                        .then(Commands.literal("warn").then(Commands.argument("which", StringArgumentType.greedyString())
+                                .executes(ctx -> answer(ctx.getSource(), com.mrgregles.bsp_region_guard.arena.ArenaSchedule.setWarnings(RegionStore.get(ctx.getSource().getLevel()),
+                                        region(ctx.getSource(), id(ctx)), StringArgumentType.getString(ctx, "which"))))))
+                        .then(Commands.literal("reach").then(Commands.argument("where", StringArgumentType.word())
+                                .suggests((c, b) -> SharedSuggestionProvider.suggest(List.of("off", "server", "network"), b))
+                                .executes(ctx -> answer(ctx.getSource(), com.mrgregles.bsp_region_guard.arena.ArenaSchedule.setReach(RegionStore.get(ctx.getSource().getLevel()),
+                                        region(ctx.getSource(), id(ctx)), StringArgumentType.getString(ctx, "where"))))))
+                        .then(Commands.literal("min").then(Commands.argument("n", IntegerArgumentType.integer(1))
+                                .executes(ctx -> answer(ctx.getSource(), com.mrgregles.bsp_region_guard.arena.ArenaSchedule.setMin(RegionStore.get(ctx.getSource().getLevel()),
+                                        region(ctx.getSource(), id(ctx)), IntegerArgumentType.getInteger(ctx, "n"))))))))
                 .then(Commands.literal("announce").then(id().then(Commands.argument("where", StringArgumentType.word())
                         .suggests((c, b) -> SharedSuggestionProvider.suggest(List.of("off", "server", "network"), b))
                         .executes(ctx -> answer(ctx.getSource(), com.mrgregles.bsp_region_guard.arena.ArenaPodium.setAnnounce(RegionStore.get(ctx.getSource().getLevel()),

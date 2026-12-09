@@ -4,6 +4,36 @@ All notable changes to BSP Region Guard. Format follows Keep a Changelog; versio
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-09
+
+Arena schedules and network announcements (decisions D470 to D483). **API version 13. Network protocol 15:** every server and player needs this version together (the toasts are a new packet). Still needs BSP-Core 1.30.0 or newer.
+
+### Fixed (2026-12-09, audit of schedules and announcements; B46 to B52)
+- **B46:** after a few days of many starts, a start could fire a second time. The schedule now forgets only starts that are over.
+- **B47:** a start with its own length became the arena's length for every later start. The arena's length now comes back when that battle ends.
+- **B48:** a start added close to its time announced "in 5 minutes" when it was 3 away. Warnings now say the real minutes left.
+- **B49:** starts off the quarter hour (19:47, set by command) didn't show on the SCHEDULE grid. They show in their quarter's row with their minute.
+- **B50:** in single player, reopening a world after a start time could start it late. The schedule's memory now resets when the server stops.
+- **B51:** after REACH OFF, a rename or a removal, other servers' `/arenas` could list the arena for 5 more minutes. Now it's under 10 seconds.
+- **B52:** on ARENA SETTINGS a right-click pressed any button (START, STOP, DEL...). Right-click now only picks a SCHEDULE grid cell.
+
+### Added (2026-12-09, arena schedules and announcements; D470 to D483)
+- **Scheduled starts:** each arena can have up to 200 weekly start times, so an event can start every 15 minutes (a time, its days, and a length or the arena's own) in the network's time zone (server config `arenas.timeZone`, Europe/London at first).
+  - `/rg arena schedule <arena>` lists them, with the next start.
+  - `... add <HH:MM> [every|weekdays|weekends|mon,wed] [length]` and `... del <n>` set them.
+  - A raid's AUTO START stays as well.
+- **A minimum per arena** (`... min <n>`): a scheduled PvP battle needs that many players inside, and a scheduled raid that many signed up (its raid minimum). Otherwise the start is skipped and announced. A busy arena waits up to 5 minutes, then skips. Times missed while the server was down are skipped.
+- **Announcements:**
+  - Warnings at 30, 10, 5 and 1 minute before, and "starting now"; switch them with `... warn 30,10,5,1,now` or `none`.
+  - The reach is OFF, THIS SERVER or the WHOLE NETWORK (`... reach off|server|network`), sent through the shared storage like the winners' line.
+  - Each one is a **toast** in the top right and one chat line, in the form "Crimson Pit extraction raid, starting on Frostwarf in 5 minutes" ("PvP battle" for battles). Raids add "Sign up at a Raid Gate", or how many have signed up in the last 5 minutes (D481, D482).
+  - Manual START and AUTO START say "starting now" too.
+- **`/arenas`** (everyone): the next events on the network. Servers tell each other theirs every 5 minutes and when a schedule changes.
+- **API 13:** `ArenaInfo.schedule`; `arenas().addScheduleTime`, `editScheduleTime`, `deleteScheduleTime`, `setWarnings`, `setReach`, `setMinPlayers` and `upcoming`; and `ArenaEvent.Announced`.
+- **SCHEDULE page** on ARENA SETTINGS (20B, D480), third in the page list:
+  - The week as a grid, a row every 15 minutes, scrolled with the wheel. Click a cell to add or remove a start, and right-click one to set its length (Enter saves).
+  - Under it: the next start, the warnings, REACH and MINIMUM.
+
 ## [0.10.0] - 2026-12-09
 
 PvP arenas and their extraction mode (decisions D209 to D469). **Network protocol 14:** every server and player needs this version together. **Needs BSP-Core 1.30.0 or newer** (raid kits) on every server and in the modpack. **API version 12:** the regions api shows arenas (`RegionView.shape`, `RegionView.Arena`, read only; the API 11 `RegionView` constructor is kept), `regions().gravesOpen` for BSP-InventorySync 0.9.0's graves, and `arenas()` with `event.ArenaEvent` for Server Utilities' staff panel.

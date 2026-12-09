@@ -419,6 +419,17 @@ public final class Arenas {
         return out;
     }
 
+    /** Players inside who would fight a battle started now (not spectating): a scheduled battle's minimum (D472). */
+    public static int fightersInside(ServerLevel level, Region r) {
+        int n = 0;
+        for (ServerPlayer p : playersInside(level, r)) {
+            if (!p.isSpectator()) {
+                n++;
+            }
+        }
+        return n;
+    }
+
     /** Who sees a battle's titles and count: the players inside and its watchers (D300). */
     private static List<ServerPlayer> audience(ServerLevel level, Region r) {
         List<ServerPlayer> out = playersInside(level, r);
@@ -509,6 +520,7 @@ public final class Arenas {
         BATTLES.put(key(r.dimension(), r.id()), b);
         ENDED.remove(key(r.dimension(), r.id()));
         ArenaEvents.post(new com.mrgregles.bsp_region_guard.api.event.ArenaEvent.Started(level, r.id(), r.name(), raid, b.fighters, length)); // X5
+        ArenaAnnounce.started(level, r, b.fighters.size()); // D474: every start says so, scheduled or not
         ArenaInsurance.battleStarted(level, store, r, b.fighters); // D288: fighters' cover goes live, the rest is paid back
         ArenaGuards.spawn(level, r); // E6 part 2: the pins' guards take their posts (D349)
         ArenaSky.sendSoon(r);
@@ -556,6 +568,7 @@ public final class Arenas {
         }
         restore(r);
         ArenaInsurance.battleEnded(store, r); // D329: cover in use is gone, used or not
+        ArenaSchedule.battleEnded(r); // audit: a scheduled start's own length doesn't stay as the arena's
         if (level != null) {
             ArenaGuards.remove(level, r); // D349: the guards go with the battle
         }
@@ -685,6 +698,7 @@ public final class Arenas {
         ArenaChunks.releaseAll(event.getServer());
         BATTLES.clear();
         Raids.onServerStopping();
+        ArenaSchedule.clearAll(); // audit: a restart in the same game never catches up missed starts (D476)
         AWAY.clear(); // D246: a server stop never counts
         LOGIN_CHECKS.clear();
         PENALTY_RESPAWN.clear();

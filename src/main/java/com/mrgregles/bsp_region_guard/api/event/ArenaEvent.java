@@ -253,4 +253,38 @@ public abstract class ArenaEvent extends Event {
             return lost;
         }
     }
+
+    /**
+     * An announcement went out from this server (API 13, D473 to D475): {@code stage} the minutes left as a number
+     * (normally 30, 10, 5 or 1; fewer for a start added late), {@code now} (started) or {@code skip} (didn't start); the start time (ms, 0 for a skip);
+     * the reach ({@code server} or {@code network}); and the line players read.
+     */
+    public static class Announced extends ArenaEvent {
+        private final String stage, reach, text;
+        private final long startMillis;
+
+        public Announced(ServerLevel level, String arenaId, String arenaName, boolean raid, String stage, long startMillis, String reach, String text) {
+            super(level, arenaId, arenaName, raid);
+            this.stage = stage;
+            this.startMillis = startMillis;
+            this.reach = reach;
+            this.text = text;
+        }
+
+        public String stage() {
+            return stage;
+        }
+
+        public long startMillis() {
+            return startMillis;
+        }
+
+        public String reach() {
+            return reach;
+        }
+
+        public String text() {
+            return text;
+        }
+    }
 }

@@ -44,6 +44,8 @@ public final class RegionGuardConfig {
 
     public static final ForgeConfigSpec.IntValue MINE_BLOCKS_PER_TICK;
     public static final ForgeConfigSpec.ConfigValue<List<? extends Integer>> MINE_WARN_SECONDS;
+    /** Arena schedules' time zone (D471). */
+    public static final ForgeConfigSpec.ConfigValue<String> ARENA_TIME_ZONE;
 
     public static final ForgeConfigSpec.BooleanValue MIXIN_FIRE;
     public static final ForgeConfigSpec.BooleanValue MIXIN_FLUIDS;
@@ -143,6 +145,11 @@ public final class RegionGuardConfig {
         MINE_BLOCKS_PER_TICK = b.comment("Blocks written per tick while a mine refills. Lower it if resets cause lag.").defineInRange("blocksPerTick", 20000, 100, 1000000);
         MINE_WARN_SECONDS = b.comment("Seconds before a reset at which players near the mine are warned.")
                 .defineListAllowEmpty("warnSeconds", List.of(60, 10), o -> o instanceof Integer i && i > 0);
+        b.pop();
+
+        b.comment("PvP arenas and extraction raids.").push("arenas");
+        ARENA_TIME_ZONE = b.comment("The time zone arena schedules are set and shown in, the same on every server of the network,",
+                "e.g. Europe/London, America/New_York or UTC.").define("timeZone", "Europe/London");
         b.pop();
 
         b.comment("The flags that need patches into Minecraft's own code (mixins), in groups.",

@@ -28,8 +28,11 @@ public class ArenaSettingsScreen extends HoloScreen {
     private static final int BG = 0xF010151C, INSET = 0xFF0C0E12, LINE = 0xFF2A2F3A, TQ = 0xFF19D3B0, VIO = 0xFFB58CFF, GOLD = 0xFFFFD23A,
             BAD = 0xFFFF6B5C, TEXT = 0xFFE6EAF2, MUTED = 0xFF9AA3B5, RED = RegionScreen.RED, HINT = RegionScreen.HINT, WARN = RegionScreen.WARN,
             DIM = RegionScreen.DIM, DIM_LINE = RegionScreen.DIM_LINE;
-    private static final String[] PAGES = {"battle", "extraction", "podium", "cameras", "insurance", "terrain"};
-    private static final int P_BATTLE = 0, P_EXTRACTION = 1, P_PODIUM = 2, P_CAMERAS = 3, P_INSURANCE = 4;
+    private static final String[] PAGES = {"battle", "extraction", "schedule", "podium", "cameras", "insurance", "terrain"};
+    private static final int P_BATTLE = 0, P_EXTRACTION = 1, P_SCHEDULE = 2, P_PODIUM = 3, P_CAMERAS = 4, P_INSURANCE = 5;
+    /** SCHEDULE (20B): the first quarter-hour row shown, the picked cell (day 0 to 6, minute) or -1, the mouse button of the click. */
+    private int schedRow = 64, pickDay = -1, pickMinute = -1, clickButton;
+    private EditBox schedLength;
     private static final int PAGE_W = 86, CX = 96, CW = W - CX - 6, TOP = 20, BOTTOM = H - 14;
 
     private final String arena;
@@ -53,6 +56,8 @@ public class ArenaSettingsScreen extends HoloScreen {
     private int insScroll, armedTier = -1;
     private long armedTierAt;
     private final List<Hit> hits = new ArrayList<>();
+    /** What a right-click may do: only the SCHEDULE grid's cells (audit). */
+    private final List<Hit> rightHits = new ArrayList<>();
     @Nullable
     private String answer;
     private boolean answerOk;
@@ -183,6 +188,8 @@ public class ArenaSettingsScreen extends HoloScreen {
         raidEvery.setPosition(x + 118, y + 40);
         raidOpenAfter = box(28, 9, "[0-9:hms ]*");
         raidOpenAfter.setPosition(x + 62, y + 95);
+        schedLength = box(34, 9, "[0-9:hms ]*");
+        schedLength.setHint(Component.literal(Tr.t("schedule.arenas_length")));
         camName = box(84, com.mrgregles.bsp_region_guard.arena.ArenaCameras.MAX_NAME, "[\\p{L}\\p{N} _'\\-]*");
         camName.setPosition(x + 6, y + 118);
         camName.setHint(Component.literal(Tr.t("cameras.name_hint")));
@@ -233,6 +240,12 @@ public class ArenaSettingsScreen extends HoloScreen {
             } else {
                 act(RegionActionPacket.ARENA_SKY, "offset " + skyEast.getValue().trim() + " " + skySouth.getValue().trim());
             }
+            setFocused(null);
+            return true;
+        }
+        if (enter && schedLength.isFocused() && pickDay >= 0) {
+            act(RegionActionPacket.ARENA_SCHEDULE, "celllen " + com.mrgregles.bsp_region_guard.arena.ArenaSchedule.DAYS.get(pickDay) + " " + hhmm(pickMinute) + " "
+                    + schedLength.getValue().trim());
             setFocused(null);
             return true;
         }
@@ -335,6 +348,7 @@ public class ArenaSettingsScreen extends HoloScreen {
     @Override
     protected void draw(GuiGraphics g, int mouseX, int mouseY, float partial) {
         hits.clear();
+        rightHits.clear();
         int x = left(), y = topY();
         g.fill(x, y, x + W, y + H, BG);
         frame(g, x, y, W, H, LINE);
@@ -368,6 +382,8 @@ public class ArenaSettingsScreen extends HoloScreen {
         boolean raid = page == P_EXTRACTION && d != null && s != null && s.type().equals("arena") && extraction;
         raidEvery.setVisible(raid);
         raidOpenAfter.setVisible(raid);
+        boolean sched = page == P_SCHEDULE && d != null && s != null && s.type().equals("arena") && pickDay >= 0;
+        schedLength.setVisible(sched);
         boolean podium = page == P_PODIUM && d != null && s != null && s.type().equals("arena");
         skyHeight.setVisible(podium);
         skyEast.setVisible(podium);
@@ -392,6 +408,7 @@ public class ArenaSettingsScreen extends HoloScreen {
             switch (page) {
                 case P_BATTLE -> drawBattle(g, cx, cy, a, s, d.data());
                 case P_EXTRACTION -> drawExtraction(g, cx, cy, a, s, d.data(), mouseX, mouseY);
+                case P_SCHEDULE -> drawSchedule(g, cx, cy, d.data(), mouseX, mouseY);
                 case P_PODIUM -> drawPodium(g, cx, cy, d.data());
                 case P_CAMERAS -> drawCameras(g, cx, cy, d.data(), s, a, mouseX, mouseY);
                 case P_INSURANCE -> {
@@ -425,6 +442,9 @@ public class ArenaSettingsScreen extends HoloScreen {
                 field(g, tierNames[k]);
                 field(g, tierPrices[k]);
             }
+        }
+        if (sched) {
+            field(g, schedLength);
         }
         if (raid) {
             field(g, raidEvery);
@@ -513,6 +533,141 @@ public class ArenaSettingsScreen extends HoloScreen {
         } else {
             text(g, fit(Tr.t("settings.time_hint"), rw - 8, 0.45f), rx + 4, ly + 34, HINT, 0.45f);
         }
+    }
+
+    // ------------------------------------------------------------------ SCHEDULE (20B "week grid", D470 to D481)
+
+    private static final int GRID_ROWS = 11;
+
+    private static String hhmm(int minute) {
+        return String.format(java.util.Locale.ROOT, "%02d:%02d", minute / 60, minute % 60);
+    }
+
+    @Override
+    protected boolean onScroll(double mx, double my, double delta) {
+        if (page == P_SCHEDULE) {
+            schedRow = Math.max(0, Math.min(96 - GRID_ROWS, schedRow - (int) Math.signum(delta) * 2));
+            return true;
+        }
+        return super.onScroll(mx, my, delta);
+    }
+
+    /** The week as a grid: a row every 15 minutes (D480), a column a day; red cells start an event. Then warnings, reach, minimum. */
+    private void drawSchedule(GuiGraphics g, int x, int y, Map<String, String> data, int mouseX, int mouseY) {
+        // the starts, by day and minute, with their lengths
+        java.util.Map<Long, int[]> cells = new java.util.HashMap<>(); // (day, quarter) -> {exact minute, length}
+        String all = data.getOrDefault("arena.schedTimes", "");
+        for (String part : all.isEmpty() ? new String[0] : all.split(";")) {
+            String[] b = part.split("\\|");
+            if (b.length == 3) {
+                String[] hm = b[0].split(":");
+                int minute = number(hm[0]) * 60 + (hm.length > 1 ? number(hm[1]) : 0), days = number(b[1]), len = number(b[2]);
+                int quarter = minute - minute % com.mrgregles.bsp_region_guard.arena.ArenaSchedule.GRID_STEP; // audit: 19:47 shows in 19:45's row
+                for (int dd = 0; dd < 7; dd++) {
+                    if ((days >> dd & 1) != 0) {
+                        cells.put((long) dd << 32 | quarter, new int[]{minute, len});
+                    }
+                }
+            }
+        }
+        int gh = 132;
+        card(g, x, y, CW, gh);
+        text(g, Tr.t("schedule.week"), x + 4, y + 4, GOLD, 0.6f);
+        long next = Long.parseLong(data.getOrDefault("arena.schedNext", "-1").trim().isEmpty() ? "-1" : data.getOrDefault("arena.schedNext", "-1"));
+        String nextText = next < 0 ? Tr.t("schedule.no_next") : Tr.t("schedule.next", ArenaView.clock((int) Math.max(0, (next - System.currentTimeMillis()) / 1000)));
+        text(g, fit(nextText + " · " + data.getOrDefault("arena.schedZone", ""), CW - 70, 0.45f), x + 52, y + 5, HINT, 0.45f);
+        int gx = x + 30, gy = y + 16, cw = (CW - 36) / 7, rh = 9;
+        String[] dayNames = {Tr.t("schedule.mon"), Tr.t("schedule.tue"), Tr.t("schedule.wed"), Tr.t("schedule.thu"), Tr.t("schedule.fri"), Tr.t("schedule.sat"), Tr.t("schedule.sun")};
+        for (int dd = 0; dd < 7; dd++) {
+            text(g, dayNames[dd], gx + dd * cw + (cw - (int) (font.width(dayNames[dd]) * 0.5f)) / 2, gy, GOLD, 0.5f);
+        }
+        for (int row = 0; row < GRID_ROWS; row++) {
+            int minute = (schedRow + row) * com.mrgregles.bsp_region_guard.arena.ArenaSchedule.GRID_STEP, ry = gy + 8 + row * rh;
+            String t = hhmm(minute);
+            text(g, t, gx - 3 - (int) (font.width(t) * 0.45f), ry + 2, minute % 60 == 0 ? MUTED : DIM, 0.45f);
+            for (int dd = 0; dd < 7; dd++) {
+                int cx = gx + dd * cw + 1, day = dd;
+                int[] cell = cells.get((long) dd << 32 | minute);
+                Integer len = cell == null ? null : cell[1];
+                int exact = cell == null ? minute : cell[0]; // a start off the quarter keeps its own minute
+                boolean picked = dd == pickDay && exact == pickMinute;
+                g.fill(cx, ry, cx + cw - 2, ry + rh - 1, len != null ? 0x55FF5A5A : 0xFF0D1016);
+                if (len != null) {
+                    frame(g, cx, ry, cw - 2, rh - 1, RED);
+                    String label = (exact != minute ? ":" + String.format(java.util.Locale.ROOT, "%02d", exact % 60) + " " : "") + (len > 0 ? ArenaView.clock(len) : "");
+                    if (!label.isBlank()) {
+                        text(g, label.trim(), cx + 2, ry + 2, TEXT, 0.4f);
+                    }
+                }
+                if (picked) {
+                    frame(g, cx, ry, cw - 2, rh - 1, GOLD);
+                }
+                Hit cellHit = new Hit(cx, ry, cw - 2, rh - 1, () -> {
+                    if (clickButton == 1) { // right-click picks a start to set its length
+                        if (len != null) {
+                            pickDay = day;
+                            pickMinute = exact;
+                            schedLength.setValue(len == 0 ? "" : ArenaView.clock(len));
+                        }
+                        return;
+                    }
+                    act(RegionActionPacket.ARENA_SCHEDULE, "cell " + com.mrgregles.bsp_region_guard.arena.ArenaSchedule.DAYS.get(day) + " " + hhmm(exact));
+                    pickDay = len == null ? day : -1; // a new start is picked, so its length can be set at once
+                    pickMinute = len == null ? exact : -1;
+                    schedLength.setValue("");
+                });
+                hits.add(cellHit);
+                rightHits.add(cellHit);
+            }
+        }
+        int ly = gy + 8 + GRID_ROWS * rh + 2;
+        if (pickDay >= 0) {
+            text(g, Tr.t("schedule.picked", dayNames[pickDay], hhmm(pickMinute)), x + 4, ly + 2, GOLD, 0.5f);
+            schedLength.setPosition(x + 110, ly + 1);
+            chip(g, x + 150, ly, 40, 10, Tr.t("schedule.remove"), true, BAD, () -> {
+                act(RegionActionPacket.ARENA_SCHEDULE, "cell " + com.mrgregles.bsp_region_guard.arena.ArenaSchedule.DAYS.get(pickDay) + " " + hhmm(pickMinute));
+                pickDay = -1;
+            });
+        } else {
+            text(g, fit(Tr.t("schedule.hint"), CW - 8, 0.45f), x + 4, ly + 2, HINT, 0.45f);
+        }
+        // warnings, reach, minimum
+        int ry = y + gh + 3, rh2 = BOTTOM - TOP - gh - 3;
+        card(g, x, ry, CW, rh2);
+        int warn = number(data.getOrDefault("arena.schedWarn", "31"));
+        text(g, Tr.t("schedule.warnings"), x + 4, ry + 5, GOLD, 0.5f);
+        String[] labels = {"30", "10", "5", "1", Tr.t("schedule.now")};
+        int wx = x + 54;
+        for (int k = 0; k < 5; k++) {
+            int bit = 1 << k, w = k == 4 ? 40 : 22;
+            chip(g, wx, ry + 3, w, 10, k == 4 ? labels[k] : labels[k] + " " + Tr.t("schedule.min"), (warn & bit) != 0, TQ, () -> act(RegionActionPacket.ARENA_SCHEDULE, "warn " + warnText(warn ^ bit)));
+            wx += w + 2;
+        }
+        String reach = data.getOrDefault("arena.schedReach", "network");
+        text(g, Tr.t("schedule.reach"), x + 4, ry + 18, GOLD, 0.5f);
+        chip(g, x + 54, ry + 16, 24, 10, Tr.t("arena.off"), reach.equals("off"), TEXT, () -> act(RegionActionPacket.ARENA_SCHEDULE, "reach off"));
+        chip(g, x + 80, ry + 16, 50, 10, Tr.t("settings.this_server"), reach.equals("server"), TQ, () -> act(RegionActionPacket.ARENA_SCHEDULE, "reach server"));
+        chip(g, x + 132, ry + 16, 60, 10, Tr.t("settings.whole_network"), reach.equals("network"), TQ, () -> act(RegionActionPacket.ARENA_SCHEDULE, "reach network"));
+        int min = number(data.getOrDefault("arena.minPlayers", "2"));
+        text(g, Tr.t("schedule.minimum"), x + 4, ry + 31, GOLD, 0.5f);
+        chip(g, x + 54, ry + 29, 10, 10, "-", false, TEXT, min > 1 ? () -> act(RegionActionPacket.ARENA_SCHEDULE, "min " + (min - 1)) : null);
+        text(g, Tr.n("schedule.players", min), x + 67, ry + 31, TEXT, 0.5f);
+        chip(g, x + 104, ry + 29, 10, 10, "+", false, TEXT, () -> act(RegionActionPacket.ARENA_SCHEDULE, "min " + (min + 1)));
+        text(g, fit(Tr.t("schedule.min_hint"), CW - 124, 0.45f), x + 118, ry + 31, HINT, 0.45f);
+    }
+
+    private static String warnText(int bits) {
+        List<String> out = new ArrayList<>();
+        int[] mins = {30, 10, 5, 1};
+        for (int k = 0; k < 4; k++) {
+            if ((bits >> k & 1) != 0) {
+                out.add(String.valueOf(mins[k]));
+            }
+        }
+        if ((bits & 16) != 0) {
+            out.add("now");
+        }
+        return out.isEmpty() ? "none" : String.join(",", out);
     }
 
     // ------------------------------------------------------------------ EXTRACTION (X4, 13C "settings and live")
@@ -1187,6 +1342,16 @@ public class ArenaSettingsScreen extends HoloScreen {
 
     @Override
     protected boolean onClick(double mx, double my, int button) {
+        clickButton = button;
+        if (button != 0) { // audit: a right-click never presses START, STOP, DEL or the rest
+            for (Hit h : List.copyOf(rightHits)) {
+                if (button == 1 && h.contains(mx, my)) {
+                    h.action().run();
+                    return true;
+                }
+            }
+            return super.onClick(mx, my, button);
+        }
         for (Hit h : List.copyOf(hits)) {
             if (h.contains(mx, my)) {
                 h.action().run();

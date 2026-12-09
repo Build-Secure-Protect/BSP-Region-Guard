@@ -32,10 +32,33 @@ import java.util.UUID;
  * @param pins      the planner's pinned structures, in order (indexes count from 0, as in the planner)
  * @param raid      the raid settings and points; null for a PvP arena
  * @param live      what is happening now
+ * @param schedule  its start times, warnings, reach and minimum (API 13)
  */
 public record ArenaInfo(String id, String name, int version, String dimension, String shape, int radius, @Nullable Cuboid box, String mode,
                         Battle battle, Podium podium, Sky sky, List<Camera> cameras, int viewers, int signs, List<InsuranceTier> insurance, int stands,
-                        List<Cover> covered, Terrain terrain, List<Pin> pins, @Nullable Raid raid, Live live) {
+                        List<Cover> covered, Terrain terrain, List<Pin> pins, @Nullable Raid raid, Live live, Schedule schedule) {
+
+    /**
+     * The SCHEDULE page (API 13, D470 to D479).
+     *
+     * @param times       the weekly start times, in order (numbers count from 1)
+     * @param warnings    the warnings on, in minutes before the start: any of 30, 10, 5, 1
+     * @param atStart     whether "starting now" is announced (every start, scheduled or not)
+     * @param reach       {@code off}, {@code server} or {@code network}
+     * @param minPlayers  the fewest players a scheduled start needs (for a raid, its sign-up minimum)
+     * @param nextStart   the next scheduled start (ms), -1 for none in the next 8 days
+     * @param zone        the network's time zone the times are in, as {@code Europe/London}
+     */
+    public record Schedule(List<Time> times, List<Integer> warnings, boolean atStart, String reach, int minPlayers, long nextStart, String zone) {
+    }
+
+    /** A weekly start: {@code HH:MM}, the days ({@code mon} to {@code sun}), the length in seconds (0: the arena's own). */
+    public record Time(String time, List<String> days, int lengthSeconds) {
+    }
+
+    /** An event coming up on the network (API 13): its server, world, arena, {@code battle} or {@code raid}, and start (ms). */
+    public record Upcoming(String server, String dimension, String arenaId, String arenaName, String mode, long startMillis) {
+    }
 
     /**
      * @param seconds      the battle (or raid) time START uses

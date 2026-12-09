@@ -347,7 +347,7 @@ public class ArenaBattleGameTests {
         level.addNewPlayer(fighter);
         try {
             var api = com.mrgregles.bsp_region_guard.api.RegionGuardApi.get();
-            h.assertTrue(com.mrgregles.bsp_region_guard.api.RegionGuardApi.API_VERSION == 12, "API 12");
+            h.assertTrue(com.mrgregles.bsp_region_guard.api.RegionGuardApi.API_VERSION >= 12, "API 12 or later");
             var v = api.regions().view(level, "ab_api");
             h.assertTrue(v != null && v.type().equals("arena") && v.shape().equals("circle") && v.arena() != null, "type, shape and arena block");
             h.assertTrue(v.arena().radius() == 4 && v.arena().exit() == null && v.arena().secondsLeft() == 0 && !v.arena().pvp() && v.arena().combatLog()

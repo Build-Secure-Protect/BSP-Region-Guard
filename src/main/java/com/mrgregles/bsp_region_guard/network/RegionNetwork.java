@@ -10,7 +10,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 
 /** The mod's channel: {@code bsp_region_guard:main}. The server decides, the client displays. */
 public final class RegionNetwork {
-    private static final String PROTOCOL = "14"; // 14: PvP arenas (region shapes in the list and the selection, wand shape) and extraction mode (unreleased); 13: plot owner flags (VISITORS / OWNERS / MEMBERS); 2: edge-link travel pop-up; 3: server switcher; 4: claim wipe in the screen; 5: banned items pop-up; 6: plot map tiles and screen; 7: corners on the plot map; 8: plot looks and the bought-plot pop-up; 9: action answers in the screen; 10: longer values in the region detail and actions; 11: banned lists for players (BANNED HERE); 12: Land Office plot lists (OFFICE PLOTS)
+    private static final String PROTOCOL = "15"; // 15: arena event toasts (D481); 14: PvP arenas (region shapes in the list and the selection, wand shape) and extraction mode (unreleased); 13: plot owner flags (VISITORS / OWNERS / MEMBERS); 2: edge-link travel pop-up; 3: server switcher; 4: claim wipe in the screen; 5: banned items pop-up; 6: plot map tiles and screen; 7: corners on the plot map; 8: plot looks and the bought-plot pop-up; 9: action answers in the screen; 10: longer values in the region detail and actions; 11: banned lists for players (BANNED HERE); 12: Land Office plot lists (OFFICE PLOTS)
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             ResourceLocation.fromNamespaceAndPath(BSPRegionGuard.MODID, "main"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
 
@@ -117,6 +117,9 @@ public final class RegionNetwork {
                 .encoder(RaidScreenActionPacket::encode).decoder(RaidScreenActionPacket::decode).consumerMainThread(RaidScreenActionPacket::handle).add();
         CHANNEL.messageBuilder(RaidHudPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(RaidHudPacket::encode).decoder(RaidHudPacket::decode).consumerMainThread(RaidHudPacket::handle).add();
+        // arena event announcements as toasts (21C, D481)
+        CHANNEL.messageBuilder(ArenaToastPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(ArenaToastPacket::encode).decoder(ArenaToastPacket::decode).consumerMainThread(ArenaToastPacket::handle).add();
     }
 
     public static void sendTo(ServerPlayer player, Object packet) {

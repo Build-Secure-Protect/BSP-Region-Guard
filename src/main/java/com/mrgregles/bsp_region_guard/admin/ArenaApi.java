@@ -125,7 +125,86 @@ public final class ArenaApi implements ArenaService {
                 r.shape() == RegionShape.BOX || !r.hasCorners() ? 0 : RegionShape.radiusOf(r.bounds()), r.hasCorners() ? r.bounds() : null,
                 extraction ? "extraction" : "pvp", battle, podium, sky, cameras, ArenaViewers.spots(r, ArenaViewers.VIEWERS).size(),
                 ArenaViewers.spots(r, ArenaViewers.SIGNS).size(), tiers, ArenaViewers.spots(r, ArenaInsurance.STANDS).size(), covered, terrain, pins, raid,
-                live(server, r, extraction));
+                live(server, r, extraction), schedule(r));
+    }
+
+    private static ArenaInfo.Schedule schedule(Region r) {
+        List<ArenaInfo.Time> times = new ArrayList<>();
+        for (com.mrgregles.bsp_region_guard.arena.ArenaSchedule.Entry e : com.mrgregles.bsp_region_guard.arena.ArenaSchedule.list(r)) {
+            times.add(new ArenaInfo.Time(e.time(), e.dayKeys(), e.length()));
+        }
+        int bits = com.mrgregles.bsp_region_guard.arena.ArenaSchedule.warnings(r);
+        List<Integer> warn = new ArrayList<>();
+        for (int k = 0; k < com.mrgregles.bsp_region_guard.arena.ArenaSchedule.WARN_MINUTES.length; k++) {
+            if ((bits >> k & 1) != 0) {
+                warn.add(com.mrgregles.bsp_region_guard.arena.ArenaSchedule.WARN_MINUTES[k]);
+            }
+        }
+        return new ArenaInfo.Schedule(times, warn, (bits & com.mrgregles.bsp_region_guard.arena.ArenaSchedule.NOW_BIT) != 0,
+                com.mrgregles.bsp_region_guard.arena.ArenaSchedule.reach(r).key(), com.mrgregles.bsp_region_guard.arena.ArenaSchedule.minPlayers(r),
+                com.mrgregles.bsp_region_guard.arena.ArenaSchedule.next(r, System.currentTimeMillis()), com.mrgregles.bsp_region_guard.arena.ArenaSchedule.zone().getId());
+    }
+
+    private static String days(List<String> days) {
+        return days == null || days.isEmpty() ? "" : String.join(",", days);
+    }
+
+    private static String length(int seconds) {
+        return seconds <= 0 ? "" : seconds + "s";
+    }
+
+    // ------------------------------------------------------------------ SCHEDULE (API 13)
+
+    @Override
+    public Result addScheduleTime(ServerLevel level, String arenaId, int expectedVersion, String actor, String time, List<String> days, int lengthSeconds) {
+        return arena(level, arenaId, expectedVersion, actor, (store, r) -> com.mrgregles.bsp_region_guard.arena.ArenaSchedule.add(store, r, time == null ? "" : time,
+                days(days), length(lengthSeconds)));
+    }
+
+    @Override
+    public Result editScheduleTime(ServerLevel level, String arenaId, int expectedVersion, String actor, int number, String time, List<String> days, int lengthSeconds) {
+        return arena(level, arenaId, expectedVersion, actor, (store, r) -> com.mrgregles.bsp_region_guard.arena.ArenaSchedule.edit(store, r, number, time == null ? "" : time,
+                days(days), length(lengthSeconds)));
+    }
+
+    @Override
+    public Result deleteScheduleTime(ServerLevel level, String arenaId, int expectedVersion, String actor, int number) {
+        return arena(level, arenaId, expectedVersion, actor, (store, r) -> com.mrgregles.bsp_region_guard.arena.ArenaSchedule.delete(store, r, number));
+    }
+
+    @Override
+    public Result setWarnings(ServerLevel level, String arenaId, int expectedVersion, String actor, List<Integer> minutes, boolean atStart) {
+        List<String> parts = new ArrayList<>();
+        for (Integer m : minutes == null ? List.<Integer>of() : minutes) {
+            parts.add(String.valueOf(m));
+        }
+        if (atStart) {
+            parts.add("now");
+        }
+        return arena(level, arenaId, expectedVersion, actor, (store, r) -> com.mrgregles.bsp_region_guard.arena.ArenaSchedule.setWarnings(store, r,
+                parts.isEmpty() ? "none" : String.join(",", parts)));
+    }
+
+    @Override
+    public Result setReach(ServerLevel level, String arenaId, int expectedVersion, String actor, String reach) {
+        return arena(level, arenaId, expectedVersion, actor, (store, r) -> com.mrgregles.bsp_region_guard.arena.ArenaSchedule.setReach(store, r, reach == null ? "" : reach));
+    }
+
+    @Override
+    public Result setMinPlayers(ServerLevel level, String arenaId, int expectedVersion, String actor, int players) {
+        return arena(level, arenaId, expectedVersion, actor, (store, r) -> com.mrgregles.bsp_region_guard.arena.ArenaSchedule.setMin(store, r, players));
+    }
+
+    @Override
+    public List<ArenaInfo.Upcoming> upcoming(MinecraftServer server) {
+        List<ArenaInfo.Upcoming> out = new ArrayList<>();
+        if (!onThread(server)) {
+            return out;
+        }
+        for (var u : com.mrgregles.bsp_region_guard.arena.ArenaSchedule.network(server, System.currentTimeMillis())) {
+            out.add(new ArenaInfo.Upcoming(u.server(), u.dimension(), u.arenaId(), u.arenaName(), u.mode(), u.startMillis()));
+        }
+        return out;
     }
 
     private static List<ArenaInfo.RaidPoint> points(Region r) {

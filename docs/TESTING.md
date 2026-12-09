@@ -1142,3 +1142,17 @@ Tested headless (238 GameTests, three runs; the leftovers in `raid_kits_come_fro
 - [ ] **B43:** with REGROW AFTER off, kill a raider so their gear drops, then let the raid end: nothing is left on the ground in the arena.
 - [ ] **B44:** the BATTLE page of an extraction arena says under COMBAT LOG that raids give 10 minutes to come back.
 
+## 2026-12-09: arena schedules and announcements (D470 to D483)
+
+Tested headless (`ArenaScheduleGameTests`: warnings, starts, too few players, the busy wait, a restart, reach off, a raid's sign-ups, a start every 15 minutes, per-cell lengths, `/arenas` with another server, the toast and wording, the api; 242 GameTests, three runs). **Untested in game, and untested across real servers.** `arenas.timeZone` in the server config is Europe/London at first.
+- [ ] ARENA SETTINGS → SCHEDULE: the week grid, Mon to Sun, a row every 15 minutes; the wheel scrolls through the day. Click a cell: it turns red (a start). Click it again: it's gone.
+- [ ] Right-click a red cell: "Sat 15:30 · length" with a field; type 10m and Enter: the cell shows 10:00. REMOVE takes it away.
+- [ ] Put a start 12 minutes ahead with 2 players inside a PvP arena. At 10 minutes before: a toast "ARENA · 10 MIN" with "PvP battle, starting on <server> in 10 minutes", and one chat line "[Arena] <arena> PvP battle, starting on <server> in 10 minutes." At 1 minute: the same. At the start: the battle starts; a red toast "· STARTED" and "started on <server> with 2 fighters".
+- [ ] The same with 1 player inside: "[Arena] <arena> PvP battle on <server> didn't start: too few players: 1 of 2."
+- [ ] An extraction arena: the warnings say "Sign up at a Raid Gate", and in the last 5 minutes "N of M signed up". The start needs the raid's minimum signed up and online.
+- [ ] WARNINGS chips switch each warning; REACH OFF makes the arena silent; THIS SERVER keeps it to this server; WHOLE NETWORK reaches a player on another server (chat and toast).
+- [ ] MINIMUM - and + change the number; a PvP arena's and a raid's (the raid's minimum) both.
+- [ ] `/arenas` as a normal player: the next events on the network, "Today 20:00 · <arena> (battle) · <server> · in 1:59:00". From another server: after up to 5 minutes, this server's events show there too.
+- [ ] Restart the server across a start time: nothing starts late.
+- [ ] `/rg arena schedule <arena>` lists the times; `add 20:00 weekends 30m`, `del 1`, `warn 10,1,now`, `reach server`, `min 3` work.
+

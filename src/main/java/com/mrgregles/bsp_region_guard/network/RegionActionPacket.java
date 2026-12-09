@@ -35,6 +35,8 @@ public record RegionActionPacket(String action, String regionId, String a, Strin
             ARENA_SKY = "arena-sky",
             // extraction (X4, 13C): MODE a = pvp|extraction; RAID a = "setting value" as /rg arena raid <id> set takes it
             ARENA_MODE = "arena-mode", ARENA_RAID = "arena-raid",
+            // schedules (D470 to D479): SCHEDULE a = "add HH:MM [days] [length]" | "edit n HH:MM days length" | "del n" | "cell day HH:MM" | "celllen day HH:MM length" | "warn 30,10,5,1,now" | "reach off|server|network" | "min n"
+            ARENA_SCHEDULE = "arena-schedule",
             // cameras (E3, D270, D286): CAMERA a = "add [name]" | "del <n>" | "go <n>" | "rename <n>" with b = the new name (n counts from 1);
             // SIGN links the sign the admin looks at
             ARENA_CAMERA = "arena-camera", ARENA_SIGN = "arena-sign", ARENA_INSURANCE = "arena-insurance",

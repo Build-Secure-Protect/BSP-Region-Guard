@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arena Schedule Mock-ups</title>
+<meta name="claude:search" content="Mock-ups of a Minecraft mod's admin screen for scheduling arena events by weekday and time, and of how event announcements look to players in chat, as titles, a boss bar or a toast. Three options for each, drawn at game size with notes for and against.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+/* VOICE: plain notes for the owner, like the other Region Guard mock-ups.
+   IDEA: the game's own admin screen and chat, drawn at their real size.
+   PICTURE: per option, the SCHEDULE page of ARENA SETTINGS; then the announcements as players see them.
+   COLOUR and TYPE: the Holo look of the mod (teal, gold, violet, red on near-black), VT323 for game text.
+   LAYOUT: notes, three options (tab, panel, for and against), then the defaults. Single dark look: these are game screens. */
+:root {
+    color-scheme: dark;
+    --page: #0b0e13; --panel: rgba(16,21,28,.97); --inset: #0c0e12; --line: #2a2f3a;
+    --tq: #19d3b0; --vio: #b58cff; --gold: #ffd23a; --bad: #ff6b5c; --red: #ff5a5a; --text: #e6eaf2; --muted: #9aa3b5; --hint: #6f7788; --warn: #ffb03a;
+    --mc: "VT323", ui-monospace, Menlo, monospace; --ui: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--text); font-family: var(--ui); }
+.wrap { max-width: 1020px; margin: 0 auto; padding-block: 28px 64px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1 { font-family: var(--mc); font-weight: normal; font-size: 2.6rem; color: var(--tq); margin: 0 0 4px; text-wrap: balance; }
+h2 { font-family: var(--mc); font-weight: normal; font-size: 1.9rem; margin: 48px 0 4px; text-wrap: balance; }
+h3 { font-family: var(--mc); font-weight: normal; font-size: 1.4rem; margin: 22px 0 0; color: var(--muted); }
+h2 .tag { color: var(--muted); font-size: 1.2rem; margin-left: 8px; }
+p, li { line-height: 1.55; color: var(--muted); max-width: 74ch; }
+p strong, li strong { color: var(--text); font-weight: 600; }
+code { font-family: ui-monospace, Menlo, monospace; font-size: .88em; color: var(--text); }
+.lede { color: var(--text); }
+.scroller { overflow-x: auto; margin-top: 10px; padding-bottom: 6px; }
+.win { position: relative; width: 960px; height: 540px; background: #05070a; font-family: var(--mc); overflow: hidden; user-select: none; }
+.terrain { position: absolute; inset: 0; opacity: .32;
+    background: repeating-linear-gradient(90deg, rgba(0,0,0,.08) 0 1px, transparent 1px 16px), repeating-linear-gradient(0deg, rgba(0,0,0,.08) 0 1px, transparent 1px 16px),
+      linear-gradient(160deg, #6f8a5a, #5d7a4c 35%, #7a6a52 60%, #4f5257); }
+.sky { position: absolute; inset: 0; background: linear-gradient(#5a86c7, #9fc0e8 55%, #6f8a5a 55.5%, #4f6b3f); opacity: .55; }
+.pnl { position: absolute; background: var(--panel); border: 1px solid var(--line); color: var(--text); }
+.card { border: 1px solid var(--line); background: rgba(12,14,18,.8); padding: 6px 8px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; height: 21px; padding: 0 8px; font-family: var(--mc); font-size: 16px;
+    background: var(--inset); border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.btn.tq { color: var(--tq); border-color: var(--tq); background: rgba(25,211,176,.12); }
+.btn.gold { color: var(--gold); border-color: var(--gold); background: rgba(255,210,58,.12); }
+.btn.no { color: var(--bad); border-color: var(--bad); background: rgba(255,107,92,.1); }
+.btn.vio { color: var(--vio); border-color: var(--vio); background: rgba(181,140,255,.12); }
+.btn.off { color: #474d59; border-color: #222731; border-style: dashed; }
+.btn.lit { color: #05070a; background: var(--tq); border-color: var(--tq); }
+.btn.litred { color: #05070a; background: var(--red); border-color: var(--red); }
+.lbl { font-size: 16px; color: var(--gold); letter-spacing: .04em; }
+.tiny { font-size: 14px; color: var(--hint); }
+.v { font-size: 17px; }
+.abs { position: absolute; }
+.flex { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
+.list .it { font-size: 17px; height: 24px; display: flex; align-items: center; padding: 0 8px; gap: 8px; color: var(--muted); border-bottom: 1px solid #141821; }
+.list .it.on { color: var(--text); background: rgba(255,90,90,.1); border-left: 2px solid var(--red); }
+.list .it .ty { margin-left: auto; font-size: 14px; color: var(--hint); }
+.dot { width: 8px; height: 8px; flex: none; }
+.tabs { display: flex; gap: 2px; }
+.tab { font-size: 15px; padding: 2px 6px; color: var(--muted); border: 1px solid var(--line); border-bottom: none; background: var(--inset); }
+.tab.on { color: var(--red); border-color: var(--red); }
+.field { height: 21px; background: #050608; border: 1px solid var(--line); color: var(--text); font-size: 17px; padding: 0 6px; display: inline-flex; align-items: center; }
+.clock { font-size: 46px; line-height: 1; color: var(--red); letter-spacing: .02em; }
+.clock.sm { font-size: 30px; }
+.bar { height: 6px; background: #1a1f28; position: relative; }
+.bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--red); }
+.fi { font-size: 16px; display: flex; align-items: center; gap: 6px; height: 20px; }
+.fi .st { margin-left: auto; font-size: 14px; }
+.alive { color: var(--tq); } .dead { color: var(--hint); } .gone { color: var(--warn); }
+.chip { display: inline-flex; align-items: center; gap: 5px; font-size: 15px; padding: 1px 6px; border: 1px solid var(--line); background: var(--inset); }
+.callout { position: absolute; font-family: var(--ui); font-size: 11px; color: #000; background: var(--gold); padding: 1px 6px; border-radius: 2px; pointer-events: none; z-index: 5; max-width: 230px; line-height: 1.35; }
+.srow { display: grid; grid-template-columns: 120px 1fr; align-items: center; min-height: 27px; border-bottom: 1px solid #141821; font-size: 17px; }
+.srow .k { color: var(--gold); font-size: 15px; letter-spacing: .04em; }
+.sect { font-size: 14px; color: var(--hint); margin: 8px 0 2px; letter-spacing: .06em; }
+.hud { position: absolute; left: 0; right: 0; top: 0; height: 100%; }
+.cross { position: absolute; left: 474px; top: 264px; width: 12px; height: 12px; }
+.cross::before, .cross::after { content: ""; position: absolute; background: #fff; opacity: .8; }
+.cross::before { left: 5px; top: 0; width: 2px; height: 12px; } .cross::after { top: 5px; left: 0; width: 12px; height: 2px; }
+.hotbar { position: absolute; left: 389px; bottom: 6px; width: 182px; height: 22px; border: 2px solid #222; background: rgba(0,0,0,.35); }
+.pros { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 4px 24px; margin-top: 6px; }
+.pros p { margin: 0; font-size: .92rem; }
+ol.dec li { margin: 6px 0; font-size: .95rem; }
+
+.pg { font-size: 17px; height: 26px; display: flex; align-items: center; padding: 0 10px; color: var(--muted); border-bottom: 1px solid #141821; }
+.pg.on { color: var(--text); background: rgba(255,90,90,.1); border-left: 2px solid var(--red); }
+.tile { border: 1px solid var(--line); background: rgba(12,14,18,.85); padding: 8px 10px; }
+.tile .big { font-size: 26px; color: var(--text); }
+.tile.on { border-color: var(--red); }
+.trow { display: grid; grid-template-columns: 140px 70px 110px 60px 60px; align-items: center; font-size: 17px; height: 24px; border-bottom: 1px solid #141821; }
+.trow.h { color: var(--gold); font-size: 15px; }
+
+.pgs .pg { font-size:17px; height:26px; display:flex; align-items:center; padding:0 10px; color:var(--muted); border-bottom:1px solid #141821; }
+.day { display:inline-flex; width:24px; height:20px; align-items:center; justify-content:center; font-size:15px; border:1px solid var(--line); background:var(--inset); color:#474d59; }
+.day.on { color:var(--tq); border-color:var(--tq); background:rgba(25,211,176,.12); }
+.trow2 { display:grid; grid-template-columns:58px 200px 70px 1fr; gap:6px; align-items:center; height:28px; border-bottom:1px solid #141821; font-size:17px; }
+.wk { display:grid; grid-template-columns:44px repeat(7, 1fr); gap:2px; font-size:15px; }
+.wk div { height:22px; display:flex; align-items:center; justify-content:center; background:#0d1016; color:#474d59; }
+.wk .h { background:none; color:var(--gold); }
+.wk .t { background:none; color:var(--hint); justify-content:flex-end; padding-right:4px; }
+.wk .ev { background:rgba(255,90,90,.18); color:var(--red); border:1px solid var(--red); }
+.wk .rd { background:rgba(25,211,176,.15); color:var(--tq); border:1px solid var(--tq); }
+.chat { position:absolute; left:8px; bottom:40px; width:620px; font-size:19px; line-height:21px; }
+.chat div { background:rgba(0,0,0,.45); padding:0 4px; color:#fff; text-shadow:2px 2px 0 #3f3f3f; }
+.c-g { color:#ffd23a !important; } .c-r { color:#ff5a5a !important; } .c-t { color:#19d3b0 !important; } .c-m { color:#aaaaaa !important; } .c-w { color:#fff !important; }
+.title { position:absolute; left:0; right:0; top:170px; text-align:center; font-size:64px; color:#ff5a5a; text-shadow:4px 4px 0 #3f1515; }
+.sub { position:absolute; left:0; right:0; top:240px; text-align:center; font-size:26px; color:#fff; text-shadow:2px 2px 0 #3f3f3f; }
+.boss { position:absolute; left:330px; top:10px; width:300px; text-align:center; font-size:17px; color:#fff; text-shadow:2px 2px 0 #3f3f3f; }
+.boss i { display:block; height:5px; margin-top:2px; background:#3a1414; } .boss i b { display:block; height:5px; width:62%; background:#ff5a5a; }
+.toast { position:absolute; right:10px; top:10px; width:250px; background:#212121; border:2px solid #555; padding:6px 8px; font-size:17px; color:#fff; }
+.toast .h { color:#ff5a5a; } .toast .s { color:#aaa; font-size:15px; }
+</style>
+</head><body><div class="wrap">
+<h1>Arena schedules and announcements</h1>
+<p class="lede">Arenas get a <strong>SCHEDULE</strong> page on ARENA SETTINGS (D470 to D479): weekly start times with their days and length, the warnings (30, 10, 5, 1 minute and "starting now"), who hears them (off, this server, the whole network) and the arena's minimum number of players. Pick one layout for the page (20A, 20B or 20C) and one look for the announcements (21A, 21B or 21C), for example "20A, 21B".</p>
+<h2>20. The SCHEDULE page <span class="tag">ARENA SETTINGS, for admins; the arena crimson_pit</span></h2>
+<h3>20A Time list</h3><div class="scroller"><div class="win" role="img" aria-label="Option A: the SCHEDULE page as a list of times, each with its days and length, then the warnings, reach and minimum"><div class="terrain"></div><div class="pnl" style="left:30px; top:20px; width:900px; height:500px;"><div class="abs" style="left:10px; top:8px;"><span class="lbl" style="font-size:20px">ARENA SETTINGS</span> <span class="tiny">crimson_pit, extraction · times in Europe/London</span></div><div class="abs list" style="left:0; top:36px; width:170px; height:462px; border-top:1px solid var(--line); border-right:1px solid var(--line);"><div class="pg">BATTLE</div><div class="pg">EXTRACTION</div><div class="pg on">SCHEDULE</div><div class="pg">PODIUM &amp; SKY</div><div class="pg">CAMERAS</div><div class="pg">INSURANCE</div><div class="pg">TERRAIN</div><div style="padding:10px"><span class="btn">BACK</span></div></div>
+<div class="abs" style="left:182px; top:40px; width:706px; display:grid; gap:8px;">
+<div class="card" style="height:250px">
+  <div class="flex"><span class="lbl">TIMES</span><span class="tiny">3 of 16 · next: today 20:00, in 2:14:05</span><span class="btn tq" style="margin-left:auto">+ TIME</span></div>
+  <div style="margin-top:6px">
+   <div class="trow2"><span class="field" style="width:54px">20:00</span><span><span class="day on">M</span><span class="day on">T</span><span class="day on">W</span><span class="day on">T</span><span class="day on">F</span><span class="day on">S</span><span class="day on">S</span></span><span class="field" style="width:62px">20:00</span><span class="flex"><span class="tiny">every day</span><span class="btn no" style="margin-left:auto">DEL</span></span></div>
+   <div class="trow2"><span class="field" style="width:54px">15:30</span><span><span class="day">M</span><span class="day">T</span><span class="day">W</span><span class="day">T</span><span class="day">F</span><span class="day on">S</span><span class="day on">S</span></span><span class="field" style="width:62px">30:00</span><span class="flex"><span class="tiny">weekends</span><span class="btn no" style="margin-left:auto">DEL</span></span></div>
+   <div class="trow2"><span class="field" style="width:54px">22:00</span><span><span class="day">M</span><span class="day">T</span><span class="day">W</span><span class="day">T</span><span class="day on">F</span><span class="day">S</span><span class="day">S</span></span><span class="field" style="width:62px tiny">arena's</span><span class="flex"><span class="tiny">Fridays</span><span class="btn no" style="margin-left:auto">DEL</span></span></div>
+  </div>
+  <div class="tiny" style="margin-top:10px">time · days · length (blank: the arena's own). Enter saves a field.</div>
+</div><div class="card" style="height:116px">
+  <div class="flex"><span class="lbl">WARNINGS</span><span class="btn tq">30 MIN</span><span class="btn tq">10 MIN</span><span class="btn tq">5 MIN</span><span class="btn tq">1 MIN</span><span class="btn tq">STARTING NOW</span></div>
+  <div class="flex" style="margin-top:8px"><span class="lbl">REACH</span><span class="btn">OFF</span><span class="btn">THIS SERVER</span><span class="btn tq">WHOLE NETWORK</span></div>
+  <div class="flex" style="margin-top:8px"><span class="lbl">MINIMUM</span><span class="btn">-</span><span class="v">4 players</span><span class="btn">+</span><span class="tiny">fewer at a scheduled start: skipped and announced</span></div>
+</div></div>
+<span class="callout" style="left:520px; top:120px">click a day to switch it</span>
+</div></div></div>
+<div class="pros"><p><strong>For:</strong> quick to read and edit: one row per start, days as on/off letters. Fits the page list you picked.</p><p><strong>Against:</strong> you don't see the week at a glance, so clashes between rows are easy to miss.</p></div>
+<h3>20B Week grid</h3><div class="scroller"><div class="win" role="img" aria-label="Option B: the SCHEDULE page as a week grid of days and times; filled cells are starts, a click adds or removes one"><div class="terrain"></div><div class="pnl" style="left:30px; top:20px; width:900px; height:500px;"><div class="abs" style="left:10px; top:8px;"><span class="lbl" style="font-size:20px">ARENA SETTINGS</span> <span class="tiny">crimson_pit, extraction · times in Europe/London</span></div><div class="abs list" style="left:0; top:36px; width:170px; height:462px; border-top:1px solid var(--line); border-right:1px solid var(--line);"><div class="pg">BATTLE</div><div class="pg">EXTRACTION</div><div class="pg on">SCHEDULE</div><div class="pg">PODIUM &amp; SKY</div><div class="pg">CAMERAS</div><div class="pg">INSURANCE</div><div class="pg">TERRAIN</div><div style="padding:10px"><span class="btn">BACK</span></div></div>
+<div class="abs" style="left:182px; top:40px; width:706px; display:grid; gap:8px;">
+<div class="card" style="height:250px">
+  <div class="flex"><span class="lbl">THIS WEEK</span><span class="tiny">click a cell to add or remove a start · + ROW adds a time</span><span class="btn tq" style="margin-left:auto">+ ROW</span></div>
+  <div class="wk" style="margin-top:8px"><div class="h"></div><div class="h">Mon</div><div class="h">Tue</div><div class="h">Wed</div><div class="h">Thu</div><div class="h">Fri</div><div class="h">Sat</div><div class="h">Sun</div><div class="t">14:00</div><div>+</div><div>+</div><div>+</div><div>+</div><div>+</div><div>+</div><div>+</div><div class="t">15:30</div><div>+</div><div>+</div><div>+</div><div>+</div><div>+</div><div class="rd">●</div><div class="rd">●</div><div class="t">18:00</div><div>+</div><div>+</div><div>+</div><div>+</div><div>+</div><div>+</div><div>+</div><div class="t">20:00</div><div class="ev">●</div><div class="ev">●</div><div class="ev">●</div><div class="ev">●</div><div class="ev">●</div><div class="ev">●</div><div class="ev">●</div><div class="t">22:00</div><div>+</div><div>+</div><div>+</div><div>+</div><div class="ev">●</div><div>+</div><div>+</div></div>
+  <div class="flex" style="margin-top:8px"><span class="tiny">picked: Sat 15:30</span><span class="tiny">length</span><span class="field" style="width:62px">30:00</span><span class="btn no">REMOVE</span></div>
+</div><div class="card" style="height:116px">
+  <div class="flex"><span class="lbl">WARNINGS</span><span class="btn tq">30 MIN</span><span class="btn tq">10 MIN</span><span class="btn tq">5 MIN</span><span class="btn tq">1 MIN</span><span class="btn tq">STARTING NOW</span></div>
+  <div class="flex" style="margin-top:8px"><span class="lbl">REACH</span><span class="btn">OFF</span><span class="btn">THIS SERVER</span><span class="btn tq">WHOLE NETWORK</span></div>
+  <div class="flex" style="margin-top:8px"><span class="lbl">MINIMUM</span><span class="btn">-</span><span class="v">4 players</span><span class="btn">+</span><span class="tiny">fewer at a scheduled start: skipped and announced</span></div>
+</div></div>
+<span class="callout" style="left:560px; top:150px">red: in the schedule · one length per cell</span>
+</div></div></div>
+<div class="pros"><p><strong>For:</strong> the whole week at a glance, like a TV guide; clashes and gaps are obvious.</p><p><strong>Against:</strong> only the times you add as rows fit; odd times (19:45) need a new row each.</p></div>
+<h3>20C Next up and rules</h3><div class="scroller"><div class="win" role="img" aria-label="Option C: the SCHEDULE page as a timeline of the next starts with a countdown, the rules in a compact list on the right"><div class="terrain"></div><div class="pnl" style="left:30px; top:20px; width:900px; height:500px;"><div class="abs" style="left:10px; top:8px;"><span class="lbl" style="font-size:20px">ARENA SETTINGS</span> <span class="tiny">crimson_pit, extraction · times in Europe/London</span></div><div class="abs list" style="left:0; top:36px; width:170px; height:462px; border-top:1px solid var(--line); border-right:1px solid var(--line);"><div class="pg">BATTLE</div><div class="pg">EXTRACTION</div><div class="pg on">SCHEDULE</div><div class="pg">PODIUM &amp; SKY</div><div class="pg">CAMERAS</div><div class="pg">INSURANCE</div><div class="pg">TERRAIN</div><div style="padding:10px"><span class="btn">BACK</span></div></div>
+<div class="abs card" style="left:182px; top:40px; width:400px; height:446px;">
+  <div class="flex"><span class="lbl">NEXT UP</span><span class="tiny">from the rules on the right</span></div>
+  <div style="margin-top:6px"><div class="clock sm" style="color:var(--tq)">2:14:05</div><div class="tiny">until today 20:00 · raid 20:00 · 4 signed up of 4 needed</div></div>
+  <div style="margin-top:12px">
+   <div class="fi"><span class="c-t">Today</span><span>20:00</span><span class="st alive">raid 20:00</span></div>
+   <div class="fi"><span>Fri 13</span><span>20:00</span><span class="st">raid 20:00</span></div>
+   <div class="fi"><span>Fri 13</span><span>22:00</span><span class="st">raid 20:00</span></div>
+   <div class="fi"><span>Sat 14</span><span>15:30</span><span class="st">raid 30:00</span></div>
+   <div class="fi"><span>Sat 14</span><span>20:00</span><span class="st">raid 20:00</span></div>
+   <div class="fi"><span>Sun 15</span><span>15:30</span><span class="st">raid 30:00</span></div>
+   <div class="fi"><span class="c-m">Sun 15</span><span class="c-m">20:00</span><span class="st c-m">SKIP THIS ONE</span></div>
+  </div>
+  <div class="flex" style="position:absolute; bottom:8px"><span class="btn tq">START NOW</span><span class="btn no">STOP</span></div>
+</div>
+<div class="abs" style="left:590px; top:40px; width:298px; display:grid; gap:8px;">
+<div class="card" style="height:196px"><div class="flex"><span class="lbl">RULES</span><span class="btn tq" style="margin-left:auto">+ RULE</span></div>
+  <div class="v" style="margin-top:6px">every day 20:00 <span class="c-m">· 20:00</span></div>
+  <div class="v">Sat, Sun 15:30 <span class="c-m">· 30:00</span></div>
+  <div class="v">Fri 22:00 <span class="c-m">· arena's</span></div>
+  <div class="tiny" style="margin-top:6px">click a rule to edit its days, time and length</div></div>
+<div class="card" style="height:242px"><div class="lbl">WARNINGS</div><div class="flex" style="margin-top:4px"><span class="btn tq">30</span><span class="btn tq">10</span><span class="btn tq">5</span><span class="btn tq">1 MIN</span><span class="btn tq">NOW</span></div>
+  <div class="lbl" style="margin-top:10px">REACH</div><div class="flex" style="margin-top:4px"><span class="btn">OFF</span><span class="btn">SERVER</span><span class="btn tq">NETWORK</span></div>
+  <div class="lbl" style="margin-top:10px">MINIMUM</div><div class="flex" style="margin-top:4px"><span class="btn">-</span><span class="v">4 players</span><span class="btn">+</span></div></div>
+</div></div></div></div>
+<div class="pros"><p><strong>For:</strong> shows what actually happens next, with a countdown, and lets you skip one start without changing the rules. Best while running events.</p><p><strong>Against:</strong> the most to build (the "skip this one" needs a list of skipped dates); rules are edited in a small pop-out.</p></div>
+<h2>21. The announcements <span class="tag">what players see; the arena is on Frostwarf, the player anywhere on the network</span></h2>
+<h3>21A Chat lines and a title</h3><div class="scroller"><div class="win" role="img" aria-label="Option A: plain chat lines for each warning, and a title on the arena's server at one minute"><div class="sky"></div>
+<div class="title">RAID IN 1 MIN</div><div class="sub">Crimson Pit · sign up at a Raid Gate</div>
+<div class="chat">
+<div><span class="c-g">[Arena]</span> Crimson Pit (extraction) on <span class="c-t">Frostwarf</span> starts in 30 minutes, at 20:00. Sign up at a Raid Gate.</div>
+<div><span class="c-g">[Arena]</span> Crimson Pit on <span class="c-t">Frostwarf</span> starts in 5 minutes. 3 of 16 signed up.</div>
+<div><span class="c-g">[Arena]</span> Crimson Pit on <span class="c-t">Frostwarf</span> starts in 1 minute.</div>
+<div><span class="c-r">[Arena]</span> Crimson Pit on <span class="c-t">Frostwarf</span>: the raid has started with 6 raiders.</div>
+<div><span class="c-m">[Arena] Sky Ring on Moongrove didn't start: 1 of 2 players.</span></div>
+</div><div class="cross"></div><div class="hotbar"></div></div></div>
+<div class="pros"><p><strong>For:</strong> quiet and familiar; works on every server with nothing new on the client.</p><p><strong>Against:</strong> easy to miss in a busy chat; the title only reaches players on the arena's own server.</p></div>
+<h3>21B Framed notice and a boss bar</h3><div class="scroller"><div class="win" role="img" aria-label="Option B: a framed chat notice with the arena, server and time on three lines, and a boss bar counting down in the last five minutes"><div class="sky"></div>
+<div class="boss">Crimson Pit raid in 4:12 · Frostwarf<i><b></b></i></div>
+<div class="chat">
+<div class="c-g">━━━━━━━━ ARENA EVENT ━━━━━━━━</div>
+<div><span class="c-r">CRIMSON PIT</span> <span class="c-m">extraction raid</span></div>
+<div><span class="c-w">Frostwarf · starts 20:00 (in 5 minutes)</span></div>
+<div><span class="c-t">Sign up at a Raid Gate · 3 of 16 signed up</span></div>
+<div class="c-g">━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━</div>
+</div><div class="cross"></div><div class="hotbar"></div></div></div>
+<div class="pros"><p><strong>For:</strong> hard to miss, and the boss bar keeps counting on screen for everyone on the network (it needs this version on every server).</p><p><strong>Against:</strong> five lines of chat each time; a boss bar for every arena could stack up with several events.</p></div>
+<h3>21C Toast</h3><div class="scroller"><div class="win" role="img" aria-label="Option C: a toast in the top right like an advancement, with the arena, server and countdown, plus one short chat line"><div class="sky"></div>
+<div class="toast"><div class="h">CRIMSON PIT · 5 MIN</div><div class="s">extraction raid on Frostwarf, 20:00</div><div class="s">Sign up at a Raid Gate</div></div>
+<div class="chat"><div><span class="c-g">[Arena]</span> Crimson Pit on <span class="c-t">Frostwarf</span> starts in 5 minutes.</div></div>
+<div class="cross"></div><div class="hotbar"></div></div></div>
+<div class="pros"><p><strong>For:</strong> eye-catching without filling chat; the toast slides away after a few seconds.</p><p><strong>Against:</strong> needs the client part of this version (the modpack); toasts can be missed while in a menu.</p></div>
+<h2>The same under every option</h2>
+<ol class="dec">
+<li><strong>/arenas</strong> (anyone): the next events on the network, one per line, such as "Today 20:00 · Crimson Pit (raid) · Frostwarf · in 2:14:05". Times in the network's zone.</li>
+<li>Manual START and raid AUTO START announce "starting now" too; a skipped start says why ("too few players", "a battle is running").</li>
+<li>Reach OFF keeps the arena quiet; THIS SERVER tells only that server; WHOLE NETWORK tells every server through the shared storage.</li>
+<li>The staff panel sees and edits the same times, warnings, reach and minimum, and can start and stop events.</li>
+</ol>
+</div></body></html>

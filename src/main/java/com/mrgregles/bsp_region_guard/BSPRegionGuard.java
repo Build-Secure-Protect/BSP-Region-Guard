@@ -136,6 +136,9 @@ public class BSPRegionGuard {
         MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_region_guard.claim.PlotBlocks::onServerTick);
         MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_region_guard.protection.EdgeLinks::onRemoteMessage);
         MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_region_guard.arena.ArenaPodium::onRemoteMessage); // D281
+        MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_region_guard.arena.ArenaSchedule::onRemoteMessage); // D474, D477
+        MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_region_guard.arena.ArenaSchedule::onServerTick); // D470
+        MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_region_guard.arena.ArenaSchedule::onRegionChanged); // audit: renames and removals reach /arenas
         // PR16: BSP-Core's player reset, by class name (the BSP-Core jar built against may predate the event)
         MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.server.ServerStartingEvent e) ->
                 BspCore.listenForPlayerReset(BspCore.PLAYER_RESET_FORGOTTEN, com.mrgregles.bsp_region_guard.claim.PlayerForget::onForgotten));

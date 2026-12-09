@@ -53,7 +53,7 @@ def main():
         "list.": ["visitors", "owners", "members"],
         "list_hint.": ["owners", "members"],
         "hills.": ["flat", "gentle", "rolling", "hilly", "extreme", "plateaus", "canyons"],
-        "settings_page.": ["battle", "extraction", "podium", "cameras", "insurance", "terrain"],
+        "settings_page.": ["battle", "extraction", "schedule", "podium", "cameras", "insurance", "terrain"],
         "stash_sort.": ["newest", "oldest", "name"],
         "plan_point.": ["chest", "gateway", "door"],
         "plan_place.": ["any", "cave", "structure", "hill"],

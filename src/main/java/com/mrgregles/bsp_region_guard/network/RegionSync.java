@@ -434,6 +434,51 @@ public final class RegionSync {
         }
         data.put("arena.fighters", fighters.toString());
         raidDetail(server, r, data);
+        scheduleDetail(r, data); // D470
+    }
+
+    /** A SCHEDULE page action (D470 to D479), as {@link RegionActionPacket#ARENA_SCHEDULE} describes it. */
+    private static RegionEdits.Result scheduleEdit(RegionStore store, Region r, String a) {
+        String[] p = a.trim().split("\\s+");
+        String what = p.length > 0 ? p[0] : "";
+        try {
+            return switch (what) {
+                case "add" -> com.mrgregles.bsp_region_guard.arena.ArenaSchedule.add(store, r, p.length > 1 ? p[1] : "", p.length > 2 ? p[2] : "", p.length > 3 ? p[3] : "");
+                case "edit" -> com.mrgregles.bsp_region_guard.arena.ArenaSchedule.edit(store, r, Integer.parseInt(p[1]), p.length > 2 ? p[2] : "", p.length > 3 ? p[3] : "",
+                        p.length > 4 ? p[4] : "");
+                case "del" -> com.mrgregles.bsp_region_guard.arena.ArenaSchedule.delete(store, r, Integer.parseInt(p[1]));
+                case "cell" -> com.mrgregles.bsp_region_guard.arena.ArenaSchedule.toggleCell(store, r, p[1], p[2]); // 20B: "cell <day> <HH:MM>"
+                case "celllen" -> com.mrgregles.bsp_region_guard.arena.ArenaSchedule.cellLength(store, r, p[1], p[2], p.length > 3 ? p[3] : "");
+                case "warn" -> com.mrgregles.bsp_region_guard.arena.ArenaSchedule.setWarnings(store, r, a.trim().substring(4));
+                case "reach" -> com.mrgregles.bsp_region_guard.arena.ArenaSchedule.setReach(store, r, p.length > 1 ? p[1] : "");
+                case "min" -> com.mrgregles.bsp_region_guard.arena.ArenaSchedule.setMin(store, r, Integer.parseInt(p[1]));
+                default -> new RegionEdits.Result(false, "Schedule: add, edit, del, warn, reach or min.");
+            };
+        } catch (NumberFormatException | ArrayIndexOutOfBoundsException e) {
+            return new RegionEdits.Result(false, "Give the start time's number.");
+        }
+    }
+
+    /**
+     * The SCHEDULE page (D470 to D479): {@code arena.schedTimes} as "HH:MM|days bits|length seconds" joined by ';',
+     * {@code arena.schedWarn} (bits: 30, 10, 5, 1 minute, now), {@code arena.schedReach}, {@code arena.minPlayers},
+     * {@code arena.schedNext} (ms, -1 for none) and {@code arena.schedZone}. The raw keys stay out.
+     */
+    static void scheduleDetail(Region r, Map<String, String> data) {
+        for (String k : List.of(com.mrgregles.bsp_region_guard.arena.ArenaSchedule.TIMES, com.mrgregles.bsp_region_guard.arena.ArenaSchedule.WARN,
+                com.mrgregles.bsp_region_guard.arena.ArenaSchedule.REACH, com.mrgregles.bsp_region_guard.arena.ArenaSchedule.MIN_PVP)) {
+            data.remove(k);
+        }
+        StringBuilder t = new StringBuilder();
+        for (var e : com.mrgregles.bsp_region_guard.arena.ArenaSchedule.list(r)) {
+            t.append(t.length() == 0 ? "" : ";").append(e.time()).append('|').append(e.days()).append('|').append(e.length());
+        }
+        data.put("arena.schedTimes", t.toString());
+        data.put("arena.schedWarn", String.valueOf(com.mrgregles.bsp_region_guard.arena.ArenaSchedule.warnings(r)));
+        data.put("arena.schedReach", com.mrgregles.bsp_region_guard.arena.ArenaSchedule.reach(r).key());
+        data.put("arena.minPlayers", String.valueOf(com.mrgregles.bsp_region_guard.arena.ArenaSchedule.minPlayers(r)));
+        data.put("arena.schedNext", String.valueOf(com.mrgregles.bsp_region_guard.arena.ArenaSchedule.next(r, System.currentTimeMillis())));
+        data.put("arena.schedZone", com.mrgregles.bsp_region_guard.arena.ArenaSchedule.zone().getId());
     }
 
     /**
@@ -818,6 +863,7 @@ public final class RegionSync {
             }
             case RegionActionPacket.ARENA_ANNOUNCE -> com.mrgregles.bsp_region_guard.arena.ArenaPodium.setAnnounce(store, r, a);
             case RegionActionPacket.ARENA_SKY -> com.mrgregles.bsp_region_guard.arena.ArenaSky.set(store, r, a);
+            case RegionActionPacket.ARENA_SCHEDULE -> scheduleEdit(store, r, a);
             case RegionActionPacket.ARENA_MODE -> com.mrgregles.bsp_region_guard.arena.Raids.setMode(level, store, r, a.equalsIgnoreCase("extraction"));
             case RegionActionPacket.ARENA_RAID -> {
                 String[] parts = a.trim().split("\\s+", 2);
