@@ -40,6 +40,11 @@ final class RegionGuardApiHolder {
         }
 
         @Override
+        public ArenaService arenas() {
+            return com.mrgregles.bsp_region_guard.admin.ArenaApi.INSTANCE;
+        }
+
+        @Override
         public boolean publish(String kind, String dimension, String regionId, String payload) {
             var mirror = com.mrgregles.bsp_region_guard.storage.RegionMirror.active();
             if (mirror == null) {
@@ -59,6 +64,12 @@ final class RegionGuardApiHolder {
         @Override
         public boolean allows(net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos pos, com.mrgregles.bsp_region_guard.flag.StateFlag flag, net.minecraft.world.entity.player.Player player) {
             return com.mrgregles.bsp_region_guard.region.RegionQuery.allows(level, pos, flag, player);
+        }
+
+        @Override
+        public boolean gravesOpen(net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos pos) {
+            return allows(level, pos, com.mrgregles.bsp_region_guard.flag.Flags.GRAVES_OPEN, null)
+                    || com.mrgregles.bsp_region_guard.arena.Arenas.runningAboveOrBelow(level, pos); // D463: void deaths
         }
 
         @Override

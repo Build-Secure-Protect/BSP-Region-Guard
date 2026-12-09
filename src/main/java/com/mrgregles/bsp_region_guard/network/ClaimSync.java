@@ -103,7 +103,7 @@ public final class ClaimSync {
             case ClaimActionPacket.ABANDON -> result = Claims.INSTANCE.abandon(player, claim.id());
             case ClaimActionPacket.ENLARGE -> {
                 Selection sel = Selections.of(player);
-                Cuboid ground = sel.cuboid();
+                Cuboid ground = Selections.boxForClaims(player);
                 if (ground == null || !level.dimension().equals(sel.dimension())) {
                     return "Outline the larger plot with the plot tool first.";
                 }

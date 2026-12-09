@@ -789,7 +789,7 @@ public final class Claims implements ClaimService {
     @Nullable
     public Cuboid selection(ServerPlayer player) {
         var sel = com.mrgregles.bsp_region_guard.selection.Selections.of(player);
-        Cuboid box = sel.cuboid();
+        Cuboid box = com.mrgregles.bsp_region_guard.selection.Selections.boxForClaims(player);
         return box != null && player.serverLevel().dimension().equals(sel.dimension()) ? box : null;
     }
 

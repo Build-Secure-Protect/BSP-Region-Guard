@@ -151,6 +151,8 @@ public final class Flags {
     public static final StateFlag TOTEM_PLACE = plain("totem-place", State.ALLOW, BSP, "BSP Core: placing Shatter Totems");
     public static final StateFlag TOTEM_DROP = plain("totem-drop", State.ALLOW, BSP, "BSP Core: dropping Shatter Totems");
     public static final StateFlag MINE_ONLY_BREAK = plain("mine-only-break", State.DENY, BSP, "mines: only the mine's blocks may be broken");
+    /** D276, D277: read by BSP-InventorySync when it makes a grave; a running arena battle turns it on inside the arena. */
+    public static final StateFlag GRAVES_OPEN = plain("graves-open", State.DENY, BSP, "BSP InventorySync: graves made here open to everyone at once (on in a running arena battle)");
 
     /** Forces the class to load, registering every flag. */
     public static void init() {

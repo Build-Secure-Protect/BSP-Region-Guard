@@ -19,6 +19,8 @@ import com.mrgregles.bsp_region_guard.region.Region;
 import com.mrgregles.bsp_region_guard.region.RegionQuery;
 import com.mrgregles.bsp_region_guard.region.RegionStore;
 import com.mrgregles.bsp_region_guard.region.RegionType;
+import com.mrgregles.bsp_region_guard.region.RegionShape;
+import com.mrgregles.bsp_region_guard.arena.Arenas;
 import com.mrgregles.bsp_region_guard.selection.Selection;
 import com.mrgregles.bsp_region_guard.selection.Selections;
 import com.mrgregles.bsp_region_guard.trigger.Trigger;
@@ -41,6 +43,7 @@ import java.util.UUID;
  */
 public final class RegionEdits {
     public static final String NO_SELECTION = "Select two corners first (wand, or /rg pos1 and /rg pos2).";
+    public static final String ARENAS_ONLY = "Circles and hexagons are for arenas only. Make it an arena first (/rg type <id> arena).";
 
     private RegionEdits() {
     }
@@ -66,8 +69,26 @@ public final class RegionEdits {
 
     // ------------------------------------------------------------------ create, change, remove
 
+    /** The shape of the player's wand selection (D210); boxes for everyone but admins. */
+    public static RegionShape selectionShape(ServerPlayer player) {
+        return Selections.of(player).shape();
+    }
+
     /** Makes a region from {@code box}; without one it has no corners yet and applies nowhere until it gets some (D73, D74). */
     public static Result create(ServerLevel level, String id, @Nullable Cuboid box, int priority) {
+        return create(level, id, box, RegionShape.BOX, priority, false);
+    }
+
+    /**
+     * Makes a region from the player's wand selection, or without corners when there is none. A circle or hexagon
+     * selection makes an arena (D209, D227); {@code arena} makes one of any shape ({@code /rg arena define}).
+     */
+    public static Result create(ServerPlayer player, String id, int priority, boolean arena) {
+        Cuboid box = selectionIn(player);
+        return create(player.serverLevel(), id, box, box == null ? RegionShape.BOX : selectionShape(player), priority, arena);
+    }
+
+    public static Result create(ServerLevel level, String id, @Nullable Cuboid box, RegionShape shape, int priority, boolean arena) {
         if (id != null && id.trim().equalsIgnoreCase(Region.GLOBAL_ID)) {
             return Result.fail("That id belongs to the world default (D189).");
         }
@@ -78,12 +99,28 @@ public final class RegionEdits {
         try {
             Region r = new Region(Region.validateId(id), level.dimension(), box == null ? Region.NO_CORNERS : box, RegionType.PROTECTED);
             r.setPriority(priority);
-            RegionStore.get(level).add(r);
+            boolean makeArena = arena || shape != RegionShape.BOX;
+            if (box != null) {
+                r.setShape(shape);
+            }
+            RegionStore store = RegionStore.get(level);
+            store.add(r);
+            if (makeArena) {
+                Arenas.makeArena(store, r);
+            }
+            String kind = makeArena ? "Arena " : "Region ";
             if (box == null) {
+                if (makeArena) {
+                    return Result.ok("Arena " + r.id() + " created without corners; it protects nothing yet. Select it with the wand and use /rg redefine " + r.id() + ".");
+                }
                 return Result.ok("Region " + r.id() + " created without corners; it protects nothing yet. Set them on the plot map (SET CORNERS), "
                         + "with the wand and /rg redefine " + r.id() + ", or by typing them: /rg redefine " + r.id() + " <x1 y1 z1> <x2 y2 z2>.");
             }
-            return Result.ok("Region " + r.id() + " created: " + box + ", " + box.volume() + " blocks, priority " + priority + ".");
+            if (shape != RegionShape.BOX) {
+                return Result.ok(kind + r.id() + " created: a " + shape.key() + " of radius " + RegionShape.radiusOf(box) + " from y " + box.minY() + " to " + box.maxY()
+                        + ", " + shape.area(box) * box.sizeY() + " blocks, priority " + priority + ".");
+            }
+            return Result.ok(kind + r.id() + " created: " + box + ", " + box.volume() + " blocks, priority " + priority + ".");
         } catch (IllegalArgumentException | IllegalStateException e) {
             return Result.fail(e.getMessage());
         }
@@ -96,20 +133,82 @@ public final class RegionEdits {
         return box.minY() < bottom || box.maxY() > top ? "Heights in " + level.dimension().location() + " run from " + bottom + " to " + top + "." : null;
     }
 
+    /** New corners, keeping the region's shape. */
     public static Result redefine(ServerLevel level, RegionStore store, Region r, @Nullable Cuboid box) {
+        return redefine(level, store, r, box, null);
+    }
+
+    /** The region takes the player's wand selection, shape included (a circle or hexagon only for an arena, D209). */
+    public static Result redefine(ServerPlayer player, Region r) {
+        Cuboid box = selectionIn(player);
+        return redefine(player.serverLevel(), RegionStore.get(player.serverLevel()), r, box, box == null ? null : selectionShape(player));
+    }
+
+    /** {@code shape} null keeps the region's own. */
+    public static Result redefine(ServerLevel level, RegionStore store, Region r, @Nullable Cuboid box, @Nullable RegionShape shape) {
         if (r.isGlobal()) {
             return Result.fail("The world default has no bounds.");
         }
         if (box == null) {
             return Result.fail(NO_SELECTION);
         }
+        if (shape != null && shape != RegionShape.BOX && r.type() != RegionType.ARENA) {
+            return Result.fail(ARENAS_ONLY);
+        }
         String height = heightProblem(level, box);
         if (height != null) {
             return Result.fail(height);
         }
         r.setBounds(box);
+        if (shape != null) {
+            r.setShape(shape);
+        }
         store.touch(r);
+        if (r.shape() != RegionShape.BOX) {
+            return Result.ok("Arena " + r.id() + " is now a " + r.shape().key() + " of radius " + RegionShape.radiusOf(box) + " from y " + box.minY() + " to " + box.maxY() + ".");
+        }
         return Result.ok("Region " + r.id() + " now covers " + box + ": " + box.sizeX() + " x " + box.sizeY() + " x " + box.sizeZ() + ".");
+    }
+
+    /** {@code /rg arena shape}: the same box drawn as another shape (D209); a circle or hexagon only for an arena. */
+    public static Result arenaShape(RegionStore store, Region r, String shapeKey) {
+        RegionShape shape = RegionShape.byKey(shapeKey.trim());
+        if (shape == null) {
+            return Result.fail("Shapes: box, circle, hexagon.");
+        }
+        if (r.isGlobal()) {
+            return Result.fail("The world default has no shape.");
+        }
+        if (shape != RegionShape.BOX && r.type() != RegionType.ARENA) {
+            return Result.fail(ARENAS_ONLY);
+        }
+        if (shape == r.shape()) {
+            return Result.ok(r.id() + " already is a " + shape.key() + ".");
+        }
+        r.setShape(shape);
+        store.touch(r);
+        return Result.ok(r.id() + " is now a " + shape.key() + " in the same box.");
+    }
+
+    /** {@code /rg arena height}: the bottom and top of an arena (D213), any region really; the sides stay. */
+    public static Result height(ServerLevel level, RegionStore store, Region r, int bottom, int top) {
+        if (r.isGlobal()) {
+            return Result.fail("The world default covers the whole height.");
+        }
+        Result corners = needsCorners(r, "change its height");
+        if (corners != null) {
+            return corners;
+        }
+        Cuboid b = r.bounds();
+        Result done = redefine(level, store, r, new Cuboid(b.minX(), Math.min(bottom, top), b.minZ(), b.maxX(), Math.max(bottom, top), b.maxZ()), null);
+        if (!done.ok() || r.type() != RegionType.ARENA) {
+            return done;
+        }
+        int high = Math.abs(top - bottom) + 1; // D234: whether ground this high can have caves
+        String tip = high >= com.mrgregles.bsp_region_guard.arena.ArenaProfile.CAVE_DEPTH
+                ? " Arena " + high + " high: profiles " + com.mrgregles.bsp_region_guard.arena.ArenaProfile.CAVE_DEPTH + " or more deep get caves."
+                : " Arena " + high + " high: too shallow for caves (ground needs " + com.mrgregles.bsp_region_guard.arena.ArenaProfile.CAVE_DEPTH + ").";
+        return Result.ok(done.message() + tip);
     }
 
     /** The size fields of the screen: six whole numbers, "x1 y1 z1 x2 y2 z2", corners in any order. */
@@ -152,7 +251,7 @@ public final class RegionEdits {
             return Result.fail(NO_SELECTION);
         }
         Cuboid tall = verticalFill(player.serverLevel(), box);
-        Selections.of(player).set(player.serverLevel().dimension(), tall);
+        Selections.of(player).set(player.serverLevel().dimension(), tall, selectionShape(player));
         Selections.sync(player);
         return Result.ok("Selection stretched to the whole height: " + tall + ".");
     }
@@ -170,6 +269,10 @@ public final class RegionEdits {
         }
         try {
             Region shell = shellOf(store, r);
+            if (r.type() == RegionType.ARENA && net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer() != null) {
+                com.mrgregles.bsp_region_guard.arena.ArenaInsurance.refundAll(net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer(), store, r,
+                        "the arena was removed"); // audit: paid cover never vanishes with its arena
+            }
             store.remove(r.id());
             if (shell != null) {
                 store.remove(shell.id());
@@ -219,7 +322,13 @@ public final class RegionEdits {
     public static Result type(ServerLevel level, RegionStore store, Region r, String typeKey) {
         RegionType type = RegionType.byKey(typeKey.trim().toLowerCase(Locale.ROOT));
         if (type == null || type == RegionType.GLOBAL || r.isGlobal()) {
-            return Result.fail("Types: protected, plot_for_sale, open_for_buying, claim, mine.");
+            return Result.fail("Types: protected, plot_for_sale, open_for_buying, claim, mine, arena.");
+        }
+        if (type != RegionType.ARENA && Arenas.running(r)) {
+            return Result.fail("A battle is running in " + r.id() + ". Stop it first: /rg arena stop " + r.id() + ".");
+        }
+        if (type != RegionType.ARENA && r.shape() != RegionShape.BOX) {
+            return Result.fail("A " + r.shape().key() + " can only be an arena. Make it a box first: /rg arena shape " + r.id() + " box.");
         }
         if (type != RegionType.PROTECTED && !r.hasCorners()) {
             return needsCorners(r, "be a " + type.key().replace('_', ' ') + " region");
@@ -227,8 +336,13 @@ public final class RegionEdits {
         if ((type == RegionType.CLAIM || type == RegionType.PLOT_FOR_SALE || type == RegionType.OPEN_FOR_BUYING) && !TotemRule.claimsAllowedIn(level)) {
             return Result.fail(TotemRule.plotsRefused(level));
         }
+        if (r.type() == RegionType.ARENA && type != RegionType.ARENA) {
+            com.mrgregles.bsp_region_guard.arena.ArenaInsurance.refundAll(level.getServer(), store, r, "it is no longer an arena"); // audit
+        }
         if (type == RegionType.MINE) {
             Mines.makeMine(store, r); // the same as MAKE THIS A MINE: a mine has to let people dig (B19)
+        } else if (type == RegionType.ARENA) {
+            Arenas.makeArena(store, r); // D216: PvP, breaking and placing off between battles
         } else {
             if (type == RegionType.PLOT_FOR_SALE && r.type() != RegionType.PLOT_FOR_SALE) {
                 OwnerFlags.resetMembers(r); // D168: back on sale, the next buyer starts from the admin's member values
@@ -262,6 +376,13 @@ public final class RegionEdits {
         }
         now.setName(trimmed.isEmpty() ? now.id() : trimmed);
         store.touch(now);
+        if (now.type() == RegionType.ARENA && net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer() != null) {
+            var lvl = net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer().getLevel(now.dimension());
+            if (lvl != null) {
+                com.mrgregles.bsp_region_guard.arena.ArenaViewers.renamed(lvl, oldId, now); // E3: viewers and signs follow, signs show the new name
+                com.mrgregles.bsp_region_guard.arena.ArenaInsurance.renamed(lvl, oldId, now); // E4: and the Insurance Stands
+            }
+        }
         return Result.ok(newId.equals(oldId) ? "Region " + now.id() + " is now called \"" + now.name() + "\"."
                 : "Region " + oldId + " is now " + now.id() + ", called \"" + now.name() + "\".");
     }
@@ -271,6 +392,9 @@ public final class RegionEdits {
     public static String idProblem(RegionStore store, Region r, String newId) {
         if (r.isGlobal()) {
             return "The world default keeps its id.";
+        }
+        if (r.type() == RegionType.ARENA && com.mrgregles.bsp_region_guard.arena.ArenaTerrain.regrowing(r) && !newId.equals(r.id())) {
+            return r.id() + " is regrowing its terrain. Rename it when it's done."; // audit: the job is keyed by the id
         }
         if (newId.equals(Region.GLOBAL_ID)) {
             return "That id belongs to the world default (D189).";
@@ -327,6 +451,7 @@ public final class RegionEdits {
                 }
             }
             String dim = now.dimension().location().toString();
+            Arenas.renamed(now.dimension(), oldId, newId); // a running battle follows the arena
             com.mrgregles.bsp_region_guard.claim.PlotMap.renameInHistory(dim, oldId, newId);
             if (now.dimension() != null && net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer() != null) {
                 var lvl = net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer().getLevel(now.dimension());
@@ -440,7 +565,7 @@ public final class RegionEdits {
         if (!r.hasCorners()) {
             return needsCorners(r, "be selected");
         }
-        Selections.of(player).set(player.serverLevel().dimension(), r.bounds());
+        Selections.of(player).set(player.serverLevel().dimension(), r.bounds(), r.shape());
         Selections.sync(player);
         return Result.ok("Selection set to " + r.id() + ": " + r.bounds() + ".");
     }

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sky Timer Mock-ups</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&family=Press+Start+2P&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+/* VOICE: plain notes for the owner, like the other Region Guard mock-ups.
+   IDEA: the battle clock hanging in the sky over the arena, as players see it in game.
+   PICTURE: per style, two game views: from inside the arena looking up, and from outside at a distance.
+   COLOUR and TYPE: Minecraft daylight sky and grass; the clock in the arena red; VT323 and a pixel face for the digits.
+   LAYOUT: notes, four styles (two views each, for and against), the settings, then the defaults. */
+:root { color-scheme: dark; --page: #0b0e13; --text: #e6eaf2; --muted: #9aa3b5; --tq: #19d3b0; --gold: #ffd23a; --red: #ff5a5a;
+  --mc: "VT323", ui-monospace, Menlo, monospace; --ui: "IBM Plex Sans", system-ui, sans-serif; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--text); font-family: var(--ui); }
+.wrap { max-width: 1020px; margin: 0 auto; padding: 28px max(16px, env(safe-area-inset-left, 0px)) 64px; }
+h1 { font-family: var(--mc); font-weight: normal; font-size: 2.6rem; color: var(--tq); margin: 0 0 4px; }
+h2 { font-family: var(--mc); font-weight: normal; font-size: 1.9rem; margin: 44px 0 4px; }
+h2 .tag { color: var(--muted); font-size: 1.2rem; margin-left: 8px; }
+p, li { line-height: 1.55; color: var(--muted); max-width: 74ch; }
+p strong, li strong { color: var(--text); }
+code { font-family: ui-monospace, Menlo, monospace; font-size: .88em; color: var(--text); }
+.pair { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 10px; margin-top: 10px; }
+@media (max-width: 700px) { .pair { grid-template-columns: minmax(0, 1fr); } }
+.view { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border: 1px solid #2a2f3a; font-family: var(--mc); }
+.sky { position: absolute; inset: 0; background: linear-gradient(#4a7cc4, #8fb7e6 62%, #b9d4ef 70%); }
+.hills { position: absolute; left: 0; right: 0; bottom: 0; height: 34%; background: linear-gradient(#5f8f45, #3f6b30); clip-path: polygon(0 40%, 12% 25%, 25% 38%, 40% 18%, 55% 35%, 70% 15%, 85% 33%, 100% 22%, 100% 100%, 0 100%); }
+.ring { position: absolute; left: 18%; right: 18%; bottom: 14%; height: 18%; border: 2px solid rgba(255,90,90,.7); border-radius: 50%; }
+.far .ring { left: 36%; right: 36%; bottom: 26%; height: 8%; }
+.label { position: absolute; left: 8px; bottom: 6px; font-size: 15px; color: #fff; text-shadow: 1px 1px 0 #000; }
+.cross { position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px; }
+.cross::before, .cross::after { content: ""; position: absolute; background: #fff; }
+.cross::before { left: 4px; width: 2px; height: 10px; } .cross::after { top: 4px; width: 10px; height: 2px; }
+.clock { position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap; }
+/* BLOCKY */
+.blocky { font-family: "Press Start 2P", var(--mc); color: var(--red); text-shadow: 4px 4px 0 #7a1010; }
+/* NEON */
+.neon { color: #fff; -webkit-text-stroke: 1px var(--red); text-shadow: 0 0 6px var(--red), 0 0 16px var(--red), 0 0 30px #ff2a2a; }
+/* SCOREBOARD */
+.board { background: rgba(8,10,14,.85); border: 2px solid #2a2f3a; padding: 4px 14px 2px; text-align: center; }
+.board .n { color: var(--gold); font-size: .38em; letter-spacing: .08em; }
+.board .t { color: var(--red); }
+/* MINIMAL */
+.minimal { color: rgba(255,255,255,.92); font-family: var(--ui); font-weight: 400; letter-spacing: .06em; text-shadow: 0 1px 3px rgba(0,0,0,.5); }
+.pros { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 4px 24px; margin-top: 6px; }
+.pros p { margin: 0; font-size: .92rem; }
+.card { margin-top: 12px; border: 1px solid #2a2f3a; background: #10151c; padding: 12px 14px; font-family: var(--mc); font-size: 18px; }
+.card .lbl { color: var(--gold); }
+.btn { display: inline-block; border: 1px solid #2a2f3a; padding: 0 8px; margin: 2px; color: var(--muted); }
+.btn.on { color: var(--tq); border-color: var(--tq); }
+.f { display: inline-block; min-width: 44px; border: 1px solid #2a2f3a; background: #050608; padding: 0 6px; color: var(--text); margin: 0 6px 0 2px; }
+ol li { margin: 6px 0; font-size: .95rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Sky timer: four styles</h1>
+<p>The battle clock floats over the arena for <strong>everyone</strong> in that world (D267), 8 blocks above the arena's top at first, turned to face each viewer. Admins set its height, a side offset, its size and its <strong>style</strong> on ARENA SETTINGS &gt; PODIUM &amp; SKY (D282). Each style below is shown twice: from inside the arena looking up, and from a hill about 150 blocks away. Pick the styles to build: one, several or all four.</p>
+
+<h2>1. BLOCKY <span class="tag">big pixel digits, like the game's own font</span></h2>
+<div class="pair">
+  <div class="view" role="img" aria-label="BLOCKY seen from inside the arena: huge red pixel digits 07:42 with a dark red drop shadow high in the sky"><div class="sky"></div><div class="hills"></div><div class="ring"></div><div class="clock blocky" style="top:14%; font-size:64px;">07:42</div><div class="cross"></div><div class="label">inside, looking up</div></div>
+  <div class="view far" role="img" aria-label="BLOCKY from 150 blocks away: smaller red pixel digits above a distant ring"><div class="sky"></div><div class="hills"></div><div class="ring"></div><div class="clock blocky" style="top:34%; font-size:20px;">07:42</div><div class="label">150 blocks away</div></div>
+</div>
+<div class="pros"><p><strong>For:</strong> reads at any distance and fits Minecraft's look; simple to draw.</p><p><strong>Against:</strong> plain; no arena name.</p></div>
+
+<h2>2. NEON <span class="tag">glowing outlined digits</span></h2>
+<div class="pair">
+  <div class="view" role="img" aria-label="NEON from inside: white digits with a strong red glow"><div class="sky"></div><div class="hills"></div><div class="ring"></div><div class="clock neon" style="top:12%; font-size:78px;">07:42</div><div class="cross"></div><div class="label">inside, looking up</div></div>
+  <div class="view far" role="img" aria-label="NEON from 150 blocks away: a small glowing red clock"><div class="sky"></div><div class="hills"></div><div class="ring"></div><div class="clock neon" style="top:32%; font-size:26px;">07:42</div><div class="label">150 blocks away</div></div>
+</div>
+<div class="pros"><p><strong>For:</strong> stands out by day and looks best at night; the glow pulses in the last 10 seconds.</p><p><strong>Against:</strong> the glow can wash out against a bright sky; a little heavier to draw.</p></div>
+
+<h2>3. SCOREBOARD <span class="tag">digits on a dark panel with the arena's name</span></h2>
+<div class="pair">
+  <div class="view" role="img" aria-label="SCOREBOARD from inside: a dark panel with CRIMSON PIT in gold over red digits 07:42 and a line 4 of 6 left"><div class="sky"></div><div class="hills"></div><div class="ring"></div><div class="clock board" style="top:10%; font-size:64px;"><div class="n">CRIMSON PIT</div><div class="t">07:42</div><div class="n" style="color:#9aa3b5">4 OF 6 LEFT</div></div><div class="cross"></div><div class="label">inside, looking up</div></div>
+  <div class="view far" role="img" aria-label="SCOREBOARD from 150 blocks away: a small dark panel with the clock"><div class="sky"></div><div class="hills"></div><div class="ring"></div><div class="clock board" style="top:28%; font-size:24px;"><div class="n">CRIMSON PIT</div><div class="t">07:42</div></div><div class="label">150 blocks away</div></div>
+</div>
+<div class="pros"><p><strong>For:</strong> also tells which arena and how many fighters are left; easy to read against any sky.</p><p><strong>Against:</strong> the panel hides a patch of sky; the most to draw.</p></div>
+
+<h2>4. MINIMAL <span class="tag">thin floating text</span></h2>
+<div class="pair">
+  <div class="view" role="img" aria-label="MINIMAL from inside: thin white digits with a soft shadow"><div class="sky"></div><div class="hills"></div><div class="ring"></div><div class="clock minimal" style="top:16%; font-size:60px;">7:42</div><div class="cross"></div><div class="label">inside, looking up</div></div>
+  <div class="view far" role="img" aria-label="MINIMAL from 150 blocks away: small thin text"><div class="sky"></div><div class="hills"></div><div class="ring"></div><div class="clock minimal" style="top:34%; font-size:20px;">7:42</div><div class="label">150 blocks away</div></div>
+</div>
+<div class="pros"><p><strong>For:</strong> quiet, hides little of the view; suits builds where the arena is the show.</p><p><strong>Against:</strong> hard to read far away or against clouds.</p></div>
+
+<h2>The settings <span class="tag">ARENA SETTINGS &gt; PODIUM &amp; SKY</span></h2>
+<div class="card">
+  <span class="lbl">SKY TIMER</span> <span class="btn on">ON</span><span class="btn">OFF</span><br>
+  STYLE <span class="btn">BLOCKY</span><span class="btn on">NEON</span><span class="btn">SCOREBOARD</span><span class="btn">MINIMAL</span><br>
+  height <span class="f">8</span> east <span class="f">0</span> south <span class="f">0</span> size <span class="f">1.0</span>
+</div>
+
+<h2>Defaults under every style</h2>
+<ol>
+<li>Drawn for every player in the arena's world within 512 blocks; off for nobody else, and never through a block-out (it draws over the sky, behind nearer blocks).</li>
+<li>Size: about a tenth of the arena's width at size 1.0, never smaller than 4 blocks tall; the size field multiplies it (0.25 to 4).</li>
+<li>The last 10 seconds flash (BLOCKY and MINIMAL blink, NEON pulses, SCOREBOARD turns its panel red).</li>
+<li>With no battle running nothing is shown; at the end "BATTLE OVER" hangs there for 5 seconds.</li>
+<li>Players can hide all sky timers in their own game with a client setting (<code>arena.skyTimers</code>, on at first).</li>
+</ol>
+</div>
+</body>
+</html>

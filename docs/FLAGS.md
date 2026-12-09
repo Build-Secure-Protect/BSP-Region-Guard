@@ -113,6 +113,7 @@ Enforcement column: **event** = a Forge event, works now. **mixin** = a small pa
 | `totem-place`, `totem-drop` | allow | For BSP Core to ask about Shatter Totems; also denied inside a BSP Core Anti Totem zone that blocks the same rule (until the two zone systems merge) | API (`regions().allows`) |
 | `deny-place`, `deny-use`, `deny-break`, `deny-carry` | none | banned blocks and items, comma separated: ids (`minecraft:tnt`), whole mods (`@create` or `create:*`), tags (`#minecraft:beds`). See "Banned blocks" below | event, tick, mixin |
 | `mine-only-break` | deny | inside a mine's shell only the mine's own blocks may be broken | later (mines) |
+| `graves-open` | deny | allow: a grave BSP InventorySync makes here opens to everyone at once instead of after its private time (PvP deaths make no grave, as before). A running arena battle sets it to allow inside its arena and puts it back after (D276, D277); admins may set it on any region | API (`regions().gravesOpen`) |
 
 ## Mixin groups
 

@@ -64,6 +64,8 @@ public final class MovementTracker {
 
     /** What is remembered per player between ticks. */
     static final class Tracked {
+        /** The respawn spot is an arena's exit spot (D218): the respawn there doesn't count as walking in. */
+        boolean respawnInArena;
         @Nullable
         ResourceKey<Level> dimension;
         @Nullable
@@ -118,6 +120,27 @@ public final class MovementTracker {
         if (event.getEntity() instanceof ServerPlayer sp) {
             Tracked t = of(sp);
             t.respawnAt = RegionQuery.value(sp.serverLevel(), sp.blockPosition(), Flags.SPAWN);
+            FlagLocation exit = com.mrgregles.bsp_region_guard.arena.Arenas.onDeath(sp, event.getSource().getEntity()); // D218: a death in a battle comes back at the exit spot
+            if (exit != null) {
+                t.respawnAt = exit;
+                t.respawnInArena = true;
+            }
+        }
+    }
+
+    /**
+     * Forgets where a player was, after Region Guard moved them on purpose (an arena's login check): the next tick
+     * starts afresh from where they now stand, so the move is not refused as leaving a region.
+     */
+    public static void resetTracking(ServerPlayer player) {
+        Tracked t = of(player);
+        t.pos = null;
+        t.dimension = player.serverLevel().dimension();
+        t.regions.clear();
+        for (Region r : RegionStore.get(player.serverLevel()).at(player.blockPosition())) {
+            if (!r.isGlobal()) {
+                t.regions.add(r.id());
+            }
         }
     }
 
@@ -127,13 +150,18 @@ public final class MovementTracker {
         }
         Tracked t = of(sp);
         FlagLocation target = t.respawnAt;
+        boolean arena = t.respawnInArena;
         t.respawnAt = null;
+        t.respawnInArena = false;
         t.regions.clear();
         t.pos = null;
         if (target != null) {
             ServerLevel dest = sp.server.getLevel(target.dimension());
             if (dest != null) {
                 sp.teleportTo(dest, target.x(), target.y(), target.z(), target.yaw(), target.pitch());
+                if (arena) {
+                    resetTracking(sp); // an exit spot inside the arena is not walking in during the battle (audit 2026-12-06)
+                }
             }
         }
     }
@@ -152,6 +180,9 @@ public final class MovementTracker {
 
     /** One tick for one player. Public so GameTests can drive it with a chosen game time. */
     public static void tick(ServerPlayer player, long gameTime) {
+        if (com.mrgregles.bsp_region_guard.arena.ArenaWatch.isWatching(player)) {
+            return; // E3: a watcher is held on a camera and comes back where they were; nothing they pass counts
+        }
         Tracked t = of(player);
         ServerLevel level = player.serverLevel();
         RegionStore store = RegionStore.get(level);
@@ -249,6 +280,13 @@ public final class MovementTracker {
                                   Tracked t, Set<String> entered, Set<String> left, boolean teleport) {
         boolean bypass = RegionQuery.bypasses(player);
         boolean memberHere = isMemberOfAny(player, here);
+
+        // D225, D237: nobody walks into or out of an arena while its battle runs
+        String battle = com.mrgregles.bsp_region_guard.arena.Arenas.moveRefusal(player, level, entered,
+                t.pos == null || t.dimension == null ? null : player.server.getLevel(t.dimension), left);
+        if (battle != null) {
+            return new Refusal(battle, false);
+        }
 
         if (!entered.isEmpty()) {
             // deny-carry applies to members too (D55)

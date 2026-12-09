@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "bsp_region_guard:insurance_stand"
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        },
+        {
+          "condition": "minecraft:block_state_property",
+          "block": "bsp_region_guard:insurance_stand",
+          "properties": {
+            "half": "lower",
+            "wing": "false"
+          }
+        }
+      ]
+    }
+  ]
+}

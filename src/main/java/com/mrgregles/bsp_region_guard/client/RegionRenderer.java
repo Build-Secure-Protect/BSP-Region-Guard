@@ -1,5 +1,6 @@
 package com.mrgregles.bsp_region_guard.client;
 
+import com.mrgregles.bsp_region_guard.region.RegionShape;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mrgregles.bsp_region_guard.api.Cuboid;
@@ -123,9 +124,13 @@ public final class RegionRenderer {
             }
         }
         AABB selBox = null;
+        RegionShape selShape = RegionShape.BOX;
+        Cuboid selCuboid = null;
         if (anySelection && sel.pos1() != null && sel.pos2() != null) {
-            Cuboid c = Cuboid.of(sel.pos1(), sel.pos2());
-            selBox = new AABB(c.minX(), c.minY(), c.minZ(), c.maxX() + 1, c.maxY() + 1, c.maxZ() + 1);
+            RegionShape picked = RegionShape.byKey(sel.shape());
+            selShape = picked == null ? RegionShape.BOX : picked;
+            selCuboid = sel.box() != null ? sel.box() : Cuboid.of(sel.pos1(), sel.pos2());
+            selBox = new AABB(selCuboid.minX(), selCuboid.minY(), selCuboid.minZ(), selCuboid.maxX() + 1, selCuboid.maxY() + 1, selCuboid.maxZ() + 1);
         }
         // 1. markers first, so the plots' faint faces drawn next blend over them instead of hiding them
         for (int i : SHOWN) {
@@ -143,10 +148,13 @@ public final class RegionRenderer {
             RegionListPacket.Summary s = list.regions().get(i);
             AABB box = boxes[i];
             int c = s.look() != null ? s.look().colour() : colourOf(s.type());
+            if (s.regionShape() != RegionShape.BOX) {
+                continue; // circles and hexagons are drawn as outlines only
+            }
             boolean inside = cam.x > box.minX - 0.1 && cam.x < box.maxX + 0.1 && cam.y > box.minY - 0.1 && cam.y < box.maxY + 0.1 && cam.z > box.minZ - 0.1 && cam.z < box.maxZ + 0.1;
             LevelRenderer.addChainedFilledBoxVertices(pose, faces, box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ, red(c), green(c), blue(c), inside ? 0.10f : 0.18f);
         }
-        if (selBox != null) {
+        if (selBox != null && selShape == RegionShape.BOX) {
             LevelRenderer.addChainedFilledBoxVertices(pose, faces, selBox.minX, selBox.minY, selBox.minZ, selBox.maxX, selBox.maxY, selBox.maxZ, red(GOLD), green(GOLD), blue(GOLD), 0.12f);
         }
         buffers.endBatch(RenderType.debugFilledBox());
@@ -154,10 +162,16 @@ public final class RegionRenderer {
         for (int i : SHOWN) {
             RegionListPacket.Summary s = list.regions().get(i);
             int c = s.look() != null ? s.look().colour() : colourOf(s.type());
-            LevelRenderer.renderLineBox(pose, lines, boxes[i], red(c), green(c), blue(c), 1f);
+            if (s.regionShape() != RegionShape.BOX) {
+                outline(pose, lines, s.regionShape(), s.bounds(), c);
+            } else {
+                LevelRenderer.renderLineBox(pose, lines, boxes[i], red(c), green(c), blue(c), 1f);
+            }
         }
         if (anySelection) {
-            if (selBox != null) {
+            if (selBox != null && selShape != RegionShape.BOX) {
+                outline(pose, lines, selShape, selCuboid, GOLD);
+            } else if (selBox != null) {
                 LevelRenderer.renderLineBox(pose, lines, selBox, red(GOLD), green(GOLD), blue(GOLD), 1f);
             }
             corner(pose, lines, sel.pos1());
@@ -195,8 +209,41 @@ public final class RegionRenderer {
         pose.popPose();
     }
 
+    /**
+     * A circle or hexagon (D209): the ring at the bottom and the top, and upright lines at the hexagon's corners or at
+     * every sixth point of a circle.
+     */
+    private static void outline(PoseStack pose, VertexConsumer lines, RegionShape shape, Cuboid box, int rgb) {
+        double[][] pts = shape.outline(box);
+        double y0 = box.minY(), y1 = box.maxY() + 1.0;
+        int step = shape == RegionShape.CIRCLE ? 6 : 1;
+        for (int i = 0; i < pts.length; i++) {
+            double[] a = pts[i], b = pts[(i + 1) % pts.length];
+            line(pose, lines, a[0], y0, a[1], b[0], y0, b[1], rgb);
+            line(pose, lines, a[0], y1, a[1], b[0], y1, b[1], rgb);
+            if (i % step == 0) {
+                line(pose, lines, a[0], y0, a[1], a[0], y1, a[1], rgb);
+            }
+        }
+    }
+
+    private static void line(PoseStack pose, VertexConsumer lines, double x1, double y1, double z1, double x2, double y2, double z2, int rgb) {
+        float dx = (float) (x2 - x1), dy = (float) (y2 - y1), dz = (float) (z2 - z1);
+        float len = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (len == 0) {
+            return;
+        }
+        dx /= len;
+        dy /= len;
+        dz /= len;
+        var m = pose.last();
+        lines.vertex(m.pose(), (float) x1, (float) y1, (float) z1).color(red(rgb), green(rgb), blue(rgb), 1f).normal(m.normal(), dx, dy, dz).endVertex();
+        lines.vertex(m.pose(), (float) x2, (float) y2, (float) z2).color(red(rgb), green(rgb), blue(rgb), 1f).normal(m.normal(), dx, dy, dz).endVertex();
+    }
+
     static int colourOf(String type) {
         return switch (type) {
+            case "arena" -> 0xFF5A5A;
             case "claim" -> VIO;
             case "mine", "plot_for_sale", "open_for_buying" -> GOLD;
             case "global" -> MUTED;

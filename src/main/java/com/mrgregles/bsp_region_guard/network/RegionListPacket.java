@@ -35,10 +35,21 @@ public record RegionListPacket(ResourceLocation dimension, List<Summary> regions
      * (as players read it) are set for plots for sale and open areas, which every player sees in the world (D105).
      */
     public record Summary(String id, String name, String type, int priority, @Nullable String parent, @Nullable Cuboid bounds,
-                          int owners, int members, int flagsSet, @Nullable com.mrgregles.bsp_region_guard.claim.PlotLook look, String price) {
+                          int owners, int members, int flagsSet, @Nullable com.mrgregles.bsp_region_guard.claim.PlotLook look, String price, String shape) {
 
         public Summary(String id, String name, String type, int priority, @Nullable String parent, @Nullable Cuboid bounds, int owners, int members, int flagsSet) {
-            this(id, name, type, priority, parent, bounds, owners, members, flagsSet, null, "");
+            this(id, name, type, priority, parent, bounds, owners, members, flagsSet, null, "", "box");
+        }
+
+        public Summary(String id, String name, String type, int priority, @Nullable String parent, @Nullable Cuboid bounds, int owners, int members, int flagsSet,
+                       @Nullable com.mrgregles.bsp_region_guard.claim.PlotLook look, String price) {
+            this(id, name, type, priority, parent, bounds, owners, members, flagsSet, look, price, "box");
+        }
+
+        /** The outline (D209); {@code BOX} for anything this client does not know. */
+        public com.mrgregles.bsp_region_guard.region.RegionShape regionShape() {
+            var s = com.mrgregles.bsp_region_guard.region.RegionShape.byKey(shape);
+            return s == null ? com.mrgregles.bsp_region_guard.region.RegionShape.BOX : s;
         }
 
         void write(FriendlyByteBuf buf) {
@@ -53,12 +64,13 @@ public record RegionListPacket(ResourceLocation dimension, List<Summary> regions
             buf.writeVarInt(flagsSet);
             buf.writeNullable(look, (b, l) -> l.write(b));
             buf.writeUtf(price, 128);
+            buf.writeUtf(shape, 16);
         }
 
         static Summary read(FriendlyByteBuf buf) {
             return new Summary(buf.readUtf(64), buf.readUtf(128), buf.readUtf(32), buf.readVarInt(),
                     buf.readNullable(b -> b.readUtf(64)), buf.readNullable(RegionListPacket::readCuboid),
-                    buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readNullable(com.mrgregles.bsp_region_guard.claim.PlotLook::read), buf.readUtf(128));
+                    buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readNullable(com.mrgregles.bsp_region_guard.claim.PlotLook::read), buf.readUtf(128), buf.readUtf(16));
         }
     }
 

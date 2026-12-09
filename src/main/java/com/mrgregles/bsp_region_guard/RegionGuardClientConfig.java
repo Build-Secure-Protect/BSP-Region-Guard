@@ -7,6 +7,7 @@ public final class RegionGuardClientConfig {
     public static final ForgeConfigSpec SPEC;
     public static final ForgeConfigSpec.DoubleValue UI_SCALE;
     public static final ForgeConfigSpec.BooleanValue BANNED_BUTTON;
+    public static final ForgeConfigSpec.BooleanValue SKY_TIMERS;
 
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
@@ -15,6 +16,10 @@ public final class RegionGuardClientConfig {
                 "is drawn as large as fits.").defineInRange("scale", 2.0, 1.0, 4.0);
         BANNED_BUTTON = b.comment("Show the BANNED button in the top left of the inventory while you stand where blocks or items are banned (D137).")
                 .define("bannedButton", true);
+        b.pop();
+        b.push("arena");
+        SKY_TIMERS = b.comment("Show PvP arenas' battle clocks in the sky (E2). Off hides every sky timer in your own game only.")
+                .define("skyTimers", true);
         b.pop();
         SPEC = b.build();
     }

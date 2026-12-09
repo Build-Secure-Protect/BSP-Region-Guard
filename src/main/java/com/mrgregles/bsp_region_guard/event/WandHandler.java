@@ -20,8 +20,9 @@ public final class WandHandler {
         event.setCanceled(true); // never break the block
         if (event.getEntity() instanceof ServerPlayer player) {
             Selection sel = Selections.of(player);
+            Selections.keepShapeAllowed(player);
             sel.setPos1(player.serverLevel().dimension(), event.getPos());
-            RegionWandItem.tell(player, sel, "First corner", event.getPos());
+            RegionWandItem.tell(player, sel, sel.shape() == com.mrgregles.bsp_region_guard.region.RegionShape.BOX ? "First corner" : "Centre", event.getPos());
             Selections.sync(player);
         }
     }

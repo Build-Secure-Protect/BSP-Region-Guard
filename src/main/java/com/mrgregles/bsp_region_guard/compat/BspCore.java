@@ -447,4 +447,128 @@ public final class BspCore {
             return false;
         }
     }
+
+    // ------------------------------------------------------------------ raid kits (extraction mode, RG-C18, BSP-Core 1.30.0)
+
+    /**
+     * A player's raid gear from BSP-Core's {@code BspRaidKits} (RG-C18, X6): the kit (id, name, items) and the extraction
+     * pack (id, name, slots; 0 for none, D408). {@code taken} is BSP-Core's own {@code Taken} when this gear was used up by
+     * {@link #takeRaidGear}, kept whole for {@link #putBackRaidGear}; null otherwise.
+     */
+    public record RaidGear(String kitId, String kitName, List<net.minecraft.world.item.ItemStack> items, String packId, String packName, int packSlots,
+                           @Nullable Object taken) {
+        /** Gear without names or BSP-Core's receipt (tests). */
+        public RaidGear(String kitId, List<net.minecraft.world.item.ItemStack> items, String packId, int packSlots) {
+            this(kitId, kitId, items, packId, packId, packSlots, null);
+        }
+
+        public boolean isEmpty() {
+            return kitId.isEmpty() && packId.isEmpty() && items.isEmpty() && packSlots <= 0;
+        }
+    }
+
+    public static final RaidGear NO_GEAR = new RaidGear("", List.of(), "", 0);
+
+    /** BSP-Core's KIT mark: the key in a stack's tag ({@code BspRaidKit: {kit: "<id>"}}). */
+    public static final String RAID_KIT_MARK = com.mrgregles.bsp_core.api.BspRaidKits.MARK_TAG;
+
+    /** GameTests only: the gear a player has, and what counts as a kit item, in place of BSP-Core's. */
+    @Nullable
+    public static java.util.function.Function<ServerPlayer, RaidGear> raidGearForTests;
+    @Nullable
+    public static java.util.function.Predicate<net.minecraft.world.item.ItemStack> raidKitMarkForTests;
+
+    /**
+     * Uses up the player's waiting raid kit and pack together (D406, D415): the kit's items come already marked.
+     * {@link #NO_GEAR} when nothing waits, including just after login while BSP-Core still reads their gear.
+     */
+    public static RaidGear takeRaidGear(ServerPlayer player) {
+        var f = raidGearForTests;
+        if (f != null) {
+            return f.apply(player);
+        }
+        try {
+            var t = com.mrgregles.bsp_core.api.BspRaidKits.take(player);
+            if (t == null || t.isEmpty()) {
+                return NO_GEAR;
+            }
+            return new RaidGear(t.kitId(), t.kitName(), List.copyOf(t.markedItems()), t.packId(), t.packName(), t.packSlots(), t);
+        } catch (RuntimeException e) {
+            com.mrgregles.bsp_region_guard.BSPRegionGuard.LOGGER.warn("Raid kits: BSP-Core could not hand {} their raid gear: {}", player.getGameProfile().getName(), e.toString());
+            return NO_GEAR;
+        }
+    }
+
+    /**
+     * The player's waiting raid kit and pack, without using them up: the Raid Gate's cards (18A, D417). Cheap (BSP-Core
+     * answers from memory); {@link #NO_GEAR} when nothing waits or their gear is still being read after login.
+     */
+    public static RaidGear waitingRaidGear(ServerPlayer player) {
+        var f = raidGearForTests;
+        if (f != null) {
+            return f.apply(player);
+        }
+        try {
+            var w = com.mrgregles.bsp_core.api.BspRaidKits.waiting(player);
+            if (w == null || w.isEmpty()) {
+                return NO_GEAR;
+            }
+            var l = w.get();
+            return new RaidGear(l.hasKit() ? l.kitId() : "", l.hasKit() ? l.kitName() : "", l.hasKit() ? List.copyOf(l.kitItems()) : List.of(),
+                    l.hasPack() ? l.packId() : "", l.hasPack() ? l.packName() : "", l.hasPack() ? l.packSlots() : 0, null);
+        } catch (RuntimeException e) {
+            return NO_GEAR;
+        }
+    }
+
+    /** Returns gear taken by {@link #takeRaidGear} to waiting, unchanged, for a raider who couldn't be brought in after all. */
+    public static void putBackRaidGear(MinecraftServer server, UUID player, RaidGear gear) {
+        if (gear.taken() instanceof com.mrgregles.bsp_core.api.BspRaidKits.Taken t) {
+            try {
+                com.mrgregles.bsp_core.api.BspRaidKits.putBack(server, player, t);
+            } catch (RuntimeException e) {
+                com.mrgregles.bsp_region_guard.BSPRegionGuard.LOGGER.warn("Raid kits: BSP-Core could not take back the raid gear of {}: {}", player, e.toString());
+            }
+        }
+    }
+
+    /** Whether a stack carries BSP-Core's KIT mark (D385), a container holding one included. Safe on the client. */
+    public static boolean isRaidKitItem(net.minecraft.world.item.ItemStack stack) {
+        var f = raidKitMarkForTests;
+        if (f != null) {
+            return f.test(stack);
+        }
+        try {
+            return com.mrgregles.bsp_core.api.BspRaidKits.isKitItem(stack);
+        } catch (RuntimeException | LinkageError e) {
+            return false;
+        }
+    }
+
+    /**
+     * Removes every KIT-marked stack the player carries (inventory, armour, offhand, cursor, crafting grid, ender chest,
+     * Curios), with no refund (D385). Called at every exit from a raid; BSP-Core also does it at logout and login. Returns
+     * how many stacks went.
+     */
+    public static int removeRaidKitItems(ServerPlayer player) {
+        if (raidKitMarkForTests != null) {
+            return 0; // tests mark items by their own tag, which BSP-Core doesn't know
+        }
+        try {
+            return com.mrgregles.bsp_core.api.BspRaidKits.removeKitItems(player);
+        } catch (RuntimeException e) {
+            com.mrgregles.bsp_region_guard.BSPRegionGuard.LOGGER.warn("Raid kits: BSP-Core could not remove the kit gear of {}: {}", player.getGameProfile().getName(), e.toString());
+            return 0;
+        }
+    }
+
+    /** The stacks a raider gets out without a pack: BSP-Core's {@code raidKits.baseSlots} (D464), 13 if it can't be read. */
+    public static int raidBaseSlots() {
+        try {
+            int n = com.mrgregles.bsp_core.api.BspRaidKits.baseSlots();
+            return n > 0 ? n : 13;
+        } catch (RuntimeException | LinkageError e) {
+            return 13;
+        }
+    }
 }

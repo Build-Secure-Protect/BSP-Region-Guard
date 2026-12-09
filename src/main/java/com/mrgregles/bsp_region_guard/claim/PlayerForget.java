@@ -54,6 +54,7 @@ public final class PlayerForget {
     public static Result forget(MinecraftServer server, UUID player, String name, long resetMs) {
         int givenUp = 0, left = 0;
         long after = resetMs <= 0 ? Long.MAX_VALUE : resetMs + CLOCK_GRACE_MS;
+        com.mrgregles.bsp_region_guard.arena.RaidStore.forget(server, player); // extraction: their stash, locker and raid record (D396)
         if (Claims.INSTANCE.dropHoldForReset(player, after)) {
             BSPRegionGuard.LOGGER.info("Player reset of {} ({}): their purchase waiting for the bank was dropped", name, player);
         }

@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Arena Structures Mock-ups</title>
+<meta name="claude:search" content="Mock-ups for a Minecraft mod's arena structures: three arena planner screens for pinning structures, guards and loot tiers on a terrain preview, and three LOOT TIERS pages. Dark game-screen style.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+/* VOICE: plain notes for the owner, like the other Region Guard mock-ups.
+   IDEA: structures in arena terrain: the admin planner map and the loot tiers.
+   PICTURE: three planners and three loot tier pages, each at game size.
+   COLOUR and TYPE: the Holo look of the mod (teal, gold, violet, red on near-black), VT323 for game text.
+   LAYOUT: notes, three options (tab, panel, for and against), then the defaults. Single dark look: these are game screens. */
+:root {
+    color-scheme: dark;
+    --page: #0b0e13; --panel: rgba(16,21,28,.97); --inset: #0c0e12; --line: #2a2f3a;
+    --tq: #19d3b0; --vio: #b58cff; --gold: #ffd23a; --bad: #ff6b5c; --red: #ff5a5a; --text: #e6eaf2; --muted: #9aa3b5; --hint: #6f7788; --warn: #ffb03a;
+    --mc: "VT323", ui-monospace, Menlo, monospace; --ui: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--text); font-family: var(--ui); }
+.wrap { max-width: 1020px; margin: 0 auto; padding-block: 28px 64px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1 { font-family: var(--mc); font-weight: normal; font-size: 2.6rem; color: var(--tq); margin: 0 0 4px; text-wrap: balance; }
+h2 { font-family: var(--mc); font-weight: normal; font-size: 1.9rem; margin: 48px 0 4px; text-wrap: balance; }
+h3 { font-family: var(--mc); font-weight: normal; font-size: 1.4rem; margin: 22px 0 0; color: var(--muted); }
+h2 .tag { color: var(--muted); font-size: 1.2rem; margin-left: 8px; }
+p, li { line-height: 1.55; color: var(--muted); max-width: 74ch; }
+p strong, li strong { color: var(--text); font-weight: 600; }
+code { font-family: ui-monospace, Menlo, monospace; font-size: .88em; color: var(--text); }
+.lede { color: var(--text); }
+.scroller { overflow-x: auto; margin-top: 10px; padding-bottom: 6px; }
+.win { position: relative; width: 960px; height: 540px; background: #05070a; font-family: var(--mc); overflow: hidden; user-select: none; }
+.terrain { position: absolute; inset: 0; opacity: .32;
+    background: repeating-linear-gradient(90deg, rgba(0,0,0,.08) 0 1px, transparent 1px 16px), repeating-linear-gradient(0deg, rgba(0,0,0,.08) 0 1px, transparent 1px 16px),
+      linear-gradient(160deg, #6f8a5a, #5d7a4c 35%, #7a6a52 60%, #4f5257); }
+.sky { position: absolute; inset: 0; background: linear-gradient(#5a86c7, #9fc0e8 55%, #6f8a5a 55.5%, #4f6b3f); opacity: .55; }
+.pnl { position: absolute; background: var(--panel); border: 1px solid var(--line); color: var(--text); }
+.card { border: 1px solid var(--line); background: rgba(12,14,18,.8); padding: 6px 8px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; height: 21px; padding: 0 8px; font-family: var(--mc); font-size: 16px;
+    background: var(--inset); border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.btn.tq { color: var(--tq); border-color: var(--tq); background: rgba(25,211,176,.12); }
+.btn.gold { color: var(--gold); border-color: var(--gold); background: rgba(255,210,58,.12); }
+.btn.no { color: var(--bad); border-color: var(--bad); background: rgba(255,107,92,.1); }
+.btn.vio { color: var(--vio); border-color: var(--vio); background: rgba(181,140,255,.12); }
+.btn.off { color: #474d59; border-color: #222731; border-style: dashed; }
+.btn.lit { color: #05070a; background: var(--tq); border-color: var(--tq); }
+.btn.litred { color: #05070a; background: var(--red); border-color: var(--red); }
+.lbl { font-size: 16px; color: var(--gold); letter-spacing: .04em; }
+.tiny { font-size: 14px; color: var(--hint); }
+.v { font-size: 17px; }
+.abs { position: absolute; }
+.flex { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
+.list .it { font-size: 17px; height: 24px; display: flex; align-items: center; padding: 0 8px; gap: 8px; color: var(--muted); border-bottom: 1px solid #141821; }
+.list .it.on { color: var(--text); background: rgba(255,90,90,.1); border-left: 2px solid var(--red); }
+.list .it .ty { margin-left: auto; font-size: 14px; color: var(--hint); }
+.dot { width: 8px; height: 8px; flex: none; }
+.tabs { display: flex; gap: 2px; }
+.tab { font-size: 15px; padding: 2px 6px; color: var(--muted); border: 1px solid var(--line); border-bottom: none; background: var(--inset); }
+.tab.on { color: var(--red); border-color: var(--red); }
+.field { height: 21px; background: #050608; border: 1px solid var(--line); color: var(--text); font-size: 17px; padding: 0 6px; display: inline-flex; align-items: center; }
+.clock { font-size: 46px; line-height: 1; color: var(--red); letter-spacing: .02em; }
+.clock.sm { font-size: 30px; }
+.bar { height: 6px; background: #1a1f28; position: relative; }
+.bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--red); }
+.fi { font-size: 16px; display: flex; align-items: center; gap: 6px; height: 20px; }
+.fi .st { margin-left: auto; font-size: 14px; }
+.alive { color: var(--tq); } .dead { color: var(--hint); } .gone { color: var(--warn); }
+.chip { display: inline-flex; align-items: center; gap: 5px; font-size: 15px; padding: 1px 6px; border: 1px solid var(--line); background: var(--inset); }
+.callout { position: absolute; font-family: var(--ui); font-size: 11px; color: #000; background: var(--gold); padding: 1px 6px; border-radius: 2px; pointer-events: none; z-index: 5; max-width: 230px; line-height: 1.35; }
+.srow { display: grid; grid-template-columns: 120px 1fr; align-items: center; min-height: 27px; border-bottom: 1px solid #141821; font-size: 17px; }
+.srow .k { color: var(--gold); font-size: 15px; letter-spacing: .04em; }
+.sect { font-size: 14px; color: var(--hint); margin: 8px 0 2px; letter-spacing: .06em; }
+.hud { position: absolute; left: 0; right: 0; top: 0; height: 100%; }
+.cross { position: absolute; left: 474px; top: 264px; width: 12px; height: 12px; }
+.cross::before, .cross::after { content: ""; position: absolute; background: #fff; opacity: .8; }
+.cross::before { left: 5px; top: 0; width: 2px; height: 12px; } .cross::after { top: 5px; left: 0; width: 12px; height: 2px; }
+.hotbar { position: absolute; left: 389px; bottom: 6px; width: 182px; height: 22px; border: 2px solid #222; background: rgba(0,0,0,.35); }
+.pros { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 4px 24px; margin-top: 6px; }
+.pros p { margin: 0; font-size: .92rem; }
+ol.dec li { margin: 6px 0; font-size: .95rem; }
+
+.pg { font-size: 17px; height: 26px; display: flex; align-items: center; padding: 0 10px; color: var(--muted); border-bottom: 1px solid #141821; }
+.pg.on { color: var(--text); background: rgba(255,90,90,.1); border-left: 2px solid var(--red); }
+.tile { border: 1px solid var(--line); background: rgba(12,14,18,.85); padding: 8px 10px; }
+
+.blockrow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 10px; }
+.bcard { background: #05070a; border: 1px solid var(--line); padding: 10px; }
+.bcard h4 { font-family: var(--mc); font-weight: normal; font-size: 1.4rem; margin: 0; color: var(--gold); }
+.bcard svg { display: block; margin: 6px auto; }
+.bcard p { font-size: .88rem; margin: 4px 0 0; }
+.view { position: absolute; inset: 0; background:
+   linear-gradient(#7fa6d8 0, #b8d2ee 38%, #8fa56b 38.2%, #6d8a4c 60%, #5a7440 100%); }
+.hint { font-size: 16px; color: #e6eaf2; text-shadow: 1px 1px 0 #000; }
+.live { display:inline-block; width:10px; height:10px; border-radius:50%; background:#ff3b3b; box-shadow:0 0 6px #ff3b3b; }
+.bracket { position:absolute; width:34px; height:34px; border-color: rgba(255,255,255,.85); border-style: solid; }
+.mapbg { background: #2c3a22; }
+.camrow { font-size: 17px; height: 26px; display: flex; align-items: center; gap: 8px; padding: 0 8px; border-bottom: 1px solid #141821; color: var(--muted); }
+.camrow.on { color: var(--text); background: rgba(25,211,176,.1); border-left: 2px solid var(--tq); }
+.camrow .n { color: var(--gold); width: 16px; }
+
+.slot { width:44px; height:44px; background:#1a1d24; border:2px solid #2a2f3a; display:flex; align-items:center; justify-content:center; font-size:22px; position:relative; color:#e6eaf2; }
+.slot.g { border-color: var(--gold); box-shadow: inset 0 0 6px rgba(255,210,58,.35); }
+.slot b { position:absolute; right:2px; bottom:0; font-size:15px; font-weight:normal; text-shadow:1px 1px 0 #000; }
+.pchip { font-size:17px; padding:2px 8px; border:2px solid #6b4f12; color:#6b4f12; }
+.pchip.on { background:#6b4f12; color:#e8dcc0; }
+.pbtn { display:inline-flex; justify-content:center; align-items:center; height:30px; padding:0 12px; font-size:19px; border:2px solid #6b4f12; color:#6b4f12; }
+.pbtn.on { background:#2a6b4a; border-color:#1d4a33; color:#fff; }
+.trow { display:grid; grid-template-columns: 170px 90px 110px 170px 70px; gap:8px; align-items:center; height:30px; border-bottom:1px solid #141821; font-size:17px; }
+.insp .srow { grid-template-columns: 58px 1fr; min-height: 25px; }
+.insp .btn { height: 18px; padding: 0 4px; font-size: 14px; }
+.insp .v { font-size: 15px; }
+.trow .field { overflow: hidden; white-space: nowrap; font-size: 15px; }
+.trow.th span { white-space: nowrap; overflow: hidden; }
+.trow.th { color: var(--hint); font-size:14px; height:22px; letter-spacing:.06em; }
+</style>
+</head><body><div class="wrap">
+<h1>ARENA STRUCTURES: planner and loot tiers</h1>
+<p class="lede">Step E6. Arenas grow structures from the pack's mods (Structory, Structory Towers, Terralith, YUNG's, Apotheosis, Towns and Towers), with chests of admin-set loot tiers and guards at the best loot. A terrain profile lists <strong>random structures</strong> (D343). On an arena's own map, admins <strong>pin structures</strong> to exact spots and give each pin its <strong>guards</strong> (D344, D348). The <strong>planner</strong> shows how the terrain will grow before it does (D351). The <strong>loot tiers</strong> are Common, Rare, Epic, Legendary and a new top tier for arena-only items (D345). Lower tiers use Lootr chests; higher tiers use shared chests that players fight over (D346).</p>
+<p>There are two choices on this page: the planner and the LOOT TIERS page. Pick one of each, for example "7A, 8B". Structure names, mobs and prices in the pictures are examples.</p>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+ <pattern id="grass" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="#5d7a4c"/><rect x="0" y="0" width="8" height="8" fill="#668554"/><rect x="8" y="8" width="8" height="8" fill="#577245"/></pattern>
+ <pattern id="forest" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#3f5f33"/><circle cx="4" cy="4" r="3" fill="#2f4a26"/><circle cx="10" cy="9" r="2.5" fill="#36552c"/></pattern>
+ <pattern id="sand" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#c9b57a"/><rect x="5" y="5" width="5" height="5" fill="#bfa96c"/></pattern>
+ <pattern id="stone" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#7d8085"/><rect x="0" y="5" width="5" height="5" fill="#73767b"/></pattern>
+ <g id="skull"><circle r="5" fill="#ff5a5a" stroke="#000"/><rect x="-2.5" y="-1.5" width="2" height="2" fill="#000"/><rect x="0.5" y="-1.5" width="2" height="2" fill="#000"/></g>
+ <g id="pin"><path d="M0 -14 c-6 0 -9 4 -9 8 c0 6 9 14 9 14 c0 0 9 -8 9 -14 c0 -4 -3 -8 -9 -8z" fill="#ffd23a" stroke="#000"/><circle cy="-6" r="3" fill="#000"/></g>
+ <g id="arenamap">
+  <rect width="560" height="440" fill="#1a1e26"/>
+  <ellipse cx="280" cy="220" rx="215" ry="200" fill="url(#grass)"/>
+  <path d="M120 120 C 170 80, 240 90, 260 140 C 280 190, 200 210, 150 190 C 110 175, 100 140, 120 120z" fill="url(#forest)"/>
+  <path d="M330 290 C 380 260, 450 280, 455 320 C 450 360, 380 380, 340 360 C 310 345, 305 310, 330 290z" fill="url(#sand)"/>
+  <path d="M360 90 C 400 80, 440 120, 430 160 C 420 190, 380 190, 360 170 C 340 150, 340 100, 360 90z" fill="url(#stone)"/>
+  <path d="M90 300 C 160 270, 220 330, 280 300 C 330 275, 330 240, 300 220" fill="none" stroke="#3f76c4" stroke-width="9" stroke-linecap="round" opacity=".85"/>
+  <ellipse cx="280" cy="220" rx="215" ry="200" fill="none" stroke="#ff5a5a" stroke-width="2.5"/>
+  <rect x="220" y="150" width="70" height="60" fill="rgba(181,140,255,.28)" stroke="#b58cff" stroke-width="2"/>
+  <text x="225" y="166" fill="#e6eaf2" font-family="VT323" font-size="15">wizard_tower</text>
+  <use href="#pin" x="255" y="190"/>
+  <use href="#skull" x="236" y="200"/><use href="#skull" x="274" y="200"/>
+  <rect x="370" y="300" width="56" height="44" fill="rgba(255,210,58,.22)" stroke="#ffd23a" stroke-width="2"/>
+  <text x="374" y="316" fill="#e6eaf2" font-family="VT323" font-size="15">desert_outpost</text>
+  <use href="#pin" x="398" y="336"/><use href="#skull" x="414" y="336"/>
+  <rect x="130" y="120" width="44" height="36" fill="none" stroke="#19d3b0" stroke-width="2" stroke-dasharray="5 4"/>
+  <text x="132" y="114" fill="#19d3b0" font-family="VT323" font-size="14">random: ruin_grassy</text>
+  <rect x="360" y="110" width="40" height="34" fill="none" stroke="#19d3b0" stroke-width="2" stroke-dasharray="5 4"/>
+  <text x="352" y="104" fill="#19d3b0" font-family="VT323" font-size="14">random: graveyard</text>
+  <rect x="150" y="320" width="34" height="30" fill="none" stroke="#9aa3b5" stroke-width="2" stroke-dasharray="2 3"/>
+  <text x="140" y="364" fill="#9aa3b5" font-family="VT323" font-size="13">zombie_dungeon (under)</text>
+ </g>
+</defs></svg>
+
+<h2>7. The arena planner <span class="tag">ARENA SETTINGS &gt; TERRAIN &gt; PLANNER, for admins</span></h2>
+
+<h3>7A Map and inspector</h3><div class="scroller"><div class="win" role="img" aria-label="Option A: the arena's map from above on the left with the next growth's terrain, pinned structures and their guards; on the right a list of pins and random structures and the picked pin's settings"><div class="terrain"></div>
+<div class="pnl" style="left:8px; top:8px; width:944px; height:524px;">
+ <div class="abs flex" style="left:12px; top:6px;"><span class="lbl" style="font-size:22px">PLANNER</span><span class="v" style="color:var(--muted)">Crimson Pit · profile</span><span class="chip">Autumn Woods ▾</span><span class="btn">REROLL</span><span class="btn tq">GROW NOW</span><span class="tiny">preview of the next growth</span></div>
+ <div class="abs" style="left:12px; top:38px; border:1px solid var(--line);"><svg width="560" height="440" viewBox="0 0 560 440" style="display:block"><use href="#arenamap"/></svg></div>
+ <div class="abs card list" style="left:584px; top:38px; width:348px; height:190px;">
+  <div class="flex"><span class="lbl">PINNED HERE</span><span class="btn tq" style="margin-left:auto">+ PIN</span></div>
+  <div class="camrow on"><span class="n">1</span>wizard_tower<span class="tiny" style="margin-left:auto">LEGENDARY · 2 guards</span></div>
+  <div class="camrow"><span class="n">2</span>desert_outpost<span class="tiny" style="margin-left:auto">EPIC · 1 guard</span></div>
+  <div class="lbl" style="margin-top:8px">RANDOM (profile Autumn Woods)</div>
+  <div class="camrow"><span class="n">×2</span>ruin_grassy, graveyard<span class="tiny" style="margin-left:auto">RARE</span></div>
+  <div class="camrow"><span class="n">×1</span>zombie_dungeon<span class="tiny" style="margin-left:auto">COMMON</span></div>
+ </div>
+ <div class="abs card insp" style="left:584px; top:236px; width:348px; height:244px;">
+  <div class="lbl">PIN 1 · wizard_tower <span class="tiny">structory_towers</span></div>
+  <div class="srow"><span class="k">TURN</span><span class="flex"><span class="btn lit">0°</span><span class="btn">90°</span><span class="btn">180°</span><span class="btn">270°</span><span class="btn">RND</span></span></div>
+  <div class="srow"><span class="k">LOOT</span><span class="flex"><span class="btn">COM</span><span class="btn">RARE</span><span class="btn">EPIC</span><span class="btn lit" style="background:var(--gold);border-color:var(--gold)">LEG</span><span class="btn">TOP</span></span></div>
+  <div class="srow"><span class="k">GUARDS</span><span class="v">Apotheosis boss: Vindicator ×1</span></div>
+  <div class="srow"><span class="k"></span><span class="v">minecraft:skeleton ×4 (gear: iron)</span></div>
+  <div class="flex" style="margin-top:6px"><span class="btn tq">+ BOSS</span><span class="btn tq">+ MOB</span><span class="btn">MOVE</span><span class="btn no" style="margin-left:auto">UNPIN</span></div>
+ </div>
+ <div class="abs tiny" style="left:584px; bottom:10px; width:348px;">Click the map to pin there. Drag a pin to move it. The dashed outlines are where random structures will go next time.</div>
+ <span class="callout" style="left:300px; top:48px;">red outline: the arena; pins on top of the previewed terrain</span>
+</div></div></div>
+<div class="pros"><p><strong>For:</strong> everything is in one place: the map, the list and the settings for the picked pin. It is built like the CAMERAS page.</p><p><strong>Against:</strong> the map gets about 60% of the window.</p></div>
+
+<h3>7B Floating cards</h3><div class="scroller"><div class="win" role="img" aria-label="Option B: the map fills the window like the plot map; a folding card lists pins and random structures, and a small card next to the picked pin holds its turn, loot tier and guards"><div style="position:absolute; inset:0"><svg width="960" height="540" viewBox="0 0 560 440" preserveAspectRatio="xMidYMid slice" style="display:block"><use href="#arenamap"/></svg></div>
+ <div class="pnl" style="left:12px; top:12px; width:250px; height:300px; padding:8px;">
+  <div class="flex"><span class="lbl">PLANNER</span><span class="tiny">Crimson Pit</span></div>
+  <div class="flex" style="margin-top:4px"><span class="chip">Autumn Woods ▾</span><span class="btn">REROLL</span></div>
+  <div class="sect">PINNED</div>
+  <div class="camrow on"><span class="n">1</span>wizard_tower</div><div class="camrow"><span class="n">2</span>desert_outpost</div>
+  <div class="sect">RANDOM (PROFILE)</div>
+  <div class="camrow">×2 ruin_grassy, graveyard</div><div class="camrow">×1 zombie_dungeon</div>
+  <div class="flex" style="margin-top:6px"><span class="btn tq">+ PIN</span><span class="btn tq">+ RANDOM</span></div>
+ </div>
+ <div class="pnl" style="left:486px; top:150px; width:250px; height:176px; padding:8px; border-color:var(--gold)">
+  <div class="lbl">wizard_tower</div>
+  <div class="flex" style="margin-top:4px"><span class="tiny">TURN</span><span class="btn lit">0°</span><span class="btn">90°</span><span class="btn">RANDOM</span></div>
+  <div class="flex" style="margin-top:4px"><span class="tiny">LOOT</span><span class="btn">RARE</span><span class="btn">EPIC</span><span class="btn lit" style="background:var(--gold);border-color:var(--gold)">LEG</span><span class="btn">TOP</span></div>
+  <div class="fi" style="margin-top:4px">☠ Vindicator boss ×1<span class="st">×</span></div>
+  <div class="fi">☠ skeleton ×4, iron<span class="st">×</span></div>
+  <div class="flex"><span class="btn tq">+ BOSS</span><span class="btn tq">+ MOB</span><span class="btn no">UNPIN</span></div>
+ </div>
+ <div class="pnl flex" style="left:330px; bottom:12px; padding:6px 10px;"><span class="btn tq">GROW NOW</span><span class="tiny">preview of the next growth · wheel zooms · drag pans</span></div>
+ <span class="callout" style="left:760px; top:150px;">the card follows the picked pin</span>
+</div></div>
+<div class="pros"><p><strong>For:</strong> the biggest map, like the plot map you already know (D65). It works well for large arenas.</p><p><strong>Against:</strong> the cards cover parts of the map, and there is more to learn.</p></div>
+
+<h3>7C Palettes</h3><div class="scroller"><div class="win" role="img" aria-label="Option C: a structure palette on the left, the map in the middle, a guard palette on the right; structures and guards are dragged onto the map"><div class="terrain"></div>
+<div class="pnl" style="left:8px; top:8px; width:944px; height:524px;">
+ <div class="abs flex" style="left:12px; top:6px;"><span class="lbl" style="font-size:22px">PLANNER</span><span class="chip">Autumn Woods ▾</span><span class="btn">REROLL</span><span class="btn tq">GROW NOW</span></div>
+ <div class="abs card list" style="left:12px; top:38px; width:170px; height:474px;">
+  <div class="lbl">STRUCTURES</div><div class="field" style="width:100%">search…</div>
+  <div class="sect">FIT ARENAS</div>
+  <div class="camrow">wizard_tower<span class="tiny" style="margin-left:auto">23×23</span></div><div class="camrow">desert_outpost</div><div class="camrow">ruin_grassy</div><div class="camrow">graveyard</div><div class="camrow">mage_tower</div><div class="camrow">tower_leaf</div><div class="camrow">zombie_dungeon</div>
+  <div class="sect">TOO BIG</div><div class="camrow" style="color:#474d59">village_plains</div>
+ </div>
+ <div class="abs" style="left:192px; top:38px; border:1px solid var(--line);"><svg width="560" height="440" viewBox="0 0 560 440" style="display:block"><use href="#arenamap"/></svg>
+  <div class="tiny" style="padding:4px">Drag a structure onto the map to pin it, then a guard onto a pin.</div></div>
+ <div class="abs card list" style="left:762px; top:38px; width:170px; height:474px;">
+  <div class="lbl">GUARDS</div>
+  <div class="sect">APOTHEOSIS BOSSES</div>
+  <div class="camrow">☠ random boss</div><div class="camrow">☠ Vindicator</div><div class="camrow">☠ Witch</div><div class="camrow">☠ Piglin Brute</div><div class="camrow">☠ Evoker</div>
+  <div class="sect">VANILLA MOBS</div>
+  <div class="camrow">skeleton</div><div class="camrow">zombie</div><div class="camrow">pillager</div><div class="camrow">wither_skeleton</div>
+  <div class="sect">ON PIN 1</div><div class="tiny">Vindicator ×1 · skeleton ×4</div>
+ </div>
+ <span class="callout" style="left:420px; top:60px;">drag and drop; right-click a pin for turn, loot tier and UNPIN</span>
+</div></div></div>
+<div class="pros"><p><strong>For:</strong> quick to build up, and you can see every structure and guard there is.</p><p><strong>Against:</strong> drag and drop is the hardest to get right in Minecraft screens. The loot tier and turn are hidden behind a right-click.</p></div>
+
+<h2>8. LOOT TIERS <span class="tag">TERRAIN PROFILES &gt; LOOT TIERS, the server's tiers for every arena</span></h2>
+
+<h3>8A Table</h3><div class="scroller"><div class="win" role="img" aria-label="Option A: a table of the five loot tiers with their loot tables, chest kind (Lootr or shared) and colour"><div class="terrain"></div>
+<div class="pnl" style="left:60px; top:40px; width:840px; height:460px;">
+ <div class="abs flex" style="left:12px; top:8px;"><span class="lbl" style="font-size:22px">LOOT TIERS</span><span class="tiny">one list for every arena on this server</span></div>
+ <div class="abs card" style="left:12px; top:44px; width:816px; height:330px;">
+  <div class="trow th" style="grid-template-columns:120px 300px 190px 120px 50px"><span>TIER</span><span>LOOT TABLES</span><span>CHEST</span><span>GUARDS SCALE</span><span></span></div>
+  <div class="trow" style="grid-template-columns:120px 300px 190px 120px 50px"><span style="color:#9aa3b5">COMMON</span><span class="field">minecraft:chests/simple_dungeon</span><span><span class="btn lit">LOOTR</span> <span class="btn">SHARED</span></span><span>×1</span><span class="btn">EDIT</span></div>
+  <div class="trow" style="grid-template-columns:120px 300px 190px 120px 50px"><span style="color:#19d3b0">RARE</span><span class="field">apotheosis:chests/chest_valuable</span><span><span class="btn lit">LOOTR</span> <span class="btn">SHARED</span></span><span>×1.5</span><span class="btn">EDIT</span></div>
+  <div class="trow" style="grid-template-columns:120px 300px 190px 120px 50px"><span style="color:#b58cff">EPIC</span><span class="field">apotheosis:chests/spawner_brutal</span><span><span class="btn">LOOTR</span> <span class="btn lit">SHARED</span></span><span>×2</span><span class="btn">EDIT</span></div>
+  <div class="trow" style="grid-template-columns:120px 300px 190px 120px 50px"><span style="color:#ffd23a">LEGENDARY</span><span class="field">bsp_region_guard:chests/arena_legendary</span><span><span class="btn">LOOTR</span> <span class="btn lit">SHARED</span></span><span>×3</span><span class="btn">EDIT</span></div>
+  <div class="trow" style="grid-template-columns:120px 300px 190px 120px 50px"><span style="color:#ff5a5a">CHAMPION</span><span class="field" style="color:var(--warn)">bsp_region_guard:chests/arena_champion (empty)</span><span><span class="btn">LOOTR</span> <span class="btn lit">SHARED</span></span><span>×4</span><span class="btn">EDIT</span></div>
+  <div class="tiny" style="margin-top:10px">Lootr chests give each player their own loot; shared chests are fought over (D346). CHAMPION is for the arena-only items you will add (D345); its table is empty until they exist.</div>
+ </div>
+ <div class="abs tiny" style="left:12px; bottom:12px;">Changes save at once. Esc closes.</div>
+</div></div></div>
+<div class="pros"><p><strong>For:</strong> all five tiers at a glance, and the Lootr or shared choice is plain to see.</p><p><strong>Against:</strong> loot table ids are long, and more than one table per tier needs EDIT.</p></div>
+
+<h3>8B Tier cards</h3><div class="scroller"><div class="win" role="img" aria-label="Option B: five tier cards side by side, each with its colour, chest kind, loot tables and guard scale, like the insurance tiers"><div class="terrain"></div>
+<div class="pnl" style="left:30px; top:40px; width:900px; height:460px;">
+ <div class="abs flex" style="left:12px; top:8px;"><span class="lbl" style="font-size:22px">LOOT TIERS</span><span class="tiny">one list for every arena on this server</span></div>
+ <div class="abs flex" style="left:12px; top:44px; gap:10px; align-items:stretch;">
+  <div class="tile" style="width:166px; height:330px; border-color:#9aa3b5"><div class="lbl" style="color:#9aa3b5">COMMON</div><div class="sect">CHEST</div><div class="flex"><span class="btn lit">LOOTR</span><span class="btn">SHARED</span></div><div class="sect">LOOT TABLES</div><div class="tiny">minecraft: simple_dungeon</div><div class="tiny">minecraft: abandoned_mineshaft</div><span class="btn tq" style="margin-top:4px">+ TABLE</span><div class="sect">GUARDS</div><div class="v">×1</div></div>
+  <div class="tile" style="width:166px; height:330px; border-color:#19d3b0"><div class="lbl" style="color:#19d3b0">RARE</div><div class="sect">CHEST</div><div class="flex"><span class="btn lit">LOOTR</span><span class="btn">SHARED</span></div><div class="sect">LOOT TABLES</div><div class="tiny">apotheosis: chest_valuable</div><span class="btn tq" style="margin-top:4px">+ TABLE</span><div class="sect">GUARDS</div><div class="v">×1.5</div></div>
+  <div class="tile" style="width:166px; height:330px; border-color:#b58cff"><div class="lbl" style="color:#b58cff">EPIC</div><div class="sect">CHEST</div><div class="flex"><span class="btn">LOOTR</span><span class="btn lit">SHARED</span></div><div class="sect">LOOT TABLES</div><div class="tiny">apotheosis: spawner_brutal</div><span class="btn tq" style="margin-top:4px">+ TABLE</span><div class="sect">GUARDS</div><div class="v">×2</div></div>
+  <div class="tile" style="width:166px; height:330px; border-color:#ffd23a"><div class="lbl">LEGENDARY</div><div class="sect">CHEST</div><div class="flex"><span class="btn">LOOTR</span><span class="btn lit">SHARED</span></div><div class="sect">LOOT TABLES</div><div class="tiny">region guard: arena_legendary</div><span class="btn tq" style="margin-top:4px">+ TABLE</span><div class="sect">GUARDS</div><div class="v">×3</div></div>
+  <div class="tile" style="width:166px; height:330px; border-color:#ff5a5a; background:rgba(255,90,90,.08)"><div class="lbl" style="color:#ff5a5a">CHAMPION</div><div class="sect">CHEST</div><div class="flex"><span class="btn">LOOTR</span><span class="btn lit">SHARED</span></div><div class="sect">LOOT TABLES</div><div class="tiny" style="color:var(--warn)">region guard: arena_champion (empty: your arena-only items go here)</div><span class="btn tq" style="margin-top:4px">+ TABLE</span><div class="sect">GUARDS</div><div class="v">×4</div></div>
+ </div>
+ <div class="abs tiny" style="left:12px; bottom:12px;">Changes save at once. Lootr chests give each player their own loot; shared chests are fought over (D346).</div>
+</div></div></div>
+<div class="pros"><p><strong>For:</strong> it matches the INSURANCE cards (6B) you picked. Each card can hold several loot tables.</p><p><strong>Against:</strong> long table ids wrap onto two lines.</p></div>
+
+<h3>8C List and test roll</h3><div class="scroller"><div class="win" role="img" aria-label="Option C: tiers listed on the left, the picked tier's settings on the right, with a test roll showing items one chest of that tier could hold"><div class="terrain"></div>
+<div class="pnl" style="left:60px; top:40px; width:840px; height:460px;">
+ <div class="abs flex" style="left:12px; top:8px;"><span class="lbl" style="font-size:22px">LOOT TIERS</span></div>
+ <div class="abs card list" style="left:12px; top:44px; width:220px; height:400px;">
+  <div class="camrow"><span style="color:#9aa3b5">COMMON</span><span class="tiny" style="margin-left:auto">Lootr</span></div><div class="camrow"><span style="color:#19d3b0">RARE</span><span class="tiny" style="margin-left:auto">Lootr</span></div><div class="camrow"><span style="color:#b58cff">EPIC</span><span class="tiny" style="margin-left:auto">shared</span></div><div class="camrow on"><span style="color:#ffd23a">LEGENDARY</span><span class="tiny" style="margin-left:auto">shared</span></div><div class="camrow"><span style="color:#ff5a5a">CHAMPION</span><span class="tiny" style="margin-left:auto">shared</span></div>
+ </div>
+ <div class="abs card" style="left:244px; top:44px; width:584px; height:400px;">
+  <div class="lbl">LEGENDARY</div>
+  <div class="srow"><span class="k">CHEST</span><span class="flex"><span class="btn">LOOTR</span><span class="btn lit">SHARED</span></span></div>
+  <div class="srow"><span class="k">TABLES</span><span class="v">bsp_region_guard:chests/arena_legendary <span class="btn no">×</span></span></div>
+  <div class="srow"><span class="k"></span><span class="btn tq">+ TABLE</span></div>
+  <div class="srow"><span class="k">GUARDS</span><span class="v">×3 health and damage</span></div>
+  <div class="sect">TEST ROLL (not given, just shown)</div>
+  <div class="flex" style="gap:4px"><div class="slot g">⚔</div><div class="slot g">⛑</div><div class="slot">◆<b>9</b></div><div class="slot">✦</div><div class="slot">🧪<b>2</b></div><span class="btn">ROLL AGAIN</span></div>
+ </div>
+</div></div></div>
+<div class="pros"><p><strong>For:</strong> TEST ROLL shows what a chest of the tier really holds before players find out. There is room for many tables.</p><p><strong>Against:</strong> you see one tier at a time.</p></div>
+
+<h2>Defaults on every option</h2>
+<ol class="dec">
+<li><strong>Random structures belong to the terrain profile</strong>, so any arena growing it gets them. <strong>Pins belong to the arena</strong>, since they are exact spots. A pin applies whichever profile grows, unless it is limited to some profiles.</li>
+<li><strong>The preview is the real next growth:</strong> the arena keeps the seed of its next regrowth, so the planner shows exactly what will grow. REROLL picks a new seed, and the random structures' spots are rolled ahead and drawn dashed. GROW NOW regrows the arena with that seed (never during a battle).</li>
+<li><strong>Order of growth:</strong> terrain first, then pins, then random structures. Random ones keep 4 blocks away from pins and from each other. A pinned structure that doesn't fit at its spot is shown in red and skipped.</li>
+<li>A structure's own chests get its tier's loot (a table picked at random from the tier's list). Lootr tiers use Lootr chests, shared tiers use plain chests. Mob spawners are removed (D347).</li>
+<li><strong>Loot tiers are the server's, one list for every arena</strong>, kept as files like the terrain profiles. The top tier's starting name is <strong>CHAMPION</strong>, in red. Region Guard ships <code>arena_legendary</code> with strong vanilla and Apotheosis loot, and <code>arena_champion</code> empty for your new items.</li>
+<li><strong>Guards per pin:</strong> any number of entries, each an Apotheosis boss (a chosen kind or "random boss") or a vanilla mob, with a count. The tier's guard scale multiplies health and damage. Without Apotheosis, boss entries become their vanilla mob with Region Guard gear.</li>
+</ol>
+</div></body></html>

@@ -10,7 +10,7 @@ RegionGuardApi api = RegionGuardApi.get();
 
 Available from `FMLCommonSetupEvent` on; call the services on the server thread. A mod that treats Region Guard as optional checks `ModList.get().isLoaded("bsp_region_guard")` and keeps every call in one class.
 
-`RegionGuardApi.API_VERSION` is raised whenever a method is added or changed. **Version 2** (2026-10-14): claims are paid from the BSP Core bank in Shatter Pieces and `purchasePlot`, `purchaseOpen`, `enlarge` answer through a callback; `Cuboid` (from `region`), `Exemption` (from `region.RegionQuery.Exemption`) and the new `Border` are in `api`; `regions().bounds` and `regions().border` are new. **Version 3** (2026-10-15): `RegionTriggerEvent.Cause.EDGE`, fired when a player chooses to travel across a world edge linked to another server (region `__global__`, a cross-server destination 16 blocks inside the other world's edge). A listener that handles every cross-server `RegionTriggerEvent` (as BSP Teleport's does) needs no change. **Version 4** (2026-10-15): `claims().selection(player)`, `claims().claimsNear(level, area)` and `bounds()` on `ClaimPurchasedEvent` / `ClaimAbandonedEvent`, for BSP Core's Land Office. **Version 5** (2026-10-15): `serverId()`. **Version 6** (2026-10-23): plots can be priced in Shatter Coins; `claims().paysInCoins()` and `claims().priceText(level, regionId, amount)`. **Version 7** (2026-11-05): `api.client.BannedListView` (client only): `open(regionId)` and `count(regionId, answer)` show a region's banned blocks and items to the player, for the Land Office. **Version 8** (2026-11-05): plot lists per Land Office: `claims().plotsForSale(level, office)`, `claims().openAreas(level, office)`, `claims().listedAt(level, office, regionId)`, and `api.client.OfficePlotsView.open(office)` (client only) for the Land Office's ADMIN key. **Version 9** (2026-11-08): `regions().edgeWorlds()` with the records `EdgeWorld` and `EdgeTarget`: every world on the network with a border or edge links, read only (BSP Teleport request TR6). **Version 10** (2026-11-26, Server Utilities requests SU-RG3 to SU-RG5, for its staff web panel): `regions().all`, `regions().view`, `regions().flags` and `regions().world` with the records `RegionView`, `FlagInfo` and `WorldView`; `admin()`, the `RegionAdmin` service (edits with a version check, `create` and `preview`); and `event.RegionChangedEvent`. See Reading every region, Admin edits and Region changes below. **Version 11** (2026-11-26, BSP Teleport request TR7, for `/back` out of a mine): `mines().mineHolding`, `mines().backWarp` and `mines().spawn` with the record `MineSpot`; a mine's back warp in `RegionView.Mine.backWarp` and `admin().mineBackWarp`. See Mines below.
+`RegionGuardApi.API_VERSION` is raised whenever a method is added or changed. **Version 2** (2026-10-14): claims are paid from the BSP Core bank in Shatter Pieces and `purchasePlot`, `purchaseOpen`, `enlarge` answer through a callback; `Cuboid` (from `region`), `Exemption` (from `region.RegionQuery.Exemption`) and the new `Border` are in `api`; `regions().bounds` and `regions().border` are new. **Version 3** (2026-10-15): `RegionTriggerEvent.Cause.EDGE`, fired when a player chooses to travel across a world edge linked to another server (region `__global__`, a cross-server destination 16 blocks inside the other world's edge). A listener that handles every cross-server `RegionTriggerEvent` (as BSP Teleport's does) needs no change. **Version 4** (2026-10-15): `claims().selection(player)`, `claims().claimsNear(level, area)` and `bounds()` on `ClaimPurchasedEvent` / `ClaimAbandonedEvent`, for BSP Core's Land Office. **Version 5** (2026-10-15): `serverId()`. **Version 6** (2026-10-23): plots can be priced in Shatter Coins; `claims().paysInCoins()` and `claims().priceText(level, regionId, amount)`. **Version 7** (2026-11-05): `api.client.BannedListView` (client only): `open(regionId)` and `count(regionId, answer)` show a region's banned blocks and items to the player, for the Land Office. **Version 8** (2026-11-05): plot lists per Land Office: `claims().plotsForSale(level, office)`, `claims().openAreas(level, office)`, `claims().listedAt(level, office, regionId)`, and `api.client.OfficePlotsView.open(office)` (client only) for the Land Office's ADMIN key. **Version 9** (2026-11-08): `regions().edgeWorlds()` with the records `EdgeWorld` and `EdgeTarget`: every world on the network with a border or edge links, read only (BSP Teleport request TR6). **Version 10** (2026-11-26, Server Utilities requests SU-RG3 to SU-RG5, for its staff web panel): `regions().all`, `regions().view`, `regions().flags` and `regions().world` with the records `RegionView`, `FlagInfo` and `WorldView`; `admin()`, the `RegionAdmin` service (edits with a version check, `create` and `preview`); and `event.RegionChangedEvent`. See Reading every region, Admin edits and Region changes below. **Version 11** (2026-11-26, BSP Teleport request TR7, for `/back` out of a mine): `mines().mineHolding`, `mines().backWarp` and `mines().spawn` with the record `MineSpot`; a mine's back warp in `RegionView.Mine.backWarp` and `admin().mineBackWarp`. See Mines below. **Version 12** (2026-12-06, PvP arenas): the region type `arena`, `RegionView.shape` (`box`, `circle`, `hexagon`) and `RegionView.Arena`, read only. The API 10/11 `RegionView` constructor is kept. Also the flag `Flags.GRAVES_OPEN` (`graves-open`) and `regions().gravesOpen(level, pos)`, for BSP-InventorySync's graves (D277). Still in version 12 (unreleased), for Server Utilities' staff panel: `arenas()`, the `ArenaService` with `ArenaInfo`, and `event.ArenaEvent` (extraction mode, D401, D414). See Reading every region and Arenas below.
 
 Value types in `api`: `Cuboid` (a box of whole blocks, both corners inclusive: `of`, `contains`, `intersects`, `sizeX/Y/Z`, `area`, `volume`), `Border` (a world border: a square `size` blocks across around `centerX, centerZ`: `contains`, `toEdge`, `minX ... maxZ`), `ClaimResult`.
 
@@ -23,12 +23,14 @@ Value types in `api`: `Cuboid` (a box of whole blocks, both corners inclusive: `
 | `regions().value(level, pos, flag)` | a flag's value there, or null |
 | `regions().bounds(level, regionId)` | a region's `Cuboid`, or null for an unknown id, the world default, or a region made without corners that has none yet (since 2026-10-22; such a region applies nowhere) |
 | `regions().border(level)` | the world's `Border`, or null when it has none (it belongs to the world's global region; set with `/rg border`) |
+| `regions().gravesOpen(level, pos)` | API 12: whether a grave made at this spot opens to everyone at once: the `graves-open` flag allows it there. A running arena battle turns it on inside its arena (D276, D277); admins may set it on any region. A plain method so a mod that reaches Region Guard by reflection needs no flag object |
 | `regions().edgeWorlds()` | every world on the network with a border or edge links, as a `List<EdgeWorld>` (API 9; see Edge links below) |
 | `regions().all(level)` | every region of the world as `RegionView`s, the world default and mines' shells included (API 10; see Reading every region below) |
 | `regions().view(level, regionId)` | one region as a `RegionView`, or null for an unknown id (API 10) |
 | `regions().flags()` | every registered flag as a `FlagInfo`, other mods' included (API 10) |
 | `regions().world(level)` | a `WorldView`: the world's heights, whether it is a PvP world and whether plots may be made there (API 10) |
 | `admin()` | admin edits, create and preview (API 10; see Admin edits below) |
+| `arenas()` | PvP arenas and extraction raids: every arena's settings and state, every in-game control, the raid stash tools (API 12; see Arenas below) |
 | `regions().registerFlag(flag)` | add your own flag before the server starts; it appears in the admin screen |
 | `regions().addExemption(exemption)` | lift region rules for a player in a spot (an `api.Exemption`, see below) |
 | `serverId()` | this server's name in the shared storage (`storage.serverId`), which must equal its Velocity server name; given even when shared storage is off, so a mod can check it against its own name for this server |
@@ -121,7 +123,7 @@ Since API 10 (Server Utilities request SU-RG3). **Server thread only:** from ano
 
 | Field | What |
 |---|---|
-| `id`, `name`, `type`, `dimension` | `type` is the `RegionType` key: `protected`, `global`, `plot_for_sale`, `open_for_buying`, `claim`, `mine`; `dimension` the world id |
+| `id`, `name`, `type`, `dimension` | `type` is the `RegionType` key: `protected`, `global`, `plot_for_sale`, `open_for_buying`, `claim`, `mine`, `arena` (API 12); `dimension` the world id |
 | `bounds`, `hasCorners` | both corners inclusive; null for the world default and for a region made without corners (`hasCorners` false) |
 | `priority`, `parentId` | the world default has `Integer.MIN_VALUE` |
 | `owners`, `members` | `Person(id, name)`: UUID and last known name (blank when the server never saw the player) |
@@ -135,6 +137,10 @@ Since API 10 (Server Utilities request SU-RG3). **Server thread only:** from ano
 | `triggers` | `cause`, `server`, `world`, `x y z`, `intervalSeconds`, `message`, and `text` as `/rg trigger list` shows it (numbered from 1) |
 | `version` | raised by every change except a mine's timer (D180); the admin api checks it |
 | `updatedAt` | when it last changed (ms), a mine's timer included |
+| `shape` | API 12: the outline inside `bounds`: `box` for every region but some arenas, which may be `circle` (the ellipse that fits the box; a true circle from the wand) or `hexagon` (corners at the middle of the east and west sides, flat north and south sides). Block centres are tested. Draw maps and check overlaps with the box |
+| `arena` | API 12, arenas only (else null), read only: `radius` (circle or hexagon, east to west; 0 for a box), `exit` (where players who die in a battle come back, or null), `battleSeconds` (the time START uses), `secondsLeft` and `fighters` / `fightersLeft` (0 without a battle), `pvp` (the arena's `pvp` flag allows it now), `combatLog` and `loginSeconds` (the penalty for fighters who log out and come back late), `profiles` (terrain profile ids it grows, in order), `random` (else in turn), `nextProfile` (id, `""` for random or none), `lastProfile` and `lastGrownAt` (`""` and 0 when never), `regrowing` (0 to 100 while its terrain regrows, else -1) |
+
+Arenas are run in game (`/rg arena ...`, the ARENA tab, the battle panel) or through `arenas()` (see Arenas below); the admin api leaves their kind, battles and terrain alone. `admin().setType` keeps refusing kinds other than protected, plot for sale and open area (D190), so an arena can't be made or unmade through it; flags, names, priority, corners and the rest work as for any region (a circle or hexagon keeps its shape when its corners change).
 
 `flags()` lists every registered flag in registration order as `FlagInfo(name, kind, def, group, about, lists)`. `kind` is `state`, `boolean`, `string`, `string-set`, `int`, `double`, `location`, `game-mode`, or `other` for a flag class of another mod. `def` is the default as text, `build` for the build family (members may, others may not, unless set), empty when there is none. `group` is the flag's category (as in `docs/FLAGS.md`), `about` its one-line hint, `lists` true when plots, open areas and claims keep owner and member values for it.
 
@@ -171,6 +177,84 @@ Since API 10 (Server Utilities requests SU-RG4 and SU-RG5). A `RegionAdmin` serv
 
 **Creating from two corners.** `create(level, newRegion, actor)` and `preview(level, newRegion)` take a `RegionAdmin.NewRegion(id, box, type, priority, parentId, name, price, costPerBlock, minSize, maxSize, fill, intervalSeconds)` (`NewRegion.protectedRegion(id, box, priority)` for the plain case). `type` is `protected`, `mine`, `plot_for_sale` (price above 0) or `open_for_buying` (cost above 0). `preview` runs exactly the checks of `create` and makes nothing, so a page can say "Can't put it here: it partly overlaps market_3." while the outline is drawn. The checks (D191): the id rules and that it is free; the world's height; the parent exists and is not the world default; plots and open areas only where the PvP-world rule allows them, never partly over another plot, claim or open area, and inside one only with a higher priority (D59); a mine's fill adds up to 100%. Claims (players buy them) and a second world default are refused. A new mine gets no shell (`mineShell` adds one), as with `/rg mine create`; its id is at most 26 characters, so `<id>_shell` fits (D199).
 
+## Arenas (`RegionGuardApi.get().arenas()`)
+
+API 12 (unreleased; extraction mode step X5, D401, D414), for Server Utilities' staff panel: a tab that controls every PvP arena and extraction raid. The rules are the admin api's: Region Guard does not check who asks, **server thread only** (from another thread every call is refused, and the reads give nothing), `actor` names who did it in the server log, and each call answers with a `RegionAdmin.Result` holding the sentence the game would show.
+
+**Versions.** Edits of an arena's settings take `expectedVersion`, the `ArenaInfo.version()` read last (it is the region's version, so `RegionView.version()` is the same number), and are refused as `stale` when it changed since; a successful edit returns the new version. Actions that change no setting take no version: `start`, `stop`, `regrow`, `markCrashed`, `signUp`, `cancelSignUp`. Neither do edits of things every arena shares: terrain profiles, loot tiers, stashes. Starting and ending a battle moves the version.
+
+**Positions.** Controls that use an admin's position in game (SET HERE, ADD HERE) take a `RegionView.Location` instead (a blank world means the arena's). Placing blocks (Arena Viewers, Insurance Stands, Raid Gates, Stashes, viewing signs) stays in game.
+
+### Reading
+
+| Call | What |
+|---|---|
+| `all(level)` | the world's arenas as `ArenaInfo`, by id |
+| `get(level, id)` | one arena, or null |
+| `profiles()` | every terrain profile: `Profile(id, name, json)`, the JSON being the profile's file |
+| `lootTiers()` | the five loot tiers: `LootTier(key, name, colour, lootr, tables, guardScale)` |
+| `structures(level)` | what a pin can grow, the ones that suit arenas first |
+| `guardChoices(bosses)` | Apotheosis bosses (vanilla stand-ins without it) or mobs, for a pin's guards |
+| `stash(server, uuid)`, `record(server, uuid)` | a player's raid stash on this server (copies, oldest first) and raid record (`RaidRecord(raids, gotOut, extracted, lost, kills, lastRaid)`) |
+
+`ArenaInfo(id, name, version, dimension, shape, radius, box, mode, battle, podium, sky, cameras, viewers, signs, insurance, stands, covered, terrain, pins, raid, live)`:
+
+| Field | What |
+|---|---|
+| `mode` | `pvp` (battles) or `extraction` (raids) |
+| `battle` | `Battle(seconds, pvp, exit, combatLog, loginSeconds)`: the time START uses, the `pvp` flag between battles, the exit spot (or null) |
+| `podium`, `sky` | `Podium(first, second, third, announce)` (spots or null; `off`, `server`, `network`); `Sky(on, style, height, east, south, size)` |
+| `cameras`, `viewers`, `signs` | `Camera(name, spot, facing)` in order (numbers from 1), and how many viewers and viewing signs are linked |
+| `insurance`, `stands`, `covered` | `InsuranceTier(name, percent, price, coins)` in order (numbers from 1), linked stands, `Cover(player, name, tier, live)` |
+| `terrain` | `Terrain(profiles, random, next, last, lastGrownAt, regrowing)` (regrowing 0 to 100, else -1) |
+| `pins` | `Pin(structure, x, z, turn, tier, profiles, guards)` (indexes from 0; turn -1 is random; empty profiles: every one), `Guard(kind, id, count)` |
+| `raid` | extraction arenas only, else null: `Raid(min, max, autoStart, everySeconds, regrow, spread, openAfter, openAtRandom, points)`. `RaidPoint(kind, x, z, place, grown, fits, why, at, state)`: `chest`, `gateway` or `door`; a door's place `any`, `cave`, `structure` or `hill`; whether the last growth placed it, why not, where; `closed`, `open` or `busy` in a running raid |
+| `live` | `Live(running, secondsLeft, startsIn, autoStartIn, fighters, signedUp, raiders, extracting)`. `Fighter(id, name, state)`: `in`, `died`, `out`, `late`, `crashed`. `Raider(id, name, how, used, slots)`: `in`, `away`, `out`, `died`, `missing`, `crashed`, `stopped`. `Extracting(name, kind, number)`. `startsIn` is the raid's 10-second warning (-1 otherwise), `autoStartIn` the next auto start (-1 when off) |
+
+### Controls with a version (`level, arenaId, expectedVersion, actor, ...`)
+
+| Call | As in game |
+|---|---|
+| `make(level, regionId, v, actor)` | makes a region an arena |
+| `setMode(..., extraction)` | MODE: PvP battles or extraction raids (not while one runs; insurance is paid back, sign-ups cleared) |
+| `setPvp`, `setShape(box/circle/hexagon)`, `setHeight(bottom, top)`, `setExit(location or null)`, `setCombatLog`, `setLoginTime(seconds)` | the BATTLE page |
+| `setPodium(place 1-3, location or null)`, `setAnnounce(off/server/network)`, `sky(setting)` | PODIUM & SKY; `sky` takes `on`, `off`, `style <s>`, `height <n>`, `offset <east> <south>`, `size <x>` |
+| `addCamera(location, name)`, `deleteCamera(n)`, `renameCamera(n, name)` | CAMERAS (up to 8, at most a few blocks outside the arena) |
+| `addInsuranceTier()`, `setInsuranceTier(n, field, value)`, `deleteInsuranceTier(n)` | INSURANCE: `name`, `percent`, `price`, `currency` (`pieces`/`coins`) |
+| `useProfile(profile, on)`, `setRandomProfiles(random)`, `reroll()` | TERRAIN and the planner's REROLL |
+| `pin(structure, x, z)`, `editPin(index, what, value)`, `editGuards(pin, what, value)` | the planner: `move` "x z", `turn` -1..3, `tier` key, `only` profile or blank, `del`; guards `add` "boss/mob id", `count` "entry n", `del` entry (from 0) |
+| `raidSetting(setting, value)` | EXTRACTION: `min`, `max`, `auto` on/off, `every` time, `regrow` on/off, `spread` blocks, `open-after` time, `open-mode` all/random |
+| `addRaidPoint(kind, x, z, place)`, `moveRaidPoint(n, x, z)`, `setRaidPointPlace(n, place)`, `deleteRaidPoint(n)` | the planner's + EXTRACT, + GATEWAY, + SECRET DOOR (up to 16; numbers from 1); placed at the next growth |
+
+### Actions and shared things (no version)
+
+| Call | As in game |
+|---|---|
+| `start(level, id, actor, seconds or null)` | START: a battle, or a raid's 10-second warning (null: the arena's last time) |
+| `stop(level, id, actor)` | STOP: ends it (raiders' found loot goes to their stashes), or cancels a raid that is starting |
+| `regrow(level, id, actor, profile or null)` | REGENERATE |
+| `markCrashed(level, actor, name)` | CRASHED for a fighter or raider who logged out |
+| `signUp(level, id, actor, uuid)`, `cancelSignUp(level, actor, uuid)` | as `/rg arena raid <id> signup|cancel` (sign-up needs the player online here) |
+| `createProfile`, `copyProfile`, `deleteProfile`, `setProfile(profile, setting)` | TERRAIN PROFILES; `setting` as `/rg arena profile set` takes it |
+| `editRandomStructures(profile, what, index, value)` | a profile's random structures: `add` (value: structure), `count`, `tier`, `del` |
+| `editLootTier(tier, what, value)` | LOOT TIERS: `name`, `chest` lootr/shared, `add` table, `remove` table, `scale` |
+| `addToStash(server, actor, uuid, stacks)` | gives stacks back into a player's stash, online or not |
+| `removeFromStash(server, actor, uuid, index, expected)` | removes one stack if it is still `expected` (item, count and tags) |
+| `clearStash(server, actor, uuid)` | empties a player's stash |
+
+### Arena events (`event.ArenaEvent`)
+
+Posted on the Forge bus on the server thread after the change; none is cancellable. Every one has `level()`, `dimension()`, `arenaId()`, `arenaName()` and `raid()`. Listen to one kind or to `ArenaEvent` for all.
+
+| Event | When |
+|---|---|
+| `ArenaEvent.Started` | a battle or raid started: `fighters()` (a raid's raiders), `seconds()` |
+| `ArenaEvent.Ended` | it ended: `reason()` (`TIMER`, `LAST_STANDING`, `NOBODY_LEFT`, `STOPPED`, `SERVER_STOP`, `ARENA_GONE`), `places()` (a PvP battle's first to third when it ended by the timer or one left, else empty) |
+| `ArenaEvent.Death` | a fighter or raider died: `player()`, `playerName()`, `killer()` (a player, or null) |
+| `ArenaEvent.SignUp` | the sign-up list changed: `player()`, `change()` (`SIGNED_UP`, `CANCELLED`, `LEFT_SERVER`), `signedUp()` (how many now) |
+| `ArenaEvent.Extracted` | an Extraction Chest's countdown ended: `stacks()`, `used()` and `slots()` of the allowance, `point()` |
+| `ArenaEvent.Exit` | a raider's raid is over for them: `how()` (`GATEWAY`, `DOOR`, `DIED`, `MISSING`, `CRASHED`, `STOPPED`), `kept()` and `lost()` stacks on the way out |
+
 ## Region changes (`RegionChangedEvent`)
 
 Since API 10 (SU-RG3). Posted on the Forge bus after a region of this server was created, changed or removed, by any route: commands, the admin screen, the region map, purchases, abandons, wipes, resets, the admin api and shared storage. It comes at the end of the server tick in which the change happened, once per region per tick with its last state (D181): `level()`, `regionId()`, `change()` (`CREATED`, `CHANGED`, `REMOVED`), `version()` (as `RegionView.version()`; for a removal the last one), `timerOnly()` (true when only a mine's timer moved, the version did not), `renamedFrom()` (on the `CREATED` of a rename: the old id, the first one when renamed twice in a tick; the old id gets a `REMOVED`; also on a `CHANGED` when a region was renamed onto an id removed earlier in that tick). A storage reconcile that replaces a region is a `CHANGED`. Not cancellable. Other servers' regions do not post it on this server.
@@ -192,6 +276,7 @@ Both extend `PlayerEvent`; `getEntity()` is the `ServerPlayer`. They fire from t
 | `ClaimPurchasedEvent`, `ClaimAbandonedEvent` | see the claims section; `ClaimAbandonedEvent.system()` is true when no player acted (a player reset, or staff through `admin().remove`) | not cancellable |
 | `RegionChangedEvent` | a region of this server was created, changed or removed (API 10; see Region changes) | not cancellable |
 | `RegionTriggerEvent` | a region trigger fired for a player: `player()`, `regionId()`, `cause()` (ENTER, EXIT, TIMER, SHUTDOWN), `destinationServer()` (empty = this server), `destinationWorld()`, `x() y() z()`, `message()`; cancel to take the move over | cancellable |
+| `ArenaEvent` and its kinds | arenas and raids (API 12; see Arenas above) | not cancellable |
 | `RemoteMessageEvent` | another server published a message through the shared storage: `source()`, `kind()`, `dimension()`, `regionId()`, `payload()`; publish with `storage.RegionMirror.active().publish(kind, dimension, regionId, payload)` (null when storage is off) | not cancellable |
 
 ## Mines (`RegionGuardApi.get().mines()`)

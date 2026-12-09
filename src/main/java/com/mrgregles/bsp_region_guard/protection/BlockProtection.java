@@ -110,6 +110,11 @@ public final class BlockProtection {
         BlockPos pos = event.getPos();
         ItemStack stack = event.getItemStack();
         BlockState state = level.getBlockState(pos);
+        if (com.mrgregles.bsp_region_guard.arena.ArenaViewers.isWatchBlock(level, pos, state)
+                || state.getBlock() instanceof com.mrgregles.bsp_region_guard.block.InsuranceStandBlock) {
+            event.setUseItem(net.minecraftforge.eventbus.api.Event.Result.DENY); // audit: these open whatever is in hand (D272, D274)
+            return;
+        }
 
         // Banned blocks and items (D53): using the item in hand, placing it, or using the block clicked.
         if (!stack.isEmpty() && BannedBlocks.refuses(level, pos, BannedBlocks.Rule.USE, null, stack, player)) {
@@ -176,6 +181,10 @@ public final class BlockProtection {
     /** The flag for using a block, or {@code null} when the block does nothing special when clicked. */
     static StateFlag blockFlag(ServerLevel level, BlockPos pos, BlockState state) {
         var block = state.getBlock();
+        if (com.mrgregles.bsp_region_guard.arena.ArenaViewers.isWatchBlock(level, pos, state)
+                || block instanceof com.mrgregles.bsp_region_guard.block.InsuranceStandBlock) {
+            return null; // D272: anyone may use an Arena Viewer or a viewing sign; D274: and an Insurance Stand
+        }
         if (block instanceof BedBlock) {
             return Flags.SLEEP;
         }

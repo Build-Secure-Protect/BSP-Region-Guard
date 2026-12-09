@@ -93,7 +93,7 @@ public final class RegionSync {
                 boolean forSale = r.type() == RegionType.PLOT_FOR_SALE || r.type() == RegionType.OPEN_FOR_BUYING;
                 list.add(new RegionListPacket.Summary(r.id(), r.name(), r.type().key(), r.priority(), r.parentId(), r.bounds(),
                         r.owners().size(), r.members().size(), r.flags().size(),
-                        forSale ? com.mrgregles.bsp_region_guard.claim.PlotLook.of(r) : null, forSale ? priceLine(r) : ""));
+                        forSale ? com.mrgregles.bsp_region_guard.claim.PlotLook.of(r) : null, forSale ? priceLine(r) : "", r.shape().key()));
             }
         }
         return list;
@@ -122,7 +122,7 @@ public final class RegionSync {
         List<RegionListPacket.Summary> list = new ArrayList<>();
         for (Region r : view.regions().values()) {
             list.add(new RegionListPacket.Summary(r.id(), r.name(), r.type().key(), r.priority(), r.parentId(), r.bounds(),
-                    r.owners().size(), r.members().size(), r.flags().size()));
+                    r.owners().size(), r.members().size(), r.flags().size(), null, "", r.shape().key()));
         }
         RegionNetwork.sendTo(player, new RegionListPacket(player.serverLevel().dimension().location(), list, select, false, view.server(), RemoteViews.servers(), true));
     }
@@ -221,6 +221,11 @@ public final class RegionSync {
         if (view == null && (r.type() == RegionType.MINE || r.typeData().contains(com.mrgregles.bsp_region_guard.mine.MineData.FILL))) {
             mineDetail(store, r, data);
         }
+        if (view == null) { // another server's arena: its battle is not this server's (audit 2026-12-06)
+            arenaDetail(player.server, r, data);
+        } else {
+            data.keySet().removeIf(k -> k.startsWith("arena") || k.startsWith("ins") || k.startsWith("raid")); // audit: insurance (players' carried items) never goes out
+        }
         if (!r.isGlobal() && view == null) {
             String tier = com.mrgregles.bsp_region_guard.claim.Prices.tier(r);
             data.put("currency", tier == null ? "pieces" : tier);
@@ -301,6 +306,201 @@ public final class RegionSync {
         data.put("hasSpawn", String.valueOf(com.mrgregles.bsp_region_guard.mine.MineData.spawn(r) != null));
         data.put("backWarp", com.mrgregles.bsp_region_guard.mine.MineData.backWarp(r));
         data.put("hasShell", String.valueOf(store.has(r.id() + "_shell")));
+    }
+
+    /**
+     * An arena's settings and battle for the ARENA tab and the battle panel: {@code arena.shape}, {@code arena.radius},
+     * {@code arena.exit} ("x y z", empty for none), {@code arena.length} and {@code arena.left} (seconds; left is 0
+     * without a battle), {@code arena.pvp}, {@code arena.combatlog} (on/off), {@code arena.logintime} (seconds) and
+     * {@code arena.fighters} ("name:status:seconds" joined by ';'; status in, died, out, late or crashed; seconds left to
+     * come back for late, else -1). The raw type data keys are left out.
+     */
+    private static int parseIntOr(String s, int or) {
+        try {
+            return Integer.parseInt(s.trim());
+        } catch (NumberFormatException e) {
+            return or;
+        }
+    }
+
+    public static void arenaDetail(net.minecraft.server.MinecraftServer server, Region r, Map<String, String> data) {
+        data.remove(com.mrgregles.bsp_region_guard.arena.Arenas.EXIT);
+        data.remove(com.mrgregles.bsp_region_guard.arena.Arenas.LENGTH);
+        data.remove(com.mrgregles.bsp_region_guard.arena.Arenas.RUNNING);
+        data.remove(com.mrgregles.bsp_region_guard.arena.Arenas.BEFORE);
+        data.remove(com.mrgregles.bsp_region_guard.arena.Arenas.COMBAT_LOG);
+        data.remove(com.mrgregles.bsp_region_guard.arena.Arenas.LOGIN_TIME);
+        data.remove(com.mrgregles.bsp_region_guard.arena.ArenaCameras.CAMERAS);
+        data.remove(com.mrgregles.bsp_region_guard.arena.ArenaViewers.VIEWERS);
+        data.remove(com.mrgregles.bsp_region_guard.arena.ArenaViewers.SIGNS);
+        data.remove(com.mrgregles.bsp_region_guard.arena.ArenaInsurance.TIERS);
+        data.remove(com.mrgregles.bsp_region_guard.arena.ArenaInsurance.COVER); // holds what players carried: never to clients
+        data.remove(com.mrgregles.bsp_region_guard.arena.ArenaInsurance.STANDS);
+        data.remove(com.mrgregles.bsp_region_guard.arena.ArenaStructures.PINS); // E6: the planner has its own packet
+        data.remove(com.mrgregles.bsp_region_guard.arena.ArenaTerrain.NEXT_SEED);
+        for (String k : List.of(com.mrgregles.bsp_region_guard.arena.ArenaUse.PROFILES, com.mrgregles.bsp_region_guard.arena.ArenaUse.PICK,
+                com.mrgregles.bsp_region_guard.arena.ArenaUse.NEXT, com.mrgregles.bsp_region_guard.arena.ArenaUse.GROWN, com.mrgregles.bsp_region_guard.arena.ArenaUse.GROWN_AT)) {
+            data.remove(k);
+        }
+        if (r.type() != RegionType.ARENA) {
+            return;
+        }
+        data.put("arena.shape", r.shape().key());
+        data.put("arena.radius", r.hasCorners() ? String.valueOf(com.mrgregles.bsp_region_guard.region.RegionShape.radiusOf(r.bounds())) : "0");
+        var exit = com.mrgregles.bsp_region_guard.arena.Arenas.exit(r);
+        data.put("arena.exit", exit == null ? "" : Math.round(exit.x()) + " " + Math.round(exit.y()) + " " + Math.round(exit.z()));
+        data.put("arena.length", String.valueOf(com.mrgregles.bsp_region_guard.arena.Arenas.length(r)));
+        data.put("arena.left", String.valueOf(com.mrgregles.bsp_region_guard.arena.Arenas.secondsLeft(server, r)));
+        data.put("arena.pvp", r.flag(com.mrgregles.bsp_region_guard.flag.Flags.PVP) == com.mrgregles.bsp_region_guard.flag.State.ALLOW ? "on" : "off");
+        data.put("arena.combatlog", com.mrgregles.bsp_region_guard.arena.Arenas.combatLog(r) ? "on" : "off");
+        data.put("arena.logintime", String.valueOf(com.mrgregles.bsp_region_guard.arena.Arenas.loginTime(r)));
+        // terrain (D224): the ticked profiles, rotate or random, the next and the last grown, and progress while regrowing
+        List<String> tickedNames = new ArrayList<>();
+        for (String id : com.mrgregles.bsp_region_guard.arena.ArenaUse.ticked(r)) {
+            var p = com.mrgregles.bsp_region_guard.arena.ArenaProfiles.get(id);
+            tickedNames.add(p == null ? id + " (missing)" : p.name());
+        }
+        data.put("arena.ticked", String.join(", ", tickedNames));
+        data.put("arena.pick", com.mrgregles.bsp_region_guard.arena.ArenaUse.random(r) ? "random" : "rotate");
+        data.put("arena.next", com.mrgregles.bsp_region_guard.arena.ArenaUse.nextName(r));
+        String grownId = r.typeData().getString(com.mrgregles.bsp_region_guard.arena.ArenaUse.GROWN);
+        var grown = grownId.isEmpty() ? null : com.mrgregles.bsp_region_guard.arena.ArenaProfiles.get(grownId);
+        data.put("arena.grown", grown != null ? grown.name() : grownId);
+        long at = r.typeData().getLong(com.mrgregles.bsp_region_guard.arena.ArenaUse.GROWN_AT);
+        data.put("arena.grownAgo", at == 0 ? "-1" : String.valueOf(Math.max(0, (System.currentTimeMillis() - at) / 60000)));
+        data.put("arena.regrow", String.valueOf(com.mrgregles.bsp_region_guard.arena.ArenaTerrain.progress(r)));
+        // podium and winners' line (D265, D266, D281)
+        for (int i = 1; i <= 3; i++) {
+            var spot = com.mrgregles.bsp_region_guard.arena.ArenaPodium.spot(r, i);
+            data.put("arena.podium" + i, spot == null ? "" : Math.round(spot.x()) + " " + Math.round(spot.y()) + " " + Math.round(spot.z()));
+            data.remove(com.mrgregles.bsp_region_guard.arena.ArenaPodium.SPOT + i);
+        }
+        data.put("arena.announce", com.mrgregles.bsp_region_guard.arena.ArenaPodium.announce(r).key());
+        data.put("arena.network", String.valueOf(com.mrgregles.bsp_region_guard.arena.ArenaPodium.networkOn()));
+        data.remove(com.mrgregles.bsp_region_guard.arena.ArenaPodium.ANNOUNCE);
+        // the sky timer (E2)
+        data.put("arena.sky", com.mrgregles.bsp_region_guard.arena.ArenaSky.on(r) ? "on" : "off");
+        data.put("arena.skyStyle", com.mrgregles.bsp_region_guard.arena.ArenaSky.style(r).key());
+        data.put("arena.skyHeight", String.valueOf(com.mrgregles.bsp_region_guard.arena.ArenaSky.height(r)));
+        data.put("arena.skyEast", String.valueOf(com.mrgregles.bsp_region_guard.arena.ArenaSky.east(r)));
+        data.put("arena.skySouth", String.valueOf(com.mrgregles.bsp_region_guard.arena.ArenaSky.south(r)));
+        data.put("arena.skySize", String.valueOf(com.mrgregles.bsp_region_guard.arena.ArenaSky.size(r)));
+        for (String k : List.of(com.mrgregles.bsp_region_guard.arena.ArenaSky.ON, com.mrgregles.bsp_region_guard.arena.ArenaSky.STYLE,
+                com.mrgregles.bsp_region_guard.arena.ArenaSky.HEIGHT, com.mrgregles.bsp_region_guard.arena.ArenaSky.EAST,
+                com.mrgregles.bsp_region_guard.arena.ArenaSky.SOUTH, com.mrgregles.bsp_region_guard.arena.ArenaSky.SIZE)) {
+            data.remove(k);
+        }
+        // cameras, viewers and signs (E3): "name|x y z|facing|yaw" joined by ';' (names hold neither), and the linked line
+        StringBuilder cams = new StringBuilder();
+        for (var c : com.mrgregles.bsp_region_guard.arena.ArenaCameras.list(r)) {
+            cams.append(cams.length() == 0 ? "" : ";").append(c.name()).append('|').append(c.where()).append('|').append(c.facing())
+                    .append('|').append(Math.round(c.spot().yaw()));
+        }
+        data.put("arena.cameras", cams.toString());
+        data.put("arena.viewers", String.valueOf(com.mrgregles.bsp_region_guard.arena.ArenaViewers.spots(r, com.mrgregles.bsp_region_guard.arena.ArenaViewers.VIEWERS).size()));
+        data.put("arena.signs", String.valueOf(com.mrgregles.bsp_region_guard.arena.ArenaViewers.spots(r, com.mrgregles.bsp_region_guard.arena.ArenaViewers.SIGNS).size()));
+        // insurance (E4): "name|percent|price|pieces or coins" joined by ';' (names hold neither), stands, and who is covered as "name:tier:next or live"
+        StringBuilder tiers = new StringBuilder();
+        for (var t : com.mrgregles.bsp_region_guard.arena.ArenaInsurance.tiers(r)) {
+            tiers.append(tiers.length() == 0 ? "" : ";").append(t.name()).append('|').append(t.percent()).append('|').append(t.price()).append('|').append(t.coins() ? "coins" : "pieces");
+        }
+        data.put("arena.insTiers", tiers.toString());
+        data.put("arena.insStands", String.valueOf(com.mrgregles.bsp_region_guard.arena.ArenaViewers.spots(r, com.mrgregles.bsp_region_guard.arena.ArenaInsurance.STANDS).size()));
+        StringBuilder covered = new StringBuilder();
+        for (var c : com.mrgregles.bsp_region_guard.arena.ArenaInsurance.covers(r)) {
+            covered.append(covered.length() == 0 ? "" : ";").append(c.name()).append(':').append(c.tier().name()).append(':').append(c.active() ? "live" : "next");
+        }
+        data.put("arena.insCovered", covered.toString());
+        var battle = com.mrgregles.bsp_region_guard.arena.Arenas.battle(r);
+        StringBuilder fighters = new StringBuilder();
+        if (battle != null) {
+            for (UUID u : battle.fighters()) {
+                ServerPlayer p = com.mrgregles.bsp_region_guard.arena.Arenas.online(server, u);
+                var away = p == null ? com.mrgregles.bsp_region_guard.arena.Arenas.away(u) : null;
+                String name = p != null ? p.getGameProfile().getName() : away != null ? away.name()
+                        : server.getProfileCache() == null ? u.toString().substring(0, 8)
+                        : server.getProfileCache().get(u).map(com.mojang.authlib.GameProfile::getName).orElse(u.toString().substring(0, 8));
+                // in, died, out (logged out, nothing due), late:<seconds left to come back> (D243), crashed (D244)
+                String status = battle.dead().contains(u) ? "died" : p != null ? "in" : "out";
+                int back = -1;
+                if (away != null && away.crashed()) {
+                    status = "crashed";
+                } else if (away != null && away.penalty()) {
+                    status = "late";
+                    back = (int) Math.max(0, com.mrgregles.bsp_region_guard.arena.Arenas.loginTime(r) - (System.currentTimeMillis() - away.outAt()) / 1000);
+                }
+                fighters.append(fighters.length() == 0 ? "" : ";").append(name).append(':').append(status).append(':').append(back);
+            }
+        }
+        data.put("arena.fighters", fighters.toString());
+        raidDetail(server, r, data);
+    }
+
+    /**
+     * Extraction mode for the EXTRACTION page (13C, X4): {@code arena.mode} (pvp or extraction); for extraction arenas the
+     * settings ({@code arena.raidMin}, {@code raidMax}, {@code raidAuto}, {@code raidEvery}, {@code raidRegrow},
+     * {@code raidSpread}, {@code raidOpenAfter}, {@code raidOpenMode}), the points ({@code arena.raidPoints} as
+     * "kind|number|x|z|state" joined by ';', state closed, open, busy or bad for one the last growth couldn't place), the
+     * sign-ups, the starts ({@code raidStartsIn}, {@code raidAutoIn}: seconds or -1), the raiders as "name:how:used:slots"
+     * (how: in, away, out, died, missing, crashed, stopped) and who is extracting as "name|kind|number". Raw keys stay out.
+     */
+    public static void raidDetail(net.minecraft.server.MinecraftServer server, Region r, Map<String, String> data) {
+        for (String k : List.of(com.mrgregles.bsp_region_guard.arena.Raids.MODE, com.mrgregles.bsp_region_guard.arena.Raids.MIN, com.mrgregles.bsp_region_guard.arena.Raids.MAX,
+                com.mrgregles.bsp_region_guard.arena.Raids.AUTO, com.mrgregles.bsp_region_guard.arena.Raids.EVERY, com.mrgregles.bsp_region_guard.arena.Raids.REGROW,
+                com.mrgregles.bsp_region_guard.arena.Raids.SPREAD, com.mrgregles.bsp_region_guard.arena.Extraction.OPEN_AFTER, com.mrgregles.bsp_region_guard.arena.Extraction.OPEN_MODE,
+                com.mrgregles.bsp_region_guard.arena.RaidPoints.POINTS, com.mrgregles.bsp_region_guard.arena.RaidPoints.PLACED)) {
+            data.remove(k);
+        }
+        boolean extraction = com.mrgregles.bsp_region_guard.arena.Raids.isExtraction(r);
+        data.put("arena.mode", extraction ? "extraction" : "pvp");
+        if (!extraction) {
+            return;
+        }
+        data.put("arena.raidMin", String.valueOf(com.mrgregles.bsp_region_guard.arena.Raids.min(r)));
+        data.put("arena.raidMax", String.valueOf(com.mrgregles.bsp_region_guard.arena.Raids.max(r)));
+        data.put("arena.raidAuto", com.mrgregles.bsp_region_guard.arena.Raids.auto(r) ? "on" : "off");
+        data.put("arena.raidEvery", String.valueOf(com.mrgregles.bsp_region_guard.arena.Raids.every(r)));
+        data.put("arena.raidRegrow", com.mrgregles.bsp_region_guard.arena.Raids.regrow(r) ? "on" : "off");
+        data.put("arena.raidSpread", String.valueOf(com.mrgregles.bsp_region_guard.arena.Raids.spread(r)));
+        data.put("arena.raidOpenAfter", String.valueOf(com.mrgregles.bsp_region_guard.arena.Extraction.openAfter(r)));
+        data.put("arena.raidOpenMode", com.mrgregles.bsp_region_guard.arena.Extraction.random(r) ? "random" : "all");
+        // the points: as set, with how the last growth placed them and how the running raid has them
+        var points = com.mrgregles.bsp_region_guard.arena.RaidPoints.list(r);
+        var placed = com.mrgregles.bsp_region_guard.arena.RaidPoints.placed(r);
+        var openings = com.mrgregles.bsp_region_guard.arena.Extraction.openings(r);
+        StringBuilder pts = new StringBuilder();
+        for (int i = 0; i < points.size(); i++) {
+            var p = points.get(i);
+            int x = p.x(), z = p.z();
+            String state = "closed";
+            for (var d : placed) {
+                if (d.point() == i && d.kind().equals(p.kind())) { // audit X7: as the planner matches them
+                    if (!d.fits()) {
+                        state = "bad";
+                    } else {
+                        x = d.pos().getX();
+                        z = d.pos().getZ();
+                    }
+                }
+            }
+            for (var o : openings) {
+                if (o.at().point() == i && o.isOpen() && !state.equals("bad")) {
+                    state = com.mrgregles.bsp_region_guard.arena.Extraction.busy(r, o) ? "busy" : "open";
+                }
+            }
+            pts.append(pts.length() == 0 ? "" : ";").append(p.kind()).append('|').append(i + 1).append('|').append(x).append('|').append(z).append('|').append(state);
+        }
+        data.put("arena.raidPoints", pts.toString());
+        data.put("arena.raidSignups", String.join(",", com.mrgregles.bsp_region_guard.arena.Raids.signups(r)));
+        data.put("arena.raidStartsIn", String.valueOf(com.mrgregles.bsp_region_guard.arena.Raids.secondsToStart(server, r)));
+        data.put("arena.raidAutoIn", String.valueOf(com.mrgregles.bsp_region_guard.arena.Raids.secondsToAutoStart(server, r)));
+        StringBuilder raiders = new StringBuilder();
+        for (var rd : com.mrgregles.bsp_region_guard.arena.Raids.raidersOf(r)) {
+            String how = !rd.how().isEmpty() ? rd.how() : rd.away() ? "away" : "in";
+            raiders.append(raiders.length() == 0 ? "" : ";").append(rd.name()).append(':').append(how).append(':').append(rd.used()).append(':').append(rd.slots());
+        }
+        data.put("arena.raiders", raiders.toString());
+        data.put("arena.raidExtracting", String.join(";", com.mrgregles.bsp_region_guard.arena.Extraction.extracting(server, r)));
     }
 
     /**
@@ -474,7 +674,7 @@ public final class RegionSync {
                     return "Region wand given.";
                 }
                 case RegionActionPacket.CREATE -> {
-                    RegionEdits.Result made = RegionEdits.create(level, a, RegionEdits.selectionIn(player), 0);
+                    RegionEdits.Result made = RegionEdits.create(player, a, 0, false);
                     Region created = made.ok() ? store.get(Region.validateId(a)) : null;
                     if (created != null) {
                         sendList(player, created.id(), false);
@@ -494,6 +694,10 @@ public final class RegionSync {
             }
             String message = edit(player, level, store, r, msg.action(), a, b);
             Region after = store.get(r.id());
+            if (after != null && after.type() == RegionType.ARENA && (msg.action().startsWith("arena-profile-")
+                    || msg.action().equals(RegionActionPacket.ARENA_USE) || msg.action().equals(RegionActionPacket.ARENA_PICK))) {
+                ArenaProfilesPacket.send(player, after, false, false); // the profile screen shows the change
+            }
             if (after == null && msg.action().equals(RegionActionPacket.RENAME)) {
                 after = store.get(Region.idFor(a)); // B16: renamed along with its id; the screen follows it
             }
@@ -513,7 +717,7 @@ public final class RegionSync {
             RegionActionPacket.PRIORITY, RegionActionPacket.PARENT, RegionActionPacket.TYPE, RegionActionPacket.RENAME, RegionActionPacket.MINE_ADD,
             RegionActionPacket.MINE_INTERVAL, RegionActionPacket.TRIGGER_REMOVE, RegionActionPacket.SET_DATA, RegionActionPacket.EDGE_REFRESH,
             RegionActionPacket.RESIZE, RegionActionPacket.VFILL, RegionActionPacket.CORNERS, RegionActionPacket.PLOTS_PVP,
-            RegionActionPacket.LIST_FLAG, RegionActionPacket.BUYER_FLAG);
+            RegionActionPacket.LIST_FLAG, RegionActionPacket.BUYER_FLAG, RegionActionPacket.ARENA_USE, RegionActionPacket.ARENA_PICK);
 
     /** One edit from the screen, through the same {@link RegionEdits} the commands use. */
     @Nullable
@@ -540,7 +744,7 @@ public final class RegionSync {
             case RegionActionPacket.TYPE -> RegionEdits.type(level, store, r, a);
             case RegionActionPacket.RENAME -> RegionEdits.rename(store, r, a);
             case RegionActionPacket.DELETE -> RegionEdits.remove(store, r);
-            case RegionActionPacket.REDEFINE -> RegionEdits.redefine(level, store, r, RegionEdits.selectionIn(player));
+            case RegionActionPacket.REDEFINE -> RegionEdits.redefine(player, r);
             case RegionActionPacket.RESIZE -> RegionEdits.resize(level, store, r, a);
             case RegionActionPacket.VFILL -> RegionEdits.verticalFill(level, store, r);
             case RegionActionPacket.CORNERS -> {
@@ -560,6 +764,108 @@ public final class RegionSync {
             case RegionActionPacket.MINE_RESET -> RegionEdits.mineReset(level, store, r);
             case RegionActionPacket.MINE_BACKWARP -> RegionEdits.mineBackWarp(store, r, a);
             case RegionActionPacket.MINE_FILL -> RegionEdits.mineFill(store, r, b, a);
+            case RegionActionPacket.ARENA_MAKE -> RegionEdits.type(level, store, r, "arena");
+            case RegionActionPacket.ARENA_START -> {
+                Integer seconds = a.isBlank() ? null : com.mrgregles.bsp_region_guard.arena.Arenas.parseLength(a);
+                yield !a.isBlank() && seconds == null ? new RegionEdits.Result(false, "Battle time: 10m, 90s, 5:30 or minutes, up to 24 hours.")
+                        : com.mrgregles.bsp_region_guard.arena.Arenas.start(level, store, r, seconds);
+            }
+            case RegionActionPacket.ARENA_STOP -> com.mrgregles.bsp_region_guard.arena.Arenas.stop(level, store, r);
+            case RegionActionPacket.ARENA_PVP -> com.mrgregles.bsp_region_guard.arena.Arenas.pvp(store, r, a.equalsIgnoreCase("on"));
+            case RegionActionPacket.ARENA_EXIT -> switch (a) {
+                case "clear" -> com.mrgregles.bsp_region_guard.arena.Arenas.setExit(store, r, null);
+                case "go" -> com.mrgregles.bsp_region_guard.arena.Arenas.goToExit(player, r);
+                default -> com.mrgregles.bsp_region_guard.arena.Arenas.setExit(store, r,
+                        com.mrgregles.bsp_region_guard.flag.FlagLocation.of(player.serverLevel(), player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot()));
+            };
+            case RegionActionPacket.ARENA_SHAPE -> RegionEdits.arenaShape(store, r, a);
+            case RegionActionPacket.ARENA_COMBATLOG -> com.mrgregles.bsp_region_guard.arena.Arenas.setCombatLog(store, r, a.equalsIgnoreCase("on"));
+            case RegionActionPacket.ARENA_LOGINTIME -> {
+                Integer seconds = com.mrgregles.bsp_region_guard.arena.Arenas.parseLength(a);
+                yield seconds == null ? new RegionEdits.Result(false, "Login time: 3:00, 3m, 90s or minutes, up to 24 hours.")
+                        : com.mrgregles.bsp_region_guard.arena.Arenas.setLoginTime(store, r, seconds);
+            }
+            case RegionActionPacket.ARENA_CRASHED -> com.mrgregles.bsp_region_guard.arena.Arenas.markCrashed(a);
+            case RegionActionPacket.ARENA_REGEN -> {
+                RegionEdits.Result done = com.mrgregles.bsp_region_guard.arena.ArenaTerrain.regen(level, store, r, a.isBlank() ? null : a, player);
+                if (!done.ok() && r.type() == RegionType.ARENA && com.mrgregles.bsp_region_guard.arena.ArenaUse.ticked(r).isEmpty()) {
+                    ArenaProfilesPacket.send(player, r, true, true); // mock-up default 7: nothing ticked opens PROFILES
+                }
+                yield done;
+            }
+            case RegionActionPacket.ARENA_PROFILES -> {
+                if (r.type() != RegionType.ARENA) {
+                    yield new RegionEdits.Result(false, r.id() + " is not an arena.");
+                }
+                ArenaProfilesPacket.send(player, r, a.equals("open"), a.equals("open"));
+                yield new RegionEdits.Result(true, "");
+            }
+            case RegionActionPacket.ARENA_PODIUM -> {
+                String[] parts = a.trim().split("\\s+");
+                int place;
+                try {
+                    place = Integer.parseInt(parts[0]);
+                } catch (NumberFormatException e) {
+                    yield new RegionEdits.Result(false, "Podium places are 1, 2 and 3.");
+                }
+                String what = parts.length > 1 ? parts[1] : "set";
+                yield switch (what) {
+                    case "clear" -> com.mrgregles.bsp_region_guard.arena.ArenaPodium.setSpot(store, r, place, null);
+                    case "go" -> com.mrgregles.bsp_region_guard.arena.ArenaPodium.goTo(player, r, place);
+                    default -> com.mrgregles.bsp_region_guard.arena.ArenaPodium.setSpot(store, r, place,
+                            com.mrgregles.bsp_region_guard.flag.FlagLocation.of(player.serverLevel(), player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot()));
+                };
+            }
+            case RegionActionPacket.ARENA_ANNOUNCE -> com.mrgregles.bsp_region_guard.arena.ArenaPodium.setAnnounce(store, r, a);
+            case RegionActionPacket.ARENA_SKY -> com.mrgregles.bsp_region_guard.arena.ArenaSky.set(store, r, a);
+            case RegionActionPacket.ARENA_MODE -> com.mrgregles.bsp_region_guard.arena.Raids.setMode(level, store, r, a.equalsIgnoreCase("extraction"));
+            case RegionActionPacket.ARENA_RAID -> {
+                String[] parts = a.trim().split("\\s+", 2);
+                yield parts.length < 2 ? new RegionEdits.Result(false, "A setting and a value.") : com.mrgregles.bsp_region_guard.arena.Raids.set(store, r, parts[0], parts[1]);
+            }
+            case RegionActionPacket.ARENA_CAMERA -> {
+                String[] parts = a.trim().split("\\s+", 2);
+                String rest = parts.length > 1 ? parts[1] : "";
+                yield switch (parts[0]) {
+                    case "add" -> com.mrgregles.bsp_region_guard.arena.ArenaCameras.add(level, store, r,
+                            com.mrgregles.bsp_region_guard.flag.FlagLocation.of(player.serverLevel(), player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot()),
+                            rest.isBlank() ? null : rest);
+                    case "del" -> com.mrgregles.bsp_region_guard.arena.ArenaCameras.delete(level, store, r, rest);
+                    case "go" -> com.mrgregles.bsp_region_guard.arena.ArenaCameras.goTo(player, r, rest);
+                    case "rename" -> com.mrgregles.bsp_region_guard.arena.ArenaCameras.rename(store, r, rest, b);
+                    default -> new RegionEdits.Result(false, "Cameras: add, del, go or rename.");
+                };
+            }
+            case RegionActionPacket.ARENA_SIGN -> com.mrgregles.bsp_region_guard.arena.ArenaViewers.linkSign(player, store, r);
+            case RegionActionPacket.ARENA_INSURANCE -> {
+                String[] parts = a.trim().split("\\s+");
+                int n = parts.length > 1 ? parseIntOr(parts[1], -1) : -1;
+                yield switch (parts[0]) {
+                    case "add" -> com.mrgregles.bsp_region_guard.arena.ArenaInsurance.addTier(level, store, r);
+                    case "del" -> com.mrgregles.bsp_region_guard.arena.ArenaInsurance.deleteTier(level, store, r, n);
+                    case "name" -> com.mrgregles.bsp_region_guard.arena.ArenaInsurance.setTier(level, store, r, n, "name", b);
+                    case "percent", "price", "currency" -> com.mrgregles.bsp_region_guard.arena.ArenaInsurance.setTier(level, store, r, n, parts[0],
+                            parts.length > 2 ? parts[2] : "");
+                    default -> new RegionEdits.Result(false, "Insurance: add, del, name, percent, price or currency.");
+                };
+            }
+            case RegionActionPacket.ARENA_PROFILE_NEW -> com.mrgregles.bsp_region_guard.arena.ArenaProfileEdits.create(a);
+            case RegionActionPacket.ARENA_PROFILE_COPY -> com.mrgregles.bsp_region_guard.arena.ArenaProfileEdits.copy(a, b);
+            case RegionActionPacket.ARENA_PROFILE_DELETE -> com.mrgregles.bsp_region_guard.arena.ArenaProfileEdits.delete(a);
+            case RegionActionPacket.ARENA_PROFILE_SET -> com.mrgregles.bsp_region_guard.arena.ArenaProfileEdits.set(player.server, a, b);
+            case RegionActionPacket.ARENA_PICK -> com.mrgregles.bsp_region_guard.arena.ArenaUse.pick(store, r, a.equalsIgnoreCase("random"));
+            case RegionActionPacket.ARENA_USE -> com.mrgregles.bsp_region_guard.arena.ArenaUse.use(store, r, a, b.equalsIgnoreCase("on"));
+            case RegionActionPacket.ARENA_HEIGHT -> {
+                String[] parts = a.trim().split("[\\s,]+");
+                if (parts.length != 2) {
+                    yield new RegionEdits.Result(false, "Give the bottom and the top: two whole numbers.");
+                }
+                try {
+                    yield RegionEdits.height(level, store, r, Integer.parseInt(parts[0]), Integer.parseInt(parts[1]));
+                } catch (NumberFormatException e) {
+                    yield new RegionEdits.Result(false, "Heights are whole numbers.");
+                }
+            }
             case RegionActionPacket.TRIGGER_ADD -> RegionEdits.addTrigger(player, store, r, a, b);
             case RegionActionPacket.TRIGGER_REMOVE -> RegionEdits.removeTrigger(store, r, Integer.parseInt(a));
             case RegionActionPacket.SET_DATA -> setData(level, store, r, a, b);

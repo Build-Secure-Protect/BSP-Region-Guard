@@ -33,7 +33,11 @@ public class RegionScreen extends HoloScreen {
     static final int W = 420, H = 236;
     static final int BG = 0xF010151C, INSET = 0xFF0C0E12, LINE = 0xFF2A2F3A, TQ = 0xFF19D3B0, VIO = 0xFFB58CFF, GOLD = 0xFFFFD23A,
             BAD = 0xFFFF6B5C, TEXT = 0xFFE6EAF2, MUTED = 0xFF9AA3B5;
-    private static final String[] TABS = {"MAP", "FLAGS", "ACCESS", "RANKS", "SALE", "MINE", "TELEPORT", "INFO", "BORDER", "BANNED"};
+    private static final String[] TABS = {"MAP", "FLAGS", "ACCESS", "RANKS", "SALE", "MINE", "TELEPORT", "INFO", "BORDER", "BANNED", "ARENA"};
+    /** The ARENA tab (D254) sits after MINE in the row; its number is last so the others keep theirs. */
+    static final int ARENA_TAB = 10;
+    private static final int[] TAB_ORDER = {0, 1, 2, 3, 4, 5, ARENA_TAB, 6, 7, 8, 9};
+    static final int RED = 0xFFFF5A5A, WARN = 0xFFFFB03A, HINT = 0xFF6F7788, DIM = 0xFF474D59, DIM_LINE = 0xFF222731;
     /** BANNED opens the banned blocks editor (D56) rather than drawing in the pane. */
     private static final int BANNED_TAB = 9;
     /** The BORDER tab is the last one and only shown for the world default. */
@@ -68,7 +72,8 @@ public class RegionScreen extends HoloScreen {
         }
     }
 
-    private enum Input { NONE, NEW_ID, FLAG_VALUE, PLAYER, RANK, PARENT, NAME, TELEPORT_MESSAGE, DATA, MINE_BLOCK, MINE_INTERVAL, MINE_SHELL, MINE_BACKWARP, TRIGGER, BORDER, WIPE_CODE }
+    private enum Input { NONE, NEW_ID, FLAG_VALUE, PLAYER, RANK, PARENT, NAME, TELEPORT_MESSAGE, DATA, MINE_BLOCK, MINE_INTERVAL, MINE_SHELL, MINE_BACKWARP, TRIGGER, BORDER, WIPE_CODE,
+        ARENA_TIME }
 
     private String triggerCause = "enter";
     /** The edge whose "leads to" list is open on the BORDER tab, or null. */
@@ -352,6 +357,7 @@ public class RegionScreen extends HoloScreen {
             }
             case MINE_SHELL -> act(RegionActionPacket.MINE_SHELL, value.isEmpty() ? "5" : value);
             case MINE_BACKWARP -> act(RegionActionPacket.MINE_BACKWARP, value.isEmpty() ? "none" : value); // empty clears (D201)
+            case ARENA_TIME -> act(RegionActionPacket.ARENA_START, value); // Enter starts the battle with the time typed (D254)
             case WIPE_CODE -> send(new RegionActionPacket(RegionActionPacket.WIPE_CONFIRM, "", value, ""));
             case BORDER -> {
                 String[] parts = value.split("\\s+");
@@ -374,6 +380,7 @@ public class RegionScreen extends HoloScreen {
     static int typeColour(String type) {
         return switch (type) {
             case "claim" -> VIO & 0xFFFFFF;
+            case "arena" -> 0xFF5A5A;
             case "mine", "plot_for_sale", "open_for_buying" -> GOLD & 0xFFFFFF;
             case "global", "remote" -> MUTED & 0xFFFFFF;
             default -> TQ & 0xFFFFFF;
@@ -384,6 +391,7 @@ public class RegionScreen extends HoloScreen {
         return switch (type) {
             case "claim" -> "C";
             case "mine" -> "M";
+            case "arena" -> "A";
             case "plot_for_sale", "open_for_buying" -> "S";
             case "global" -> "W";
             case "remote" -> "R";
@@ -687,7 +695,7 @@ public class RegionScreen extends HoloScreen {
 
         boolean global = s.type().equals("global");
         // the world default can be neither sold nor a mine, so it shows BORDER instead of SALE and MINE (and the row fits)
-        if (global ? tab == 4 || tab == 5 : tab == BORDER_TAB) {
+        if (global ? tab == 4 || tab == 5 || tab == ARENA_TAB : tab == BORDER_TAB) {
             tab = 1;
         }
         if (tab == 0 && !remote()) {
@@ -695,8 +703,8 @@ public class RegionScreen extends HoloScreen {
         }
         List<Integer> visible = new ArrayList<>();
         int textWidth = 0;
-        for (int i = 0; i < TABS.length; i++) {
-            if (global ? i == 4 || i == 5 : i == BORDER_TAB) {
+        for (int i : TAB_ORDER) {
+            if (global ? i == 4 || i == 5 || i == ARENA_TAB : i == BORDER_TAB) {
                 continue;
             }
             if (remote() && i != 0 && i != 1 && i != 7) {
@@ -749,6 +757,7 @@ public class RegionScreen extends HoloScreen {
             case 4 -> drawSale(g, x, y, s, d);
             case 5 -> drawMine(g, x, y, s, d);
             case 6 -> drawTeleport(g, x, y, d);
+            case ARENA_TAB -> drawArena(g, x, y, s, d);
             case BORDER_TAB -> drawBorder(g, x, y, d);
             default -> drawInfo(g, x, y, s, d);
         }
@@ -1470,6 +1479,167 @@ public class RegionScreen extends HoloScreen {
             button(g, px + 184, by, 36, 11, Tr.t("clear"), BAD, () -> act(RegionActionPacket.MINE_BACKWARP, "none"));
         }
         text(g, Tr.t("back_warp_hint"), px + 6, by + 13, 0xFF6F7788, 0.5f);
+    }
+
+    // ------------------------------------------------------------------ ARENA tab (D254, layout A: cards)
+
+    private static void card(GuiGraphics g, int x, int y, int w, int h) {
+        g.fill(x, y, x + w, y + h, 0xCC0C0E12);
+        frame(g, x, y, w, h, LINE);
+    }
+
+    /** A control that works from a later step (B2 or C): drawn dim, does nothing (D254). */
+    private void later(GuiGraphics g, int x, int y, int w, int h, String label) {
+        g.fill(x, y, x + w, y + h, INSET);
+        frame(g, x, y, w, h, DIM_LINE);
+        int tw = (int) (font.width(label) * 0.5f);
+        text(g, label, x + (w - tw) / 2, y + (int) ((h - 4) / 2f), DIM, 0.5f);
+    }
+
+    private int arenaRefresh;
+
+    /** While a battle runs on the ARENA tab, the fighters and the clock are asked for again every two seconds. */
+    @Override
+    public void tick() {
+        super.tick();
+        if (tab == ARENA_TAB && selected != null && ++arenaRefresh % 40 == 0) {
+            RegionDetailPacket d = detail();
+            if (d != null && (!"0".equals(d.data().getOrDefault("arena.left", "0")) || !"-1".equals(d.data().getOrDefault("arena.regrow", "-1")))) {
+                act(RegionActionPacket.SELECT, "");
+            }
+        }
+    }
+
+    /** A fighter's state as the tab and the battle panel show it. */
+    static String fighterState(ArenaView a, ArenaView.Fighter f) {
+        return switch (f.state()) {
+            case "died" -> Tr.t("arena.died");
+            case "late" -> Tr.t("arena.late", ArenaView.clock(a.backNow(f)));
+            case "crashed" -> Tr.t("arena.marked_crashed");
+            case "out" -> Tr.t("arena.logged_out");
+            default -> Tr.t("arena.fighting");
+        };
+    }
+
+    static int fighterColour(ArenaView.Fighter f) {
+        return switch (f.state()) {
+            case "died", "crashed" -> HINT;
+            case "late", "out" -> WARN;
+            default -> TQ;
+        };
+    }
+
+    private void drawArena(GuiGraphics g, int x, int y, RegionListPacket.Summary s, @Nullable RegionDetailPacket d) {
+        int px = x + PANE_X, cy = y + CONTENT_Y;
+        if (s.type().equals("global")) {
+            text(g, Tr.t("arena.world_default"), px + 6, cy + 6, MUTED, 0.75f);
+            return;
+        }
+        if (!s.type().equals("arena")) {
+            text(g, fit(Tr.t("arena.not"), paneW - 12, 0.6f), px + 6, cy + 6, MUTED, 0.6f);
+            text(g, fit(Tr.t("arena.not_hint"), paneW - 12, 0.5f), px + 6, cy + 14, HINT, 0.5f);
+            button(g, px + 6, cy + 26, 90, 12, Tr.t("arena.make"), RED, () -> act(RegionActionPacket.ARENA_MAKE, ""));
+            return;
+        }
+        if (d == null) {
+            return;
+        }
+        ArenaView a = ArenaView.of(d.data(), RegionClient.detailAt());
+        int colW = (paneW - 9) / 2, rightW = paneW - 9 - colW;
+        int lx = px + 3, rx = lx + colW + 3, top = cy + 3, bottom = cy + contentH - 3;
+
+        // BATTLE
+        int by = top;
+        card(g, lx, by, colW, 74);
+        text(g, Tr.t("arena.battle"), lx + 4, by + 4, GOLD, 0.6f);
+        String status = a.running() ? Tr.n("arena.running", a.fighters().size()) : Tr.t("arena.ready");
+        text(g, fit(status, colW - 40, 0.5f), lx + 36, by + 5, a.running() ? RED : HINT, 0.5f);
+        int left = a.leftNow();
+        String clock = ArenaView.clock(a.running() ? left : a.length());
+        text(g, clock, lx + 4, by + 14, a.running() ? RED : MUTED, 1.5f);
+        if (a.running()) {
+            text(g, Tr.t("arena.of", ArenaView.clock(a.length())), lx + 8 + (int) (font.width(clock) * 1.5f), by + 21, HINT, 0.5f);
+        }
+        int barW = colW - 8;
+        g.fill(lx + 4, by + 29, lx + 4 + barW, by + 32, 0xFF1A1F28);
+        if (a.running() && a.length() > 0) {
+            g.fill(lx + 4, by + 29, lx + 4 + (int) (barW * Math.min(1.0, left / (double) a.length())), by + 32, RED);
+        }
+        chip(g, lx + 4, by + 36, 30, 11, ArenaView.clock(a.length()), false, TEXT, 0.6f,
+                () -> openInput(Input.ARENA_TIME, ArenaView.clock(a.length()), Tr.t("arena.time_hint")));
+        button(g, lx + 37, by + 36, 30, 11, Tr.t("arena.start"), TQ, () -> act(RegionActionPacket.ARENA_START, ""));
+        button(g, lx + 70, by + 36, 28, 11, Tr.t("arena.stop"), BAD, () -> act(RegionActionPacket.ARENA_STOP, ""));
+        text(g, Tr.t("arena.pvp"), lx + 4, by + 52, GOLD, 0.5f);
+        chip(g, lx + 22, by + 50, 20, 9, Tr.t("arena.on"), a.pvp(), RED, 0.5f, () -> act(RegionActionPacket.ARENA_PVP, "on"));
+        chip(g, lx + 44, by + 50, 20, 9, Tr.t("arena.off"), !a.pvp(), TEXT, 0.5f, () -> act(RegionActionPacket.ARENA_PVP, "off"));
+        int half = (colW - 11) / 2;
+        chip(g, lx + 4, by + 62, half, 9, Tr.t("arena.open_panel"), true, VIO, 0.5f, () -> {
+            if (minecraft != null) {
+                minecraft.setScreen(new BattlePanelScreen(s.id(), this));
+            }
+        });
+        chip(g, lx + 7 + half, by + 62, colW - 11 - half, 9, Tr.t("settings.title"), true, GOLD, 0.5f, () -> {
+            if (minecraft != null) {
+                minecraft.setScreen(new ArenaSettingsScreen(s.id(), this));
+            }
+        });
+
+        // FIGHTERS
+        int fy = by + 77, fh = bottom - fy;
+        card(g, lx, fy, colW, fh);
+        text(g, Tr.t("arena.fighters"), lx + 4, fy + 4, GOLD, 0.6f);
+        text(g, fit(Tr.t("arena.fighters_hint"), colW - 50, 0.5f), lx + 46, fy + 5, HINT, 0.5f);
+        int rows = Math.max(0, (fh - 14) / 8), ry = fy + 13;
+        if (a.fighters().isEmpty()) {
+            text(g, fit(a.running() ? Tr.t("arena.no_fighters") : Tr.t("arena.no_battle"), colW - 8, 0.5f), lx + 4, ry, HINT, 0.5f);
+        }
+        for (int i = 0; i < a.fighters().size() && i < rows; i++) {
+            ArenaView.Fighter f = a.fighters().get(i);
+            if (i == rows - 1 && a.fighters().size() > rows) {
+                text(g, Tr.t("arena.more", a.fighters().size() - i), lx + 4, ry, HINT, 0.5f);
+                break;
+            }
+            boolean late = f.state().equals("late");
+            text(g, fit(f.name(), late ? colW / 3 : colW / 2, 0.5f), lx + 4, ry, TEXT, 0.5f);
+            String st = fighterState(a, f);
+            int colour = fighterColour(f);
+            int stx = lx + colW - 4 - (int) (font.width(st) * 0.5f) - (late ? 32 : 0);
+            text(g, st, stx, ry, colour, 0.5f);
+            if (late) { // D244: no penalty for a crash
+                String who = f.name();
+                chip(g, lx + colW - 34, ry - 2, 30, 8, Tr.t("arena.crashed"), false, WARN, 0.4f, () -> act(RegionActionPacket.ARENA_CRASHED, who));
+            }
+            ry += 8;
+        }
+
+        // AT A GLANCE (D293): the rest is on ARENA SETTINGS
+        card(g, rx, top, rightW, bottom - top);
+        text(g, Tr.t("settings.glance"), rx + 4, top + 4, GOLD, 0.6f);
+        java.util.Map<String, String> data = d.data();
+        int podium = 0;
+        for (int i = 1; i <= 3; i++) {
+            podium += data.getOrDefault("arena.podium" + i, "").isEmpty() ? 0 : 1;
+        }
+        Cuboid b = s.bounds();
+        String[] lines = {
+                Tr.t("settings.glance_shape", a.shape(), b == null || Region.noCorners(b) ? "-" : Tr.t("arena.height_range", b.minY(), b.maxY())),
+                a.exit().isEmpty() ? Tr.t("settings.glance_no_exit") : Tr.t("settings.glance_exit", a.exit()),
+                Tr.t("settings.glance_podium", podium),
+                a.combatLog() ? Tr.t("settings.glance_log", ArenaView.clock(a.loginTime())) : Tr.t("settings.glance_log_off"),
+                a.terrain().ticked().isEmpty() ? Tr.t("arena.none_ticked") : Tr.t("arena.ticked", a.terrain().ticked()),
+                a.terrain().regrow() >= 0 ? Tr.t("arena.regrowing", a.terrain().regrow() + "%") : ""};
+        int gy = top + 15;
+        for (String line : lines) {
+            if (!line.isEmpty() && gy < bottom - 18) {
+                text(g, fit(line, rightW - 8, 0.5f), rx + 4, gy, line.startsWith("Regrowing") ? GOLD : MUTED, 0.5f);
+                gy += 9;
+            }
+        }
+        chip(g, rx + 4, bottom - 15, rightW - 8, 11, Tr.t("settings.open"), true, GOLD, 0.6f, () -> {
+            if (minecraft != null) {
+                minecraft.setScreen(new ArenaSettingsScreen(s.id(), this));
+            }
+        });
     }
 
     /** An amount in this region's currency (D95): {@code 500 pieces} or {@code 5 gold coins}; {@code currency} null reads the detail's. */

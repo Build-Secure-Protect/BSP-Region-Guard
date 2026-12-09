@@ -49,7 +49,7 @@ public final class AdminApi implements RegionAdmin {
     }
 
     @FunctionalInterface
-    private interface Op {
+    interface Op {
         RegionEdits.Result apply(RegionStore store, Region r);
     }
 
@@ -69,7 +69,7 @@ public final class AdminApi implements RegionAdmin {
                 : fail(level == null ? "No world given." : "Region Guard's admin api runs on the server thread only: call it inside server.execute(...).");
     }
 
-    private static Result edit(ServerLevel level, String regionId, int expected, String actor, Op op) {
+    static Result edit(ServerLevel level, String regionId, int expected, String actor, Op op) {
         Result wrongThread = offThread(level);
         if (wrongThread != null) {
             return wrongThread;
@@ -99,7 +99,7 @@ public final class AdminApi implements RegionAdmin {
         return new Result(res.ok(), false, res.message(), after == null ? null : after.id(), after == null ? -1 : after.editVersion());
     }
 
-    private static void log(ServerLevel level, String actor, String message) {
+    static void log(ServerLevel level, String actor, String message) {
         BSPRegionGuard.LOGGER.info("Region api, {} in {}: {}", actor == null || actor.isBlank() ? "(no name)" : actor, level.dimension().location(), message);
     }
 

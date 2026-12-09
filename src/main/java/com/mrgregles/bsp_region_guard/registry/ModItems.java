@@ -14,6 +14,8 @@ public final class ModItems {
     public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, BSPRegionGuard.MODID);
 
     public static final RegistryObject<Item> REGION_WAND = ITEMS.register("region_wand", RegionWandItem::new);
+    /** Extraction mode (D410, D420): opens a secret door in the raid it was found in. */
+    public static final RegistryObject<Item> RAID_KEY = ITEMS.register("raid_key", com.mrgregles.bsp_region_guard.item.RaidKeyItem::new);
 
     private ModItems() {
     }

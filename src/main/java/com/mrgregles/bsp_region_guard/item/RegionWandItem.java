@@ -47,8 +47,9 @@ public final class RegionWandItem extends Item {
         }
         if (context.getPlayer() instanceof ServerPlayer player) {
             Selection sel = Selections.of(player);
+            Selections.keepShapeAllowed(player);
             sel.setPos2(player.serverLevel().dimension(), context.getClickedPos());
-            tell(player, sel, "Second corner", context.getClickedPos());
+            tell(player, sel, sel.shape() == com.mrgregles.bsp_region_guard.region.RegionShape.BOX ? "Second corner" : "Edge", context.getClickedPos());
             Selections.sync(player);
         }
         return InteractionResult.sidedSuccess(context.getLevel().isClientSide());
@@ -67,11 +68,15 @@ public final class RegionWandItem extends Item {
     public static void tell(ServerPlayer player, Selection sel, String which, BlockPos pos) {
         String text = which + " set to " + pos.getX() + ", " + pos.getY() + ", " + pos.getZ();
         Cuboid box = sel.cuboid();
-        if (box != null) {
+        var shape = sel.shape();
+        if (box != null && shape != com.mrgregles.bsp_region_guard.region.RegionShape.BOX) {
+            // D211, D213: radius from the centre, 64 high from the lower click
+            text += " (" + shape.key() + ", radius " + com.mrgregles.bsp_region_guard.region.RegionShape.radiusOf(box) + ", y " + box.minY() + " to " + box.maxY() + ")";
+        } else if (box != null) {
             text += " (" + box.sizeX() + " x " + box.sizeY() + " x " + box.sizeZ() + ", " + box.volume() + " blocks)";
         }
         player.displayClientMessage(Component.literal(text), true);
-        if (box != null && player.serverLevel().dimension().equals(sel.dimension())
+        if (box != null && shape == com.mrgregles.bsp_region_guard.region.RegionShape.BOX && player.serverLevel().dimension().equals(sel.dimension())
                 && com.mrgregles.bsp_region_guard.claim.Claims.landOfficeOnOutline(player)) {
             // CR-1 / D46: a finished outline opens BSP Core's Land Office with that ground drawn and priced
             com.mrgregles.bsp_region_guard.compat.BspCore.openLandOffice(player, box);

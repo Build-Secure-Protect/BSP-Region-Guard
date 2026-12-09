@@ -25,9 +25,13 @@ public interface RegionGuardApi {
      * {@code FlagInfo}, {@link #admin()} ({@code RegionAdmin}: edits with a version check, create and preview), and
      * {@code event.RegionChangedEvent}. 11 (2026-11-26): for BSP-Teleport's {@code /back} out of a mine (TR7),
      * {@code mines().mineHolding}, {@code backWarp} and {@code spawn} with {@code MineSpot}, the mine's back warp in
-     * {@code RegionView.Mine.backWarp} and {@code admin().mineBackWarp}.
+     * {@code RegionView.Mine.backWarp} and {@code admin().mineBackWarp}. 12 (2026-12-06): PvP arenas, the region type
+     * {@code arena}, {@code RegionView.shape} (box, circle, hexagon) and {@code RegionView.Arena} (read only); the flag
+     * {@code Flags.GRAVES_OPEN} and {@code regions().gravesOpen} for BSP-InventorySync's graves (D277); extraction
+     * mode and, for Server Utilities' staff panel, {@link #arenas()} ({@code ArenaService}, {@code ArenaInfo}) and
+     * {@code event.ArenaEvent} (D401, D414). API 12 is unreleased, so all of this is one version.
      */
-    int API_VERSION = 11;
+    int API_VERSION = 12;
 
     /** The live API instance. */
     static RegionGuardApi get() {
@@ -54,6 +58,12 @@ public interface RegionGuardApi {
 
     /** Admin edits of regions with a version check, and creating regions from two corners (API 10). */
     RegionAdmin admin();
+
+    /**
+     * PvP arenas and extraction raids for a staff panel (API 12): every arena's settings and state, every in-game control
+     * with a version check, the raid stash tools; the events are {@code event.ArenaEvent}.
+     */
+    ArenaService arenas();
 
     /**
      * Publishes a message to the other servers through the shared storage; it arrives there as

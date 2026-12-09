@@ -43,8 +43,12 @@ public class BSPRegionGuard {
         context.registerConfig(ModConfig.Type.CLIENT, RegionGuardClientConfig.SPEC);
         Flags.init();
         com.mrgregles.bsp_region_guard.protection.TotemRule.init();
+        com.mrgregles.bsp_region_guard.registry.ModBlocks.register(context.getModEventBus()); // E3: the Arena Viewer (its item joins ModItems.ITEMS)
         ModItems.register(context.getModEventBus());
+        com.mrgregles.bsp_region_guard.registry.ModMenus.register(context.getModEventBus()); // X4: the Extraction Chest screen (11A)
         com.mrgregles.bsp_region_guard.network.RegionNetwork.register();
+        context.getModEventBus().addListener((net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent e) ->
+                e.enqueueWork(com.mrgregles.bsp_region_guard.arena.ArenaChunks::registerValidation)); // D296
 
         MinecraftForge.EVENT_BUS.addListener(RegionCommands::onRegister);
         MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.RegisterCommandsEvent e) -> com.mrgregles.bsp_region_guard.command.ClaimCommands.register(e.getDispatcher()));
@@ -77,6 +81,51 @@ public class BSPRegionGuard {
         });
         MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_region_guard.mine.Mines::onServerTick);
         MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_region_guard.mine.Mines::onLoggedIn);
+        MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_region_guard.arena.Arenas::onServerTick);
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.LOW, com.mrgregles.bsp_region_guard.arena.Arenas::onLoggedIn); // after MovementTracker.onLogin
+        MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_region_guard.arena.Arenas::onLoggedOut); // D242: fighters who log out of a battle
+        MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_region_guard.arena.Arenas::onServerStarted);
+        MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_region_guard.arena.Arenas::onServerStopping);
+        MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_region_guard.arena.ArenaTerrain::onServerTick);
+        MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_region_guard.arena.ArenaSky::onServerTick); // E2
+        // E3: watch mode (put back on logout before saving, and at login after a crash, D299), viewers and viewing signs
+        MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_region_guard.arena.ArenaWatch::onServerTick);
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGHEST, com.mrgregles.bsp_region_guard.arena.ArenaWatch::onLoggedOut);
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGHEST, com.mrgregles.bsp_region_guard.arena.ArenaWatch::onLoggedIn);
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGHEST, com.mrgregles.bsp_region_guard.arena.ArenaWatch::onDeath);
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGHEST, com.mrgregles.bsp_region_guard.arena.ArenaWatch::onAttack);
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGHEST, com.mrgregles.bsp_region_guard.arena.ArenaWatch::onInteract);
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGH, com.mrgregles.bsp_region_guard.arena.ArenaWatch::onServerStopping);
+        MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_region_guard.arena.ArenaViewers::onPlace);
+        MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_region_guard.arena.ArenaViewers::onBreak);
+        MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_region_guard.arena.ArenaViewers::onRightClickBlock);
+        // E6 part 2: arena guards keep to their posts; any left over from an ended battle go as they load
+        MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_region_guard.arena.ArenaGuards::onServerTick);
+        // extraction mode, X1: raids
+        MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_region_guard.arena.Raids::onServerTick);
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGHEST, com.mrgregles.bsp_region_guard.arena.Raids::onLoggedOut); // before BSP-InventorySync saves (LOWEST)
+        MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_region_guard.arena.Raids::onLoggedIn);
+        MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_region_guard.arena.Raids::onRespawn);
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGH, com.mrgregles.bsp_region_guard.arena.Raids::onRightClickBlock);
+        MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_region_guard.arena.Raids::onEntityJoin);
+        MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_region_guard.arena.RaidGates::onPlace); // X2: admins place gates and stashes
+        MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_region_guard.arena.RaidGates::onBreak);
+        MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_region_guard.arena.ArenaGuards::onEntityJoin);
+        MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_region_guard.arena.ArenaGuards::onConversion);
+        // E4: Insurance Stands, and the copies a death with cover gives back at the respawn
+        MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_region_guard.arena.ArenaInsurance::onPlace);
+        MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_region_guard.arena.ArenaInsurance::onBreak);
+        MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_region_guard.arena.ArenaInsurance::onRespawn);
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGH, com.mrgregles.bsp_region_guard.arena.ArenaInsurance::onDrops); // before graves take the drops
+        MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_region_guard.claim.PendingCoins::onLogout);
+        com.mrgregles.bsp_region_guard.claim.PendingCoins.registerRestoreListener(); // audit: after BSP-InventorySync's restore
+        MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_region_guard.arena.ArenaInsurance::onLoggedIn);
+        MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_region_guard.arena.ArenaInsurance::onLoggedOut);
+        MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_region_guard.arena.ArenaSky::onLoggedIn);
+        MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_region_guard.arena.ArenaSky::onChangedDimension);
+        MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_region_guard.arena.ArenaTerrain::onServerStopping);
+        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.server.ServerStartingEvent e) -> com.mrgregles.bsp_region_guard.arena.ArenaProfiles.reload());
+        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.server.ServerStartingEvent e) -> com.mrgregles.bsp_region_guard.arena.ArenaLoot.reload()); // E6: the loot tier file, read fresh
         MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_region_guard.trigger.Triggers::onEnter);
         MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_region_guard.trigger.Triggers::onLeave);
         MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_region_guard.trigger.Triggers::onServerTick);
@@ -86,6 +135,7 @@ public class BSPRegionGuard {
         MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_region_guard.claim.MapTiles::onServerTick);
         MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_region_guard.claim.PlotBlocks::onServerTick);
         MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_region_guard.protection.EdgeLinks::onRemoteMessage);
+        MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_region_guard.arena.ArenaPodium::onRemoteMessage); // D281
         // PR16: BSP-Core's player reset, by class name (the BSP-Core jar built against may predate the event)
         MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.server.ServerStartingEvent e) ->
                 BspCore.listenForPlayerReset(BspCore.PLAYER_RESET_FORGOTTEN, com.mrgregles.bsp_region_guard.claim.PlayerForget::onForgotten));
@@ -117,6 +167,7 @@ public class BSPRegionGuard {
         bus.addListener(EventPriority.HIGH, EntityProtection::onEnderPearl);
         bus.addListener(EventPriority.HIGH, EntityProtection::onChorusFruit);
         bus.addListener(EventPriority.HIGH, com.mrgregles.bsp_region_guard.protection.WorldBorders::onTeleport); // every teleport event, Travel Anchors' included (B27)
+        bus.addListener(EventPriority.HIGH, com.mrgregles.bsp_region_guard.arena.Arenas::onTeleport); // D238: no pearls or other teleports into or out of a battle
         bus.addListener(EventPriority.HIGH, EntityProtection::onItemToss);
         bus.addListener(EventPriority.HIGH, EntityProtection::onItemPickup);
         bus.addListener(EventPriority.HIGH, EntityProtection::onExperienceDrop);
@@ -154,6 +205,8 @@ public class BSPRegionGuard {
         com.mrgregles.bsp_region_guard.mine.Mines.clearAll();
         com.mrgregles.bsp_region_guard.storage.RegionMirror.stop();
         com.mrgregles.bsp_region_guard.trigger.Triggers.clearAll();
+        com.mrgregles.bsp_region_guard.arena.ArenaInsurance.clearAll();
+        com.mrgregles.bsp_region_guard.arena.ArenaGuards.clearAll();
         LuckPermsBridge.reset();
     }
 }

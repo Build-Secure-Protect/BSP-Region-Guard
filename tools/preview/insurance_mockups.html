@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Insurance Mock-ups</title>
+<meta name="claude:search" content="Mock-ups for a Minecraft mod's arena insurance: three looks for the Insurance Stand block, three shop screens for buying cover before a PvP battle, and three admin pages for setting insurance tiers. Dark game-screen style with teal, gold and red.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+/* VOICE: plain notes for the owner, like the other Region Guard mock-ups.
+   IDEA: insurance for PvP battles: the stand players buy at, the shop screen, and the admin page that sets the tiers.
+   PICTURE: three stand looks, three shop screens, three admin pages, each at game size.
+   COLOUR and TYPE: the Holo look of the mod (teal, gold, violet, red on near-black), VT323 for game text.
+   LAYOUT: notes, three options (tab, panel, for and against), then the defaults. Single dark look: these are game screens. */
+:root {
+    color-scheme: dark;
+    --page: #0b0e13; --panel: rgba(16,21,28,.97); --inset: #0c0e12; --line: #2a2f3a;
+    --tq: #19d3b0; --vio: #b58cff; --gold: #ffd23a; --bad: #ff6b5c; --red: #ff5a5a; --text: #e6eaf2; --muted: #9aa3b5; --hint: #6f7788; --warn: #ffb03a;
+    --mc: "VT323", ui-monospace, Menlo, monospace; --ui: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--text); font-family: var(--ui); }
+.wrap { max-width: 1020px; margin: 0 auto; padding-block: 28px 64px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1 { font-family: var(--mc); font-weight: normal; font-size: 2.6rem; color: var(--tq); margin: 0 0 4px; text-wrap: balance; }
+h2 { font-family: var(--mc); font-weight: normal; font-size: 1.9rem; margin: 48px 0 4px; text-wrap: balance; }
+h3 { font-family: var(--mc); font-weight: normal; font-size: 1.4rem; margin: 22px 0 0; color: var(--muted); }
+h2 .tag { color: var(--muted); font-size: 1.2rem; margin-left: 8px; }
+p, li { line-height: 1.55; color: var(--muted); max-width: 74ch; }
+p strong, li strong { color: var(--text); font-weight: 600; }
+code { font-family: ui-monospace, Menlo, monospace; font-size: .88em; color: var(--text); }
+.lede { color: var(--text); }
+.scroller { overflow-x: auto; margin-top: 10px; padding-bottom: 6px; }
+.win { position: relative; width: 960px; height: 540px; background: #05070a; font-family: var(--mc); overflow: hidden; user-select: none; }
+.terrain { position: absolute; inset: 0; opacity: .32;
+    background: repeating-linear-gradient(90deg, rgba(0,0,0,.08) 0 1px, transparent 1px 16px), repeating-linear-gradient(0deg, rgba(0,0,0,.08) 0 1px, transparent 1px 16px),
+      linear-gradient(160deg, #6f8a5a, #5d7a4c 35%, #7a6a52 60%, #4f5257); }
+.sky { position: absolute; inset: 0; background: linear-gradient(#5a86c7, #9fc0e8 55%, #6f8a5a 55.5%, #4f6b3f); opacity: .55; }
+.pnl { position: absolute; background: var(--panel); border: 1px solid var(--line); color: var(--text); }
+.card { border: 1px solid var(--line); background: rgba(12,14,18,.8); padding: 6px 8px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; height: 21px; padding: 0 8px; font-family: var(--mc); font-size: 16px;
+    background: var(--inset); border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.btn.tq { color: var(--tq); border-color: var(--tq); background: rgba(25,211,176,.12); }
+.btn.gold { color: var(--gold); border-color: var(--gold); background: rgba(255,210,58,.12); }
+.btn.no { color: var(--bad); border-color: var(--bad); background: rgba(255,107,92,.1); }
+.btn.vio { color: var(--vio); border-color: var(--vio); background: rgba(181,140,255,.12); }
+.btn.off { color: #474d59; border-color: #222731; border-style: dashed; }
+.btn.lit { color: #05070a; background: var(--tq); border-color: var(--tq); }
+.btn.litred { color: #05070a; background: var(--red); border-color: var(--red); }
+.lbl { font-size: 16px; color: var(--gold); letter-spacing: .04em; }
+.tiny { font-size: 14px; color: var(--hint); }
+.v { font-size: 17px; }
+.abs { position: absolute; }
+.flex { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
+.list .it { font-size: 17px; height: 24px; display: flex; align-items: center; padding: 0 8px; gap: 8px; color: var(--muted); border-bottom: 1px solid #141821; }
+.list .it.on { color: var(--text); background: rgba(255,90,90,.1); border-left: 2px solid var(--red); }
+.list .it .ty { margin-left: auto; font-size: 14px; color: var(--hint); }
+.dot { width: 8px; height: 8px; flex: none; }
+.tabs { display: flex; gap: 2px; }
+.tab { font-size: 15px; padding: 2px 6px; color: var(--muted); border: 1px solid var(--line); border-bottom: none; background: var(--inset); }
+.tab.on { color: var(--red); border-color: var(--red); }
+.field { height: 21px; background: #050608; border: 1px solid var(--line); color: var(--text); font-size: 17px; padding: 0 6px; display: inline-flex; align-items: center; }
+.clock { font-size: 46px; line-height: 1; color: var(--red); letter-spacing: .02em; }
+.clock.sm { font-size: 30px; }
+.bar { height: 6px; background: #1a1f28; position: relative; }
+.bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--red); }
+.fi { font-size: 16px; display: flex; align-items: center; gap: 6px; height: 20px; }
+.fi .st { margin-left: auto; font-size: 14px; }
+.alive { color: var(--tq); } .dead { color: var(--hint); } .gone { color: var(--warn); }
+.chip { display: inline-flex; align-items: center; gap: 5px; font-size: 15px; padding: 1px 6px; border: 1px solid var(--line); background: var(--inset); }
+.callout { position: absolute; font-family: var(--ui); font-size: 11px; color: #000; background: var(--gold); padding: 1px 6px; border-radius: 2px; pointer-events: none; z-index: 5; max-width: 230px; line-height: 1.35; }
+.srow { display: grid; grid-template-columns: 120px 1fr; align-items: center; min-height: 27px; border-bottom: 1px solid #141821; font-size: 17px; }
+.srow .k { color: var(--gold); font-size: 15px; letter-spacing: .04em; }
+.sect { font-size: 14px; color: var(--hint); margin: 8px 0 2px; letter-spacing: .06em; }
+.hud { position: absolute; left: 0; right: 0; top: 0; height: 100%; }
+.cross { position: absolute; left: 474px; top: 264px; width: 12px; height: 12px; }
+.cross::before, .cross::after { content: ""; position: absolute; background: #fff; opacity: .8; }
+.cross::before { left: 5px; top: 0; width: 2px; height: 12px; } .cross::after { top: 5px; left: 0; width: 12px; height: 2px; }
+.hotbar { position: absolute; left: 389px; bottom: 6px; width: 182px; height: 22px; border: 2px solid #222; background: rgba(0,0,0,.35); }
+.pros { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 4px 24px; margin-top: 6px; }
+.pros p { margin: 0; font-size: .92rem; }
+ol.dec li { margin: 6px 0; font-size: .95rem; }
+
+.pg { font-size: 17px; height: 26px; display: flex; align-items: center; padding: 0 10px; color: var(--muted); border-bottom: 1px solid #141821; }
+.pg.on { color: var(--text); background: rgba(255,90,90,.1); border-left: 2px solid var(--red); }
+.tile { border: 1px solid var(--line); background: rgba(12,14,18,.85); padding: 8px 10px; }
+
+.blockrow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 10px; }
+.bcard { background: #05070a; border: 1px solid var(--line); padding: 10px; }
+.bcard h4 { font-family: var(--mc); font-weight: normal; font-size: 1.4rem; margin: 0; color: var(--gold); }
+.bcard svg { display: block; margin: 6px auto; }
+.bcard p { font-size: .88rem; margin: 4px 0 0; }
+.view { position: absolute; inset: 0; background:
+   linear-gradient(#7fa6d8 0, #b8d2ee 38%, #8fa56b 38.2%, #6d8a4c 60%, #5a7440 100%); }
+.hint { font-size: 16px; color: #e6eaf2; text-shadow: 1px 1px 0 #000; }
+.live { display:inline-block; width:10px; height:10px; border-radius:50%; background:#ff3b3b; box-shadow:0 0 6px #ff3b3b; }
+.bracket { position:absolute; width:34px; height:34px; border-color: rgba(255,255,255,.85); border-style: solid; }
+.mapbg { background: #2c3a22; }
+.camrow { font-size: 17px; height: 26px; display: flex; align-items: center; gap: 8px; padding: 0 8px; border-bottom: 1px solid #141821; color: var(--muted); }
+.camrow.on { color: var(--text); background: rgba(25,211,176,.1); border-left: 2px solid var(--tq); }
+.camrow .n { color: var(--gold); width: 16px; }
+
+.slot { width:44px; height:44px; background:#1a1d24; border:2px solid #2a2f3a; display:flex; align-items:center; justify-content:center; font-size:22px; position:relative; color:#e6eaf2; }
+.slot.g { border-color: var(--gold); box-shadow: inset 0 0 6px rgba(255,210,58,.35); }
+.slot b { position:absolute; right:2px; bottom:0; font-size:15px; font-weight:normal; text-shadow:1px 1px 0 #000; }
+.pchip { font-size:17px; padding:2px 8px; border:2px solid #6b4f12; color:#6b4f12; }
+.pchip.on { background:#6b4f12; color:#e8dcc0; }
+.pbtn { display:inline-flex; justify-content:center; align-items:center; height:30px; padding:0 12px; font-size:19px; border:2px solid #6b4f12; color:#6b4f12; }
+.pbtn.on { background:#2a6b4a; border-color:#1d4a33; color:#fff; }
+.trow { display:grid; grid-template-columns: 170px 90px 110px 170px 70px; gap:8px; align-items:center; height:30px; border-bottom:1px solid #141821; font-size:17px; }
+.trow.th { color: var(--hint); font-size:14px; height:22px; letter-spacing:.06em; }
+</style>
+</head><body><div class="wrap">
+<h1>INSURANCE: the stand, the shop and the tiers</h1>
+<p class="lede">Step E4. Before a battle, a player buys <strong>cover</strong> at an <strong>Insurance Stand</strong> linked to an arena. If they die in that battle, everything still drops for the others to loot. Afterwards they get <strong>copies</strong> of what the cover kept: each stack they had both when they bought it and when they died has the tier's chance of coming back (D275, D289). Admins set the tiers on a new <strong>INSURANCE</strong> page of ARENA SETTINGS (D290). There are three choices on this page: the stand's look, the shop screen and the INSURANCE page. Pick one of each, for example "4A, 5A, 6A".</p>
+<p>The stand looks were drawn after studying the other BSP shop blocks:</p>
+<ul>
+<li><strong>BSP-Teleport's Access Shop:</strong> two by two, in BSP-Core's steel, with a screen and glowing strips.</li>
+<li><strong>BSP-Core's Bounty Board:</strong> two by two, dark oak with brass bezels and a lantern.</li>
+<li><strong>BSP-Core's Land Office and Market Stalls:</strong> one block wide, one or two tall, each with a lamp.</li>
+</ul>
+<p>Prices in the pictures are examples.</p>
+
+<h2>4. The Insurance Stand <span class="tag">admins place it, link it with the wand</span></h2>
+<div class="blockrow">
+ <div class="bcard"><h4>4A Steel counter</h4><svg width="190" height="190" viewBox="0 0 190 190" role="img" aria-label="Steel counter: a wide steel desk with a monitor showing a gold shield and three tier lines, a turquoise light strip on the hood">
+<polygon points="20,140 110,180 175,150 85,110" fill="#5c6270"/>
+<polygon points="20,140 110,180 110,186 20,146" fill="#3b404b"/><polygon points="110,180 175,150 175,156 110,186" fill="#30343d"/>
+<polygon points="28,108 108,144 108,178 28,142" fill="#4a505c"/><polygon points="108,144 168,117 168,150 108,178" fill="#3a3f49"/>
+<polygon points="28,108 108,144 168,117 88,81" fill="#6a7180"/>
+<polygon points="40,110 100,137 100,142 40,115" fill="#ffb03a" opacity=".9"/>
+<polygon points="70,100 92,110 92,70 70,60" fill="#3a3f49"/>
+<polygon points="38,30 118,66 118,112 38,76" fill="#2a2f3a"/><polygon points="118,66 150,52 150,98 118,112" fill="#1d2129"/>
+<polygon points="38,30 118,66 150,52 70,16" fill="#4a505c"/>
+<polygon points="40,30 116,64 116,68 40,34" fill="#19d3b0"/>
+<polygon points="45,40 112,70 112,104 45,74" fill="#0a1a1f"/>
+<path d="M78 50 l12 5 v10 c0 8 -6 13 -12 15 c-6 -7 -12 -10 -12 -20 v-8z" fill="#ffd23a" stroke="#000" stroke-width="1"/>
+<line x1="52" y1="82" x2="72" y2="91" stroke="#19d3b0" stroke-width="2"/><line x1="52" y1="88" x2="72" y2="97" stroke="#b58cff" stroke-width="2"/><line x1="84" y1="96" x2="104" y2="105" stroke="#ffd23a" stroke-width="2"/>
+</svg><p><strong>Two by two, in BSP-Core's steel</strong>, like the Access Shop and the Land Office. It has a counter with an amber coin slot, and a screen showing a gold shield with the arena's tiers under it. A turquoise strip glows on the hood. The screen's text is drawn live, so it names the arena and its prices.</p></div>
+ <div class="bcard"><h4>4B Field medic booth</h4><svg width="190" height="190" viewBox="0 0 190 190" role="img" aria-label="Field medic booth: a dark oak booth with a red and white striped canvas awning, a brass shield plaque on the counter and a lantern">
+<polygon points="40,150 100,178 150,155 90,128" fill="#4a3424"/>
+<polygon points="48,112 100,136 100,174 48,150" fill="#5c4030"/><polygon points="100,136 142,117 142,155 100,174" fill="#47311f"/>
+<polygon points="48,112 100,136 142,117 90,93" fill="#7a5a3e"/>
+<rect x="50" y="40" width="5" height="76" fill="#3a2716"/><rect x="96" y="62" width="5" height="76" fill="#3a2716"/><rect x="137" y="44" width="5" height="76" fill="#2e1f12"/>
+<polygon points="36,42 104,72 152,50 84,22" fill="#e6eaf2"/>
+<polygon points="36,42 50,48 98,26 84,22" fill="#d6453c"/><polygon points="64,54 78,60 126,38 112,32" fill="#d6453c"/><polygon points="92,66 104,72 152,50 140,44" fill="#d6453c"/>
+<polygon points="36,42 104,72 104,80 36,50" fill="#c23a32"/>
+<path d="M66 102 l12 5 v10 c0 8 -6 13 -12 15 c-6 -7 -12 -10 -12 -20 v-8z" fill="#ffd23a" stroke="#6b4f12" stroke-width="2"/>
+<path d="M62 110 h8 M66 106 v9" stroke="#d6453c" stroke-width="3"/>
+<rect x="120" y="70" width="10" height="14" fill="#ffcf6a" stroke="#222" stroke-width="2"/><line x1="125" y1="58" x2="125" y2="70" stroke="#444" stroke-width="1.5"/>
+<rect x="104" y="96" width="22" height="14" fill="#e8dcc0" transform="skewY(-24) translate(0,50)"/>
+</svg><p><strong>One wide, two tall, in dark oak</strong>, like the Bounty Board and the Market Stalls. A striped red-and-white canvas awning sits over a counter with a brass shield plaque (a red cross on gold), plus a price paper and a lantern. It reads as "the medic before the fight". Vanilla textures only.</p></div>
+ <div class="bcard"><h4>4C Shield kiosk</h4><svg width="190" height="190" viewBox="0 0 190 190" role="img" aria-label="Shield kiosk: a polished blackstone plinth with gold trim and a turning gold shield floating above it">
+<polygon points="95,128 150,152 95,176 40,152" fill="#3b3640"/><polygon points="40,152 95,176 95,184 40,160" fill="#26222b"/><polygon points="150,152 95,176 95,184 150,160" fill="#1d1a22"/>
+<polygon points="72,108 95,118 95,160 72,150" fill="#302b36"/><polygon points="118,108 95,118 95,160 118,150" fill="#26222b"/>
+<polygon points="95,90 132,106 95,122 58,106" fill="#48424f"/><polygon points="58,106 95,122 95,128 58,112" fill="#2e2a34"/><polygon points="132,106 95,122 95,128 132,112" fill="#25212a"/>
+<polygon points="58,106 95,122 95,124 58,108" fill="#ffd23a"/><polygon points="132,106 95,122 95,124 132,108" fill="#c9a42c"/>
+<ellipse cx="95" cy="104" rx="20" ry="8" fill="rgba(255,210,58,.25)"/>
+<path d="M95 30 l22 8 v18 c0 16 -11 24 -22 28 c-11 -4 -22 -12 -22 -28 v-18z" fill="#ffd23a" stroke="#000" stroke-width="1.5"/>
+<path d="M95 38 l14 5 v12 c0 10 -7 15 -14 18z" fill="#fff3b0" opacity=".7"/>
+<circle cx="70" cy="40" r="2" fill="#ffd23a"/><circle cx="124" cy="62" r="2" fill="#ffd23a"/><circle cx="112" cy="24" r="1.5" fill="#fff3b0"/>
+</svg><p><strong>One block</strong>, of the same family as the Arena Viewer: a polished blackstone plinth with gold trim, and a gold shield floating and slowly turning above it, with a few gold sparks. It is small and fits beside the viewer at an arena's gate. The turning shield needs a small renderer.</p></div>
+</div>
+<div class="pros"><p><strong>4A:</strong> clearly a shop, and matches the other steel shops. It needs a 2×2 space and is the most work: four parts, like the Access Shop.</p><p><strong>4B:</strong> warm and easy to read, and suits fantasy and medieval arenas. The wood may look out of place in a sci-fi build. Two parts.</p><p><strong>4C:</strong> the smallest, and matches the Arena Viewer. It looks less like a shop, so the screen does the explaining.</p></div>
+
+<h2>5. The shop screen <span class="tag">opened by right-clicking the stand</span></h2>
+
+<h3>5A Tier cards</h3><div class="scroller"><div class="win" role="img" aria-label="Option A: the arena and your cover on top, one card per tier side by side with its percentage, price and BUY, your money and the rules at the bottom"><div class="sky"></div>
+<div class="pnl" style="left:150px; top:40px; width:660px; height:460px;">
+ <div class="abs flex" style="left:14px; top:10px;"><span class="lbl" style="font-size:24px">INSURANCE</span><span class="v" style="color:var(--muted)">Crimson Pit</span></div>
+ <div class="abs flex" style="left:14px; top:42px;"><span class="chip">NEXT BATTLE: not started</span><span class="chip" style="color:var(--hint)">You are not covered</span></div>
+ <div class="abs flex" style="left:14px; top:72px; gap:12px; align-items:stretch;">
+  <div class="tile" style="width:200px; height:236px; border-color:#b07a4a; position:relative;"><div class="lbl" style="color:#d98a4a; font-size:22px">BRONZE</div><div style="font-size:54px; color:#d98a4a; line-height:1.1">25<span style="font-size:28px">%</span></div><div class="tiny">of each stack's chance to come back</div><div class="v" style="margin-top:22px">200 pieces</div><div class="tiny">from your bank</div><div class="abs" style="left:10px; right:10px; bottom:10px"><span class="btn tq" style="width:100%">BUY</span></div></div>
+  <div class="tile" style="width:200px; height:236px; border-color:#c8c8c8; position:relative;"><div class="lbl" style="color:#e6eaf2; font-size:22px">SILVER</div><div style="font-size:54px; line-height:1.1">50<span style="font-size:28px">%</span></div><div class="tiny">of each stack's chance to come back</div><div class="v" style="margin-top:22px">500 pieces</div><div class="tiny">from your bank</div><div class="abs" style="left:10px; right:10px; bottom:10px"><span class="btn tq" style="width:100%">BUY</span></div></div>
+  <div class="tile" style="width:200px; height:236px; border-color:var(--gold); position:relative;"><div class="lbl" style="font-size:22px">GOLD</div><div style="font-size:54px; color:var(--gold); line-height:1.1">100<span style="font-size:28px">%</span></div><div class="tiny">everything you had comes back</div><div class="v" style="margin-top:22px">1,500 in coins</div><div class="tiny">paid with the Shatter Coins you carry</div><div class="abs" style="left:10px; right:10px; bottom:10px"><span class="btn gold" style="width:100%">BUY</span></div></div>
+ </div>
+ <div class="abs card" style="left:14px; right:14px; top:316px; height:100px;">
+  <div class="v">How it works</div>
+  <div class="tiny" style="line-height:1.35">If you die in the next battle here, everything drops as usual. Afterwards you get copies of what the cover keeps: only what you carry now <em>and</em> still carry when you die. Loot picked up in the arena is never covered. If you don't fight in that battle, your money comes back.</div>
+ </div>
+ <div class="abs flex" style="left:14px; bottom:12px;"><span class="tiny">YOU HAVE</span><span class="v">2,340 pieces</span><span class="tiny">·</span><span class="v">880 in coins</span></div>
+ <div class="abs" style="right:14px; bottom:10px;"><span class="btn">CLOSE</span></div>
+ <span class="callout" style="left:420px; top:44px;">bought: the card turns gold-lit, its button reads CANCEL</span>
+</div></div></div>
+<div class="pros"><p><strong>For:</strong> the tiers can be compared at a glance, and the percentage is the biggest thing on the screen. It suits 2 to 4 tiers.</p><p><strong>Against:</strong> with more than 4 tiers the cards get narrow (they scroll sideways). It doesn't show your own gear.</p></div>
+
+<h3>5B Your gear</h3><div class="scroller"><div class="win" role="img" aria-label="Option B: a list of tiers on the left, your armour, hotbar and inventory on the right with each stack marked covered, and BUY under it"><div class="sky"></div>
+<div class="pnl" style="left:110px; top:36px; width:740px; height:468px;">
+ <div class="abs flex" style="left:14px; top:10px;"><span class="lbl" style="font-size:24px">INSURANCE</span><span class="v" style="color:var(--muted)">Crimson Pit</span><span class="chip">NEXT BATTLE: not started</span></div>
+ <div class="abs card list" style="left:14px; top:50px; width:240px; height:330px;">
+  <div class="lbl" style="margin-bottom:4px">TIERS</div>
+  <div class="camrow"><span class="n" style="color:#d98a4a">●</span>Bronze<span class="tiny" style="margin-left:auto">25% · 200</span></div>
+  <div class="camrow on"><span class="n" style="color:#e6eaf2">●</span>Silver<span class="tiny" style="margin-left:auto">50% · 500</span></div>
+  <div class="camrow"><span class="n">●</span>Gold<span class="tiny" style="margin-left:auto">100% · 1,500 c</span></div>
+  <div class="tiny" style="margin-top:14px; line-height:1.35">Silver: each stack has a 50% chance to come back if you die in the next battle here.</div>
+ </div>
+ <div class="abs card" style="left:266px; top:50px; width:460px; height:330px;">
+  <div class="lbl">WHAT YOU CARRY NOW</div><div class="tiny">these can come back; anything picked up later can't</div>
+  <div class="abs" style="left:10px; top:52px; display:grid; grid-template-columns:repeat(9, 44px); gap:4px;">
+   <div style="grid-column:1/5; display:flex; gap:4px;"><div class="slot g">⛑</div><div class="slot g">▣</div><div class="slot g">▥</div><div class="slot g">▤</div></div>
+   <div style="grid-column:6/10" class="tiny">armour, offhand: covered</div>
+  </div>
+  <div class="abs" style="left:10px; top:108px; display:grid; grid-template-columns:repeat(9, 44px); gap:4px;">
+   <div class="slot g">⚔</div><div class="slot g">🏹</div><div class="slot g">➶<b>64</b></div><div class="slot g">🍖<b>23</b></div><div class="slot g">⛏</div><div class="slot"></div><div class="slot g">🧪<b>3</b></div><div class="slot"></div><div class="slot g">🪵<b>40</b></div>
+   <div class="slot g">◆<b>12</b></div><div class="slot"></div><div class="slot"></div><div class="slot g">✦</div><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div>
+  </div>
+  <div class="abs tiny" style="left:10px; bottom:10px; right:10px;">Gold frame: covered at 50% each. 11 stacks covered.</div>
+ </div>
+ <div class="abs flex" style="left:14px; bottom:46px;"><span class="tiny">YOU HAVE</span><span class="v">2,340 pieces</span><span class="tiny">·</span><span class="v">880 in coins</span></div>
+ <div class="abs flex" style="right:14px; bottom:44px;"><span class="v">Silver · 500 pieces</span><span class="btn tq">BUY</span></div>
+ <div class="abs tiny" style="left:14px; bottom:14px; right:120px;">Everything still drops when you die; you get copies afterwards. Money back if you don't fight.</div>
+ <div class="abs" style="right:14px; bottom:10px;"><span class="btn">CLOSE</span></div>
+ <span class="callout" style="left:420px; top:340px;">slots read live from the player's inventory</span>
+</div></div></div>
+<div class="pros"><p><strong>For:</strong> the player sees exactly what is covered, and that loot picked up later isn't. It works for any number of tiers.</p><p><strong>Against:</strong> the busiest screen. The per-stack chance can still read like "half my items" rather than "each stack, 50%".</p></div>
+
+<h3>5C Policy slip</h3><div class="scroller"><div class="win" role="img" aria-label="Option C: a small paper-style card in the middle of the screen with the arena, tier chips, price, your money and BUY"><div class="sky"></div>
+<div class="abs" style="left:300px; top:24px; width:380px; height:492px; background:#e8dcc0; border:3px solid #6b4f12; color:#2a2218; font-family:var(--mc); box-shadow: 0 6px 0 rgba(0,0,0,.4);">
+ <div style="text-align:center; margin-top:14px; font-size:28px; letter-spacing:.08em;">POLICY</div>
+ <div style="text-align:center; font-size:18px; color:#6b4f12;">Crimson Pit · next battle</div>
+ <div style="height:2px; background:#6b4f12; margin:10px 20px;"></div>
+ <div style="display:flex; gap:6px; justify-content:center; margin-top:8px;"><span class="pchip">BRONZE 25%</span><span class="pchip on">SILVER 50%</span><span class="pchip">GOLD 100%</span></div>
+ <div style="text-align:center; font-size:46px; margin-top:16px;">500</div><div style="text-align:center; font-size:18px; color:#6b4f12;">pieces, from your bank (you have 2,340)</div>
+ <div style="margin:14px 22px 0; font-size:16px; line-height:1.2;">Each stack you carry now has a <b>50%</b> chance to come back if you die in the next battle here. Loot picked up later is never covered. Money back if you don't fight.</div>
+ <div style="position:absolute; left:22px; right:22px; bottom:16px; display:flex; gap:8px;"><span class="pbtn on" style="flex:1">SIGN AND PAY</span><span class="pbtn">CLOSE</span></div>
+ </div>
+<span class="callout" style="left:700px; top:200px;">bought: a red INSURED stamp across the slip</span></div></div>
+<div class="pros"><p><strong>For:</strong> the friendliest and smallest, and the stamp makes buying feel like an event. It fits look 4B.</p><p><strong>Against:</strong> doesn't look like the mod's other screens. More than four tiers need a second row of chips.</p></div>
+
+<h2>6. The INSURANCE page <span class="tag">ARENA SETTINGS, for admins (D290)</span></h2>
+
+<h3>6A Table</h3><div class="scroller"><div class="win" role="img" aria-label="Option A: ARENA SETTINGS with the INSURANCE page open: a table of tiers with name, percent, price, currency and DELETE, + TIER, and the linked stands and current cover below"><div class="terrain"></div>
+<div class="pnl" style="left:60px; top:40px; width:840px; height:460px;">
+ <div class="abs flex" style="left:12px; top:8px;"><span class="lbl" style="font-size:22px">ARENA SETTINGS</span><span class="tiny">crimson_pit  circle, y 60 to 124</span></div>
+ <div class="abs" style="left:8px; top:40px; width:170px;"><div class="pg">BATTLE</div><div class="pg">PODIUM &amp; SKY</div><div class="pg">CAMERAS</div><div class="pg on">INSURANCE</div><div class="pg">TERRAIN</div></div>
+ <div class="abs card" style="left:192px; top:40px; width:634px; height:250px;">
+  <div class="flex"><span class="lbl">TIERS</span><span class="tiny">3 of 8</span><span class="btn tq" style="margin-left:auto">+ TIER</span></div>
+  <div class="trow th"><span>NAME</span><span>KEPT</span><span>PRICE</span><span>PAID IN</span><span></span></div>
+  <div class="trow"><span class="field">Bronze</span><span class="field">25 %</span><span class="field">200</span><span><span class="btn lit">PIECES</span> <span class="btn">COINS</span></span><span class="btn no">DELETE</span></div>
+  <div class="trow"><span class="field">Silver</span><span class="field">50 %</span><span class="field">500</span><span><span class="btn lit">PIECES</span> <span class="btn">COINS</span></span><span class="btn no">DELETE</span></div>
+  <div class="trow"><span class="field">Gold</span><span class="field">100 %</span><span class="field">1500</span><span><span class="btn">PIECES</span> <span class="btn lit">COINS</span></span><span class="btn no">DELETE</span></div>
+  <div class="tiny" style="margin-top:8px">A tier changed or deleted leaves cover already bought as it was.</div>
+ </div>
+ <div class="abs card" style="left:192px; top:300px; width:310px; height:120px;"><div class="lbl">STANDS</div><div class="v" style="margin-top:4px">2 Insurance Stands linked</div><div class="tiny" style="margin-top:4px">Link one: right-click it with the Region Wand.</div></div>
+ <div class="abs card" style="left:516px; top:300px; width:310px; height:120px;"><div class="lbl">COVERED NOW</div><div class="fi">Alex_RT<span class="st" style="color:var(--gold)">Gold</span></div><div class="fi">Tobsi<span class="st">Silver</span></div><div class="fi">Kaidan<span class="st" style="color:#d98a4a">Bronze</span></div></div>
+ <div class="abs tiny" style="left:192px; bottom:12px;">Changes save at once. Esc closes.</div>
+</div></div></div>
+<div class="pros"><p><strong>For:</strong> every tier is editable in one place, and it's the same layout as the CAMERAS page. It also shows who is covered for the next battle.</p><p><strong>Against:</strong> dense: five columns in a small screen.</p></div>
+
+<h3>6B Tier cards</h3><div class="scroller"><div class="win" role="img" aria-label="Option B: the INSURANCE page with one editable card per tier, side by side, like the shop's cards"><div class="terrain"></div>
+<div class="pnl" style="left:60px; top:40px; width:840px; height:460px;">
+ <div class="abs flex" style="left:12px; top:8px;"><span class="lbl" style="font-size:22px">ARENA SETTINGS</span><span class="tiny">crimson_pit</span></div>
+ <div class="abs" style="left:8px; top:40px; width:170px;"><div class="pg">BATTLE</div><div class="pg">PODIUM &amp; SKY</div><div class="pg">CAMERAS</div><div class="pg on">INSURANCE</div><div class="pg">TERRAIN</div></div>
+ <div class="abs flex" style="left:192px; top:40px; gap:10px; align-items:stretch;">
+  <div class="tile" style="width:150px; height:250px"><span class="field" style="width:100%">Bronze</span><div style="font-size:44px; color:#d98a4a">25%</div><div class="flex"><span class="btn">−</span><span class="btn">+</span></div><div class="tiny" style="margin-top:10px">PRICE</div><span class="field">200</span><div class="flex" style="margin-top:6px"><span class="btn lit">PIECES</span><span class="btn">COINS</span></div><div style="margin-top:14px"><span class="btn no">DELETE</span></div></div>
+  <div class="tile" style="width:150px; height:250px"><span class="field" style="width:100%">Silver</span><div style="font-size:44px">50%</div><div class="flex"><span class="btn">−</span><span class="btn">+</span></div><div class="tiny" style="margin-top:10px">PRICE</div><span class="field">500</span><div class="flex" style="margin-top:6px"><span class="btn lit">PIECES</span><span class="btn">COINS</span></div><div style="margin-top:14px"><span class="btn no">DELETE</span></div></div>
+  <div class="tile" style="width:150px; height:250px"><span class="field" style="width:100%">Gold</span><div style="font-size:44px; color:var(--gold)">100%</div><div class="flex"><span class="btn">−</span><span class="btn">+</span></div><div class="tiny" style="margin-top:10px">PRICE</div><span class="field">1500</span><div class="flex" style="margin-top:6px"><span class="btn">PIECES</span><span class="btn lit">COINS</span></div><div style="margin-top:14px"><span class="btn no">DELETE</span></div></div>
+  <div class="tile" style="width:150px; height:250px; border-style:dashed; display:flex; align-items:center; justify-content:center"><span class="btn tq">+ TIER</span></div>
+ </div>
+ <div class="abs card" style="left:192px; top:302px; width:634px; height:110px;"><div class="lbl">STANDS AND COVER</div><div class="v">2 Insurance Stands linked · 3 players covered for the next battle</div><div class="tiny">Link a stand: right-click it with the Region Wand.</div></div>
+</div></div></div>
+<div class="pros"><p><strong>For:</strong> the admin sees the tiers the way players will (5A). Percentages step by 5 with − and +.</p><p><strong>Against:</strong> only four cards fit before scrolling, and the list of who is covered is shorter.</p></div>
+
+<h3>6C List and editor</h3><div class="scroller"><div class="win" role="img" aria-label="Option C: the INSURANCE page with a list of tiers on the left and the picked tier's fields on the right, with a preview of what players see"><div class="terrain"></div>
+<div class="pnl" style="left:60px; top:40px; width:840px; height:460px;">
+ <div class="abs flex" style="left:12px; top:8px;"><span class="lbl" style="font-size:22px">ARENA SETTINGS</span><span class="tiny">crimson_pit</span></div>
+ <div class="abs" style="left:8px; top:40px; width:170px;"><div class="pg">BATTLE</div><div class="pg">PODIUM &amp; SKY</div><div class="pg">CAMERAS</div><div class="pg on">INSURANCE</div><div class="pg">TERRAIN</div></div>
+ <div class="abs card list" style="left:192px; top:40px; width:220px; height:372px;"><div class="flex"><span class="lbl">TIERS</span><span class="btn tq" style="margin-left:auto">+ TIER</span></div>
+  <div class="camrow">Bronze<span class="tiny" style="margin-left:auto">25% · 200 p</span></div><div class="camrow on">Silver<span class="tiny" style="margin-left:auto">50% · 500 p</span></div><div class="camrow">Gold<span class="tiny" style="margin-left:auto">100% · 1500 c</span></div>
+  <div class="tiny" style="position:absolute; bottom:8px; left:8px; right:8px">2 stands linked · 3 players covered</div></div>
+ <div class="abs card" style="left:424px; top:40px; width:402px; height:372px;">
+  <div class="lbl">SILVER</div>
+  <div class="srow"><span class="k">NAME</span><span class="field">Silver</span></div>
+  <div class="srow"><span class="k">KEPT</span><span class="field">50 %</span></div>
+  <div class="srow"><span class="k">PRICE</span><span class="field">500</span></div>
+  <div class="srow"><span class="k">PAID IN</span><span><span class="btn lit">PIECES</span> <span class="btn">COINS</span></span></div>
+  <div class="sect">PLAYERS SEE</div>
+  <div class="tile" style="width:180px"><div class="lbl">SILVER</div><div style="font-size:34px">50%</div><div class="v">500 pieces</div></div>
+  <div style="position:absolute; right:10px; bottom:10px"><span class="btn no">DELETE</span></div>
+ </div>
+</div></div></div>
+<div class="pros"><p><strong>For:</strong> calm, with room for many tiers and a preview of the player's card.</p><p><strong>Against:</strong> one tier at a time, so comparing them takes clicks.</p></div>
+
+<h2>Defaults on every option</h2>
+<ol class="dec">
+<li>The stand is placed and broken by admins only, never inside an arena. It is linked with the Region Wand like the Arena Viewer (nearest arena first, click again for the next), has no recipe and drops itself (D274, D288).</li>
+<li>An unlinked stand tells players "This stand isn't linked to an arena yet". A linked arena with no tiers says "No cover sold here yet".</li>
+<li>Cover is for the next battle in that arena only, one tier at a time (D288). Players fighting in a battle that is running can't buy cover; they buy for the next one.</li>
+<li>Tier names and colours: the first three are suggested as Bronze, Silver and Gold, but admins name them freely.</li>
+<li>Prices go through BSP-Core: pieces from the player's bank, or coins taken from the Shatter Coins they carry, the way plots are paid for.</li>
+</ol>
+</div></body></html>

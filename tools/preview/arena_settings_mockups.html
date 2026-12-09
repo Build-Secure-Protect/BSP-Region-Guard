@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Arena Settings Mock-ups</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+/* VOICE: plain notes for the owner, like the other Region Guard mock-ups.
+   IDEA: the game's own admin screen, drawn at its real size.
+   PICTURE: per option, the ARENA SETTINGS screen on its PODIUM & SKY page; then the other pages and the slimmer ARENA tab.
+   COLOUR and TYPE: the Holo look of the mod (teal, gold, violet, red on near-black), VT323 for game text.
+   LAYOUT: notes, three options (tab, panel, for and against), then the defaults. Single dark look: these are game screens. */
+:root {
+    color-scheme: dark;
+    --page: #0b0e13; --panel: rgba(16,21,28,.97); --inset: #0c0e12; --line: #2a2f3a;
+    --tq: #19d3b0; --vio: #b58cff; --gold: #ffd23a; --bad: #ff6b5c; --red: #ff5a5a; --text: #e6eaf2; --muted: #9aa3b5; --hint: #6f7788; --warn: #ffb03a;
+    --mc: "VT323", ui-monospace, Menlo, monospace; --ui: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--text); font-family: var(--ui); }
+.wrap { max-width: 1020px; margin: 0 auto; padding-block: 28px 64px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1 { font-family: var(--mc); font-weight: normal; font-size: 2.6rem; color: var(--tq); margin: 0 0 4px; text-wrap: balance; }
+h2 { font-family: var(--mc); font-weight: normal; font-size: 1.9rem; margin: 48px 0 4px; text-wrap: balance; }
+h3 { font-family: var(--mc); font-weight: normal; font-size: 1.4rem; margin: 22px 0 0; color: var(--muted); }
+h2 .tag { color: var(--muted); font-size: 1.2rem; margin-left: 8px; }
+p, li { line-height: 1.55; color: var(--muted); max-width: 74ch; }
+p strong, li strong { color: var(--text); font-weight: 600; }
+code { font-family: ui-monospace, Menlo, monospace; font-size: .88em; color: var(--text); }
+.lede { color: var(--text); }
+.scroller { overflow-x: auto; margin-top: 10px; padding-bottom: 6px; }
+.win { position: relative; width: 960px; height: 540px; background: #05070a; font-family: var(--mc); overflow: hidden; user-select: none; }
+.terrain { position: absolute; inset: 0; opacity: .32;
+    background: repeating-linear-gradient(90deg, rgba(0,0,0,.08) 0 1px, transparent 1px 16px), repeating-linear-gradient(0deg, rgba(0,0,0,.08) 0 1px, transparent 1px 16px),
+      linear-gradient(160deg, #6f8a5a, #5d7a4c 35%, #7a6a52 60%, #4f5257); }
+.sky { position: absolute; inset: 0; background: linear-gradient(#5a86c7, #9fc0e8 55%, #6f8a5a 55.5%, #4f6b3f); opacity: .55; }
+.pnl { position: absolute; background: var(--panel); border: 1px solid var(--line); color: var(--text); }
+.card { border: 1px solid var(--line); background: rgba(12,14,18,.8); padding: 6px 8px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; height: 21px; padding: 0 8px; font-family: var(--mc); font-size: 16px;
+    background: var(--inset); border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.btn.tq { color: var(--tq); border-color: var(--tq); background: rgba(25,211,176,.12); }
+.btn.gold { color: var(--gold); border-color: var(--gold); background: rgba(255,210,58,.12); }
+.btn.no { color: var(--bad); border-color: var(--bad); background: rgba(255,107,92,.1); }
+.btn.vio { color: var(--vio); border-color: var(--vio); background: rgba(181,140,255,.12); }
+.btn.off { color: #474d59; border-color: #222731; border-style: dashed; }
+.btn.lit { color: #05070a; background: var(--tq); border-color: var(--tq); }
+.btn.litred { color: #05070a; background: var(--red); border-color: var(--red); }
+.lbl { font-size: 16px; color: var(--gold); letter-spacing: .04em; }
+.tiny { font-size: 14px; color: var(--hint); }
+.v { font-size: 17px; }
+.abs { position: absolute; }
+.flex { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
+.list .it { font-size: 17px; height: 24px; display: flex; align-items: center; padding: 0 8px; gap: 8px; color: var(--muted); border-bottom: 1px solid #141821; }
+.list .it.on { color: var(--text); background: rgba(255,90,90,.1); border-left: 2px solid var(--red); }
+.list .it .ty { margin-left: auto; font-size: 14px; color: var(--hint); }
+.dot { width: 8px; height: 8px; flex: none; }
+.tabs { display: flex; gap: 2px; }
+.tab { font-size: 15px; padding: 2px 6px; color: var(--muted); border: 1px solid var(--line); border-bottom: none; background: var(--inset); }
+.tab.on { color: var(--red); border-color: var(--red); }
+.field { height: 21px; background: #050608; border: 1px solid var(--line); color: var(--text); font-size: 17px; padding: 0 6px; display: inline-flex; align-items: center; }
+.clock { font-size: 46px; line-height: 1; color: var(--red); letter-spacing: .02em; }
+.clock.sm { font-size: 30px; }
+.bar { height: 6px; background: #1a1f28; position: relative; }
+.bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--red); }
+.fi { font-size: 16px; display: flex; align-items: center; gap: 6px; height: 20px; }
+.fi .st { margin-left: auto; font-size: 14px; }
+.alive { color: var(--tq); } .dead { color: var(--hint); } .gone { color: var(--warn); }
+.chip { display: inline-flex; align-items: center; gap: 5px; font-size: 15px; padding: 1px 6px; border: 1px solid var(--line); background: var(--inset); }
+.callout { position: absolute; font-family: var(--ui); font-size: 11px; color: #000; background: var(--gold); padding: 1px 6px; border-radius: 2px; pointer-events: none; z-index: 5; max-width: 230px; line-height: 1.35; }
+.srow { display: grid; grid-template-columns: 120px 1fr; align-items: center; min-height: 27px; border-bottom: 1px solid #141821; font-size: 17px; }
+.srow .k { color: var(--gold); font-size: 15px; letter-spacing: .04em; }
+.sect { font-size: 14px; color: var(--hint); margin: 8px 0 2px; letter-spacing: .06em; }
+.hud { position: absolute; left: 0; right: 0; top: 0; height: 100%; }
+.cross { position: absolute; left: 474px; top: 264px; width: 12px; height: 12px; }
+.cross::before, .cross::after { content: ""; position: absolute; background: #fff; opacity: .8; }
+.cross::before { left: 5px; top: 0; width: 2px; height: 12px; } .cross::after { top: 5px; left: 0; width: 12px; height: 2px; }
+.hotbar { position: absolute; left: 389px; bottom: 6px; width: 182px; height: 22px; border: 2px solid #222; background: rgba(0,0,0,.35); }
+.pros { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 4px 24px; margin-top: 6px; }
+.pros p { margin: 0; font-size: .92rem; }
+ol.dec li { margin: 6px 0; font-size: .95rem; }
+
+.pg { font-size: 17px; height: 26px; display: flex; align-items: center; padding: 0 10px; color: var(--muted); border-bottom: 1px solid #141821; }
+.pg.on { color: var(--text); background: rgba(255,90,90,.1); border-left: 2px solid var(--red); }
+.tile { border: 1px solid var(--line); background: rgba(12,14,18,.85); padding: 8px 10px; }
+.tile .big { font-size: 26px; color: var(--text); }
+.tile.on { border-color: var(--red); }
+.trow { display: grid; grid-template-columns: 140px 70px 110px 60px 60px; align-items: center; font-size: 17px; height: 24px; border-bottom: 1px solid #141821; }
+.trow.h { color: var(--gold); font-size: 15px; }
+</style>
+</head><body><div class="wrap">
+<h1>ARENA SETTINGS: three layouts</h1>
+<p class="lede">The arena's settings move to a screen of their own (D291), opened with <strong>ARENA SETTINGS</strong> on the ARENA tab. It has five pages: <strong>BATTLE</strong> (today's cards), <strong>PODIUM &amp; SKY</strong>, <strong>CAMERAS</strong>, <strong>INSURANCE</strong> and <strong>TERRAIN</strong>. The ARENA tab keeps the battle controls, the fighters and a one-line summary.</p>
+<p>Each option shows the new <strong>PODIUM &amp; SKY</strong> page for the arena <strong>crimson_pit</strong>. Under the options: what the other pages hold (the same in every option) and the slimmer ARENA tab.</p>
+
+<h2>A. Page list <span class="tag">pages down the left, one page at a time</span></h2>
+<div class="scroller"><div class="win" role="img" aria-label="Option A: ARENA SETTINGS with a page list on the left and the PODIUM and SKY TIMER cards on the right, with a preview of the sky timer"><div class="terrain"></div><div class="pnl" style="left:30px; top:20px; width:900px; height:500px;">
+  <div class="abs" style="left:10px; top:8px;"><span class="lbl" style="font-size:20px">ARENA SETTINGS</span> <span class="tiny">crimson_pit, circle radius 40</span></div>
+  <div class="abs list" style="left:0; top:36px; width:170px; height:462px; border-top:1px solid var(--line); border-right:1px solid var(--line);"><div class="pg">BATTLE</div><div class="pg on">PODIUM & SKY</div><div class="pg">CAMERAS</div><div class="pg">INSURANCE</div><div class="pg">TERRAIN</div>
+     <div style="padding:10px"><span class="btn">BACK</span></div></div>
+  <div class="abs" style="left:182px; top:40px; width:706px; display:grid; gap:8px;">
+<div class="card" style="height:150px">
+  <div class="flex"><span class="lbl">PODIUM</span><span class="tiny">winners go here at the end</span></div>
+  <div class="flex" style="margin-top:6px"><span class="v" style="width:40px;color:var(--gold)">1st</span><span class="v" style="width:110px">120 72 -310</span><span class="btn tq">SET HERE</span><span class="btn">GO</span><span class="btn no">CLEAR</span></div>
+  <div class="flex" style="margin-top:4px"><span class="v" style="width:40px;color:#c8c8c8">2nd</span><span class="v" style="width:110px">118 71 -310</span><span class="btn tq">SET HERE</span><span class="btn">GO</span><span class="btn no">CLEAR</span></div>
+  <div class="flex" style="margin-top:4px"><span class="v" style="width:40px;color:#d98a4a">3rd</span><span class="v" style="width:110px;color:var(--hint)">not set</span><span class="btn tq">SET HERE</span></div>
+  <div class="flex" style="margin-top:8px"><span class="lbl" style="font-size:15px">ANNOUNCE</span><span class="btn">OFF</span><span class="btn">THIS SERVER</span><span class="btn tq">WHOLE NETWORK</span></div>
+</div>
+<div class="card" style="height:150px">
+  <div class="flex"><span class="lbl">SKY TIMER</span><span class="btn tq">ON</span><span class="btn">OFF</span><span class="tiny">everyone sees it</span></div>
+  <div class="flex" style="margin-top:6px"><span class="lbl" style="font-size:15px">STYLE</span><span class="btn">BLOCKY</span><span class="btn tq">NEON</span><span class="btn">SCOREBOARD</span><span class="btn">MINIMAL</span></div>
+  <div class="flex" style="margin-top:6px"><span class="tiny">height</span><span class="field" style="width:40px">8</span><span class="tiny">east</span><span class="field" style="width:40px">0</span><span class="tiny">south</span><span class="field" style="width:40px">0</span><span class="tiny">size</span><span class="field" style="width:40px">1.0</span></div>
+  <div class="tiny" style="margin-top:6px">blocks above the arena's top, and from its centre</div>
+</div></div>
+  <div class="abs card" style="left:182px; top:356px; width:706px; height:130px;"><div class="lbl">SKY TIMER PREVIEW</div><div style="margin-top:8px; height:86px; background:linear-gradient(#5a86c7,#9fc0e8); display:flex; align-items:center; justify-content:center; font-size:54px; color:#ff5a5a; text-shadow:0 0 8px #ff5a5a, 0 0 2px #fff;">07:42</div></div>
+</div></div></div>
+<div class="pros"><p><strong>For:</strong> like the terrain profile screen you picked; each page gets the whole width; new pages (structures, extraction) slot in easily.</p><p><strong>Against:</strong> to start a battle from here you go back to the BATTLE page or the ARENA tab.</p></div>
+
+<h2>B. Top tabs and a battle strip <span class="tag">tabs across the top, the battle always at the bottom</span></h2>
+<div class="scroller"><div class="win" role="img" aria-label="Option B: ARENA SETTINGS with tabs across the top, the PODIUM and SKY TIMER cards side by side, a big sky timer preview and a battle strip at the bottom"><div class="terrain"></div><div class="pnl" style="left:30px; top:20px; width:900px; height:500px;">
+  <div class="abs flex" style="left:10px; top:8px;"><span class="lbl" style="font-size:20px">ARENA SETTINGS</span> <span class="tiny">crimson_pit</span></div>
+  <div class="abs tabs" style="left:220px; top:10px;"><span class="tab">BATTLE</span><span class="tab on">PODIUM & SKY</span><span class="tab">CAMERAS</span><span class="tab">INSURANCE</span><span class="tab">TERRAIN</span></div>
+  <div class="abs" style="left:10px; top:40px; width:880px; display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+<div class="card" style="height:150px">
+  <div class="flex"><span class="lbl">PODIUM</span><span class="tiny">winners go here at the end</span></div>
+  <div class="flex" style="margin-top:6px"><span class="v" style="width:40px;color:var(--gold)">1st</span><span class="v" style="width:110px">120 72 -310</span><span class="btn tq">SET HERE</span><span class="btn">GO</span><span class="btn no">CLEAR</span></div>
+  <div class="flex" style="margin-top:4px"><span class="v" style="width:40px;color:#c8c8c8">2nd</span><span class="v" style="width:110px">118 71 -310</span><span class="btn tq">SET HERE</span><span class="btn">GO</span><span class="btn no">CLEAR</span></div>
+  <div class="flex" style="margin-top:4px"><span class="v" style="width:40px;color:#d98a4a">3rd</span><span class="v" style="width:110px;color:var(--hint)">not set</span><span class="btn tq">SET HERE</span></div>
+  <div class="flex" style="margin-top:8px"><span class="lbl" style="font-size:15px">ANNOUNCE</span><span class="btn">OFF</span><span class="btn">THIS SERVER</span><span class="btn tq">WHOLE NETWORK</span></div>
+</div>
+<div class="card" style="height:150px">
+  <div class="flex"><span class="lbl">SKY TIMER</span><span class="btn tq">ON</span><span class="btn">OFF</span><span class="tiny">everyone sees it</span></div>
+  <div class="flex" style="margin-top:6px"><span class="lbl" style="font-size:15px">STYLE</span><span class="btn">BLOCKY</span><span class="btn tq">NEON</span><span class="btn">SCOREBOARD</span><span class="btn">MINIMAL</span></div>
+  <div class="flex" style="margin-top:6px"><span class="tiny">height</span><span class="field" style="width:40px">8</span><span class="tiny">east</span><span class="field" style="width:40px">0</span><span class="tiny">south</span><span class="field" style="width:40px">0</span><span class="tiny">size</span><span class="field" style="width:40px">1.0</span></div>
+  <div class="tiny" style="margin-top:6px">blocks above the arena's top, and from its centre</div>
+</div></div>
+  <div class="abs card" style="left:10px; top:206px; width:880px; height:220px;"><div class="lbl">SKY TIMER PREVIEW</div><div style="margin-top:8px; height:176px; background:linear-gradient(#5a86c7,#9fc0e8); display:flex; align-items:center; justify-content:center; font-size:80px; color:#ff5a5a; text-shadow:0 0 8px #ff5a5a, 0 0 2px #fff;">07:42</div></div>
+  <div class="abs card" style="left:10px; top:434px; width:880px; height:56px; border-color:var(--red);">
+     <div class="flex"><span class="lbl">BATTLE</span><span class="clock sm">07:42</span><span class="tiny">6 fighters, 4 left</span><span style="margin-left:auto" class="flex"><span class="field" style="width:56px">10:00</span><span class="btn tq">START</span><span class="btn no">STOP</span><span class="btn litred">PVP ON</span></span></div></div>
+</div><span class="callout" style="left:420px; top:440px;">the battle strip stays at the bottom of every page</span></div></div>
+<div class="pros"><p><strong>For:</strong> the battle clock and START/STOP are on every page, so an admin can set up and run the battle from one screen.</p><p><strong>Against:</strong> the strip takes room from every page; the tabs get crowded as pages are added.</p></div>
+
+<h2>C. Dashboard tiles <span class="tag">an overview of everything; a tile opens its settings</span></h2>
+<div class="scroller"><div class="win" role="img" aria-label="Option C: ARENA SETTINGS as six tiles (battle, podium, sky timer, cameras, insurance, terrain) each with its state; the podium tile is opened below"><div class="terrain"></div><div class="pnl" style="left:30px; top:20px; width:900px; height:500px;">
+  <div class="abs flex" style="left:10px; top:8px;"><span class="lbl" style="font-size:20px">ARENA SETTINGS</span> <span class="tiny">crimson_pit: click a tile to open it</span></div>
+  <div class="abs" style="left:10px; top:40px; width:880px; display:grid; grid-template-columns:repeat(3, 1fr); gap:8px;">
+    <div class="tile"><div class="lbl">BATTLE</div><div class="big" style="color:var(--red)">07:42</div><div class="tiny">PvP on, exit set, combat log 3:00</div></div>
+    <div class="tile on"><div class="lbl">PODIUM</div><div class="big">2 of 3</div><div class="tiny">spots set; announce: network</div></div>
+    <div class="tile"><div class="lbl">SKY TIMER</div><div class="big">NEON</div><div class="tiny">8 above the top, size 1.0</div></div>
+    <div class="tile"><div class="lbl">CAMERAS</div><div class="big">3</div><div class="tiny">2 viewers, 1 sign linked</div></div>
+    <div class="tile"><div class="lbl">INSURANCE</div><div class="big">3 tiers</div><div class="tiny">2 stands linked</div></div>
+    <div class="tile"><div class="lbl">TERRAIN</div><div class="big">3</div><div class="tiny">in rotation; next Jungle Pit</div></div>
+  </div>
+  <div class="abs" style="left:10px; top:262px; width:880px;">
+<div class="card" style="height:150px">
+  <div class="flex"><span class="lbl">PODIUM</span><span class="tiny">winners go here at the end</span></div>
+  <div class="flex" style="margin-top:6px"><span class="v" style="width:40px;color:var(--gold)">1st</span><span class="v" style="width:110px">120 72 -310</span><span class="btn tq">SET HERE</span><span class="btn">GO</span><span class="btn no">CLEAR</span></div>
+  <div class="flex" style="margin-top:4px"><span class="v" style="width:40px;color:#c8c8c8">2nd</span><span class="v" style="width:110px">118 71 -310</span><span class="btn tq">SET HERE</span><span class="btn">GO</span><span class="btn no">CLEAR</span></div>
+  <div class="flex" style="margin-top:4px"><span class="v" style="width:40px;color:#d98a4a">3rd</span><span class="v" style="width:110px;color:var(--hint)">not set</span><span class="btn tq">SET HERE</span></div>
+  <div class="flex" style="margin-top:8px"><span class="lbl" style="font-size:15px">ANNOUNCE</span><span class="btn">OFF</span><span class="btn">THIS SERVER</span><span class="btn tq">WHOLE NETWORK</span></div>
+</div></div>
+  <div class="abs flex" style="left:12px; top:424px;"><span class="btn">BACK TO TILES</span></div>
+</div><span class="callout" style="left:600px; top:250px;">a tile opens its settings under the tiles</span></div></div>
+<div class="pros"><p><strong>For:</strong> the whole arena's state at a glance: what is set and what is missing.</p><p><strong>Against:</strong> an extra click for every change; opened settings have less room under the tiles.</p></div>
+
+<h2>The other pages <span class="tag">the same in every option</span></h2>
+<div class="scroller"><div class="win" role="img" aria-label="The CAMERAS page: a list of cameras with ADD HERE, GO and DEL, the linked Arena Viewers and signs, and a map of the arena with camera arrows"><div class="terrain"></div><div class="pnl" style="left:30px; top:20px; width:900px; height:500px;">
+  <div class="abs" style="left:10px; top:8px;"><span class="lbl" style="font-size:20px">CAMERAS page</span></div>
+  <div class="abs card" style="left:10px; top:40px; width:520px; height:300px;">
+    <div class="flex"><span class="lbl">CAMERAS</span><span class="tiny">up to 8; stand and look, then ADD HERE</span><span class="btn tq" style="margin-left:auto">ADD HERE</span></div>
+    <div class="trow h" style="margin-top:6px"><span>NAME</span><span>FACING</span><span>WHERE</span><span></span><span></span></div>
+    <div class="trow"><span>north_tower</span><span>south</span><span>120 96 -380</span><span class="btn">GO</span><span class="btn no">DEL</span></div>
+    <div class="trow"><span>pit_floor</span><span>east</span><span>80 66 -330</span><span class="btn">GO</span><span class="btn no">DEL</span></div>
+    <div class="trow"><span>sky_eye</span><span>down</span><span>120 140 -330</span><span class="btn">GO</span><span class="btn no">DEL</span></div>
+    <div class="flex" style="margin-top:12px"><span class="lbl" style="font-size:15px">LINKED</span><span class="tiny">2 Arena Viewers, 1 sign</span><span class="btn tq">LINK SIGN</span></div>
+  </div>
+  <div class="abs card" style="left:540px; top:40px; width:348px; height:300px;"><div class="lbl">MAP</div>
+    <svg width="330" height="260" viewBox="0 0 330 260" style="display:block;margin-top:4px;background:#2c3a22" role="img" aria-label="Map of the arena from above with three camera arrows">
+      <circle cx="165" cy="130" r="100" fill="rgba(255,90,90,.12)" stroke="#ff5a5a" stroke-width="2"/>
+      <g fill="#ffd23a"><path d="M165 36 l8 -14 h-16z"/><path d="M105 130 l14 -8 v16z"/><circle cx="165" cy="130" r="7"/></g>
+      <text x="178" y="32" fill="#e6eaf2" font-family="VT323" font-size="15">north_tower</text>
+      <text x="80" y="155" fill="#e6eaf2" font-family="VT323" font-size="15">pit_floor</text>
+      <text x="176" y="135" fill="#e6eaf2" font-family="VT323" font-size="15">sky_eye</text>
+    </svg></div>
+  <div class="abs tiny" style="left:12px; top:350px; width:870px;">Players at an Arena Viewer or a viewing sign get this MAP full window; clicking an arrow watches through that camera.</div>
+</div></div></div>
+<div class="scroller"><div class="win" role="img" aria-label="The INSURANCE page: a table of tiers with name, keep percentage, price and currency, + TIER and DEL, and the linked Insurance Stands; notes on the BATTLE and TERRAIN pages"><div class="terrain"></div><div class="pnl" style="left:30px; top:20px; width:900px; height:500px;">
+  <div class="abs" style="left:10px; top:8px;"><span class="lbl" style="font-size:20px">INSURANCE page</span></div>
+  <div class="abs card" style="left:10px; top:40px; width:880px; height:240px;">
+    <div class="flex"><span class="lbl">TIERS</span><span class="tiny">players buy one at an Insurance Stand linked to this arena</span><span class="btn tq" style="margin-left:auto">+ TIER</span></div>
+    <div class="trow h" style="margin-top:6px; grid-template-columns:180px 90px 110px 260px 60px;"><span>NAME</span><span>KEEP</span><span>PRICE</span><span>CURRENCY</span><span></span></div>
+    <div class="trow" style="grid-template-columns:180px 90px 110px 260px 60px;"><span>Bronze cover</span><span>25%</span><span>200</span><span><span class="btn tq">PIECES</span><span class="btn">COINS</span></span><span class="btn no">DEL</span></div>
+    <div class="trow" style="grid-template-columns:180px 90px 110px 260px 60px;"><span>Silver cover</span><span>50%</span><span>3</span><span><span class="btn">PIECES</span><span class="btn tq">GOLD COINS</span></span><span class="btn no">DEL</span></div>
+    <div class="trow" style="grid-template-columns:180px 90px 110px 260px 60px;"><span>Full cover</span><span>100%</span><span>1</span><span><span class="btn">PIECES</span><span class="btn tq">DIAMOND COINS</span></span><span class="btn no">DEL</span></div>
+    <div class="tiny" style="margin-top:10px">Each stack has the tier's chance to come back as a copy when the player dies in a battle; only items held both when buying and at death.</div>
+    <div class="flex" style="margin-top:10px"><span class="lbl" style="font-size:15px">LINKED</span><span class="tiny">2 Insurance Stands</span></div>
+  </div>
+  <div class="abs card" style="left:10px; top:290px; width:880px; height:196px;">
+    <div class="flex"><span class="lbl">BATTLE page</span><span class="tiny">today's ARENA tab cards: BATTLE, FIGHTERS, SHAPE and HEIGHT, EXIT SPOT, COMBAT LOG</span></div>
+    <div class="flex" style="margin-top:8px"><span class="lbl">TERRAIN page</span><span class="tiny">REGENERATE, ROTATE / RANDOM, next up, and TERRAIN PROFILES (the workbench)</span></div>
+  </div>
+</div></div></div>
+
+<h2>The ARENA tab after the move <span class="tag">the same in every option</span></h2>
+<div class="scroller"><div class="win" role="img" aria-label="The slimmer ARENA tab: the battle card with START, STOP, PVP, OPEN BATTLE PANEL and ARENA SETTINGS, the fighters, and an at-a-glance line"><div class="terrain"></div><div class="pnl" style="left:30px; top:24px; width:900px; height:492px;">
+  <div class="abs list" style="left:0; top:0; width:180px; height:490px; border-right:1px solid var(--line);">
+     <div class="it"><span class="dot" style="background:#6f7788"></span>__global__<span class="ty">W</span></div>
+     <div class="it on"><span class="dot" style="background:var(--red)"></span>crimson_pit<span class="ty" style="color:var(--red)">A</span></div></div>
+  <div class="abs tabs" style="left:192px; top:8px;"><span class="tab">FLAGS</span><span class="tab">ACCESS</span><span class="tab">RANKS</span><span class="tab">SALE</span><span class="tab">MINE</span><span class="tab on">ARENA</span><span class="tab">TELEPORT</span><span class="tab">INFO</span><span class="tab">BANNED</span></div>
+  <div class="abs card" style="left:192px; top:36px; width:340px; height:228px;">
+     <div class="flex"><span class="lbl">BATTLE</span><span class="tiny">running, 6 fighters</span></div>
+     <div class="flex" style="margin-top:6px; align-items:flex-end;"><span class="clock">07:42</span><span class="tiny" style="margin-bottom:4px">of 10:00</span></div>
+     <div class="bar" style="margin-top:6px"><i style="width:77%"></i></div>
+     <div class="flex" style="margin-top:8px"><span class="field" style="width:62px">10:00</span><span class="btn tq">START</span><span class="btn no">STOP</span><span class="btn litred">PVP ON</span></div>
+     <div class="flex" style="margin-top:8px"><span class="btn vio">OPEN BATTLE PANEL</span></div>
+     <div class="flex" style="margin-top:8px"><span class="btn gold">ARENA SETTINGS</span></div></div>
+  <div class="abs card" style="left:540px; top:36px; width:346px; height:228px;"><div class="lbl">FIGHTERS</div>
+     <div class="fi">Alex_RT<span class="st alive">in the fight</span></div><div class="fi">mossy_steve<span class="st alive">in the fight</span></div>
+     <div class="fi">ruby_fox<span class="st dead">died</span></div></div>
+  <div class="abs card" style="left:192px; top:272px; width:694px; height:110px;"><div class="lbl">AT A GLANCE</div>
+     <div class="tiny" style="margin-top:6px">circle, radius 40, y 62 to 125 &nbsp; exit 120 65 -340 &nbsp; podium 2 of 3 &nbsp; sky timer NEON &nbsp; 3 cameras &nbsp; 3 insurance tiers &nbsp; terrain: 3 in rotation</div></div>
+</div></div></div>
+
+<h2>Defaults under every option</h2>
+<ol class="dec">
+<li>ARENA SETTINGS is drawn like the profile screen; Esc or BACK returns to the admin screen on the ARENA tab.</li>
+<li>Every setting saves at once, as today; the server's answer shows at the bottom.</li>
+<li>The battle panel (its key, <code>/rg arena panel</code>) stays as it is.</li>
+<li>The sky timer preview shows the chosen style with the arena's real clock, or 10:00 with no battle.</li>
+<li>TERRAIN PROFILES (the workbench) opens from the TERRAIN page; REGENERATE and ROTATE / RANDOM move there from the ARENA tab.</li>
+</ol>
+</div></body></html>

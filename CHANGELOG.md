@@ -4,6 +4,232 @@ All notable changes to BSP Region Guard. Format follows Keep a Changelog; versio
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-09
+
+PvP arenas and their extraction mode (decisions D209 to D469). **Network protocol 14:** every server and player needs this version together. **Needs BSP-Core 1.30.0 or newer** (raid kits) on every server and in the modpack. **API version 12:** the regions api shows arenas (`RegionView.shape`, `RegionView.Arena`, read only; the API 11 `RegionView` constructor is kept), `regions().gravesOpen` for BSP-InventorySync 0.9.0's graves, and `arenas()` with `event.ArenaEvent` for Server Utilities' staff panel.
+
+### Added (2026-12-06, PvP arenas step A)
+- **New region type `arena` (PvP Arena).** `/rg arena define <id> [priority]` makes one from the wand selection; `/rg type <id> arena` turns a region into one. A new arena denies PvP, breaking and placing (its state between battles; battles come in step B).
+- **Circle and hexagon shapes, for arenas only.** With the Region Wand in the main hand, admins press Shift and scroll to switch the wand between BOX, CIRCLE and HEXAGON; the action bar shows the choice. For a circle or hexagon, left-click the centre and right-click the edge: the radius is the flat distance between the clicks, and the arena runs from the lower click up 64 blocks. Hexagons have flat sides to the north and south. Players using the wand as the plot tool always draw boxes.
+- A circle or hexagon selection makes an arena with `/rg define` or + NEW too. A protected region, plot or mine refuses one.
+- `/rg arena shape <id> box|circle|hexagon` draws the same box as another shape; `/rg arena height <id> <bottom> <top>` sets the height and keeps the sides. A circle or hexagon can't change to another type until it is a box again.
+- Circles and hexagons are drawn in the world as rings at the bottom and top with upright lines, in red for arenas; the wand selection in gold. The region list marks arenas with "A".
+
+### Added (2026-12-06, PvP arenas step B: battles, server side)
+- **Battles:** `/rg arena start <id> [time]` (`10m`, `90s`, `1h`, `5:30`, or minutes; without a time, the arena's last one) and `/rg arena stop <id>`. A battle turns PvP, breaking and placing on and BSP Teleport's teleports in and out off; at the end the arena's own values come back, so PvP is off again. Players inside get a title at the start and the end, and a count on the action bar at 60, 30, 10 and 5 to 1 seconds.
+- **PvP by hand:** `/rg arena pvp <id> on|off`, also during a battle; the timer keeps running.
+- **Fighters** are the players inside when a battle starts. While it runs nobody walks in or out, and ender pearls, chorus fruit and other mods' teleports across the arena's edge are refused. Admins with bypass on pass.
+- **Exit spot:** `/rg arena exit <id>` (where you stand) and `/rg arena exit <id> clear`. A player who dies inside during a battle respawns there instead of at their bed. Without one, the respawn is normal.
+- **Logins during a battle:** a fighter still in the fight logs back in where they left; anyone else inside is moved to the exit spot, or just outside the arena without one.
+- `/rg arena info <id>`: shape, size, exit spot, PvP and the running battle with each fighter's state.
+- A battle running when the server stops or crashes is over: the arena gets its between-battle values back on the next start. A renamed arena keeps its battle; an arena can't change type while one runs.
+- **ARENA tab** in the admin screen (after MINE), layout A: a BATTLE card (the clock counting down, battle time, START, STOP, PVP ON/OFF, OPEN BATTLE PANEL), a FIGHTERS card (in the fight, died, logged out), SHAPE and HEIGHT, EXIT SPOT (SET HERE, GO THERE, CLEAR), and COMBAT LOG and TERRAIN cards shown dim until steps B2 and C. A region that isn't an arena shows MAKE ARENA. The tab asks the server again every two seconds while a battle runs.
+- **Battle panel:** a small card on the right of the game view for one arena, with the clock, a time field (Enter starts), START, STOP, PVP and the fighters. It opens with a key (none set at first: Controls, "Open battle panel"), `/rg arena panel [id]`, or OPEN BATTLE PANEL. It shows the arena you stand in, else the nearest; the name at the top switches to the next arena. FULL SETTINGS opens the ARENA tab.
+- The region list and the screen's header now name the type "PvP arena".
+
+### Added (2026-12-06, PvP arenas step B2: combat logging)
+- **Combat-log penalty:** a fighter who logs out during a battle and doesn't come back within the arena's **login time** (3 minutes at first) dies where they logged out, 2 seconds after logging back in. Their items drop there and they come back at the exit spot. This holds even if the battle ended meanwhile. No penalty is due when the battle had less time left at the log-out than the login time.
+- **Crashes:** `/rg arena crashed <player>` (and CRASHED beside a late fighter on the ARENA tab and the battle panel) cancels the waiting penalty. A server stop or restart clears every waiting penalty.
+- **Settings per arena:** `/rg arena combatlog <id> on|off` and `/rg arena logintime <id> <time>`, also on the ARENA tab's COMBAT LOG card. `/rg arena info` shows both and each logged-out fighter's time to come back.
+- Fighters' states on the tab and the panel: in the fight, died, logged out, logged out with the time left to return, or crashed.
+
+### Added (2026-12-06, PvP arenas step C: terrain, server side)
+- **Terrain profiles**, one list per server, saved as files in `config/bsp_region_guard/arena_profiles/`: biomes (any loaded biome, Terralith and Biomes O' Plenty included) laid out as patches or one at random, hills (flat, gentle, rolling, hilly, extreme, plateaus, canyons), ground depth from the arena's floor, a deepslate layer, caves and plants. `/rg arena profile list|create|copy|delete|set <profile> <setting>`; setting the depth gives the cave tip ("Terrain 30 deep: caves possible.").
+- **Regrowing an arena:** `/rg arena regen <arena> [profile]` and REGENERATE on the ARENA tab. Each arena ticks the profiles it uses (`/rg arena use <arena> <profile> on|off`) and grows them in turn or at random (`/rg arena pick <arena> rotate|random`, ROTATE and RANDOM on the tab). The ground gets the world's own top blocks for each biome, stone under it, deepslate at the bottom, caves when it is at least 24 deep, then the biomes' grass, flowers, trees and snow; air above. Nothing grows past the arena's edge or top.
+- Refused while anyone is inside or a battle runs. While it regrows, nobody can walk in and no battle can start; items, arrows and mobs inside are cleared first. It runs over several ticks; the TERRAIN card shows the progress, the last profile grown, the next one and the rotation.
+- `/rg arena height` now says whether the arena is high enough for caves.
+- **Winners and podium (2026-12-07, E1):** a battle also ends when only one fighter is left alive. Places: fighters still alive by PvP kills in the battle, then health; then the dead, the last to die first. The top three are teleported to the arena's podium spots (`/rg arena podium <arena> <1|2|3> [clear]`; a spot not set is skipped) and get a "1ST PLACE" title. The winners' line goes to this server, the whole network (through shared storage) or nowhere (`/rg arena announce <arena> off|server|network`). STOP cancels a battle without places.
+- **Arena chunks kept loaded (2026-12-07):** while a battle runs, and while an arena's terrain regrows, every chunk its box touches and one around it stay loaded and ticking, so fighters get no lag from chunks loading. Region Guard's own chunk tickets: an admin's `/forceload` is never touched and leftovers from a crash are dropped at start. At most 1,024 chunks per arena; a bigger arena keeps its middle and START says so. `/rg arena info` shows the count.
+- **Sky timer, settings (2026-12-07, E2 part 1):** each arena's sky timer can be switched on or off and given a style (blocky, neon, scoreboard, minimal), a height above the arena's top (8 at first), an offset east and south of the centre and a size (`/rg arena sky <arena> ...`, the SKY TIMER card on ARENA SETTINGS > PODIUM & SKY). Every player in the arena's world is sent the timers while a battle runs and for 5 seconds after it ends. **Drawn in the sky in all four styles** (E2 part 2): BLOCKY (the game's pixel font in red with a dark red drop shadow), NEON (white with a red glow that pulses in the last 10 seconds), SCOREBOARD (a dark panel with the arena's name, the clock and "N OF M LEFT", turning red in the last 10 seconds) and MINIMAL (plain light text). BLOCKY and MINIMAL blink in the last 10 seconds; "BATTLE OVER" shows for 5 seconds after. Seen by everyone in the world within 512 blocks, facing them; one beyond the render distance is drawn nearer at the size it would look. Each player can hide them with the client setting `arena.skyTimers`.
+- **ARENA SETTINGS (2026-12-07):** the arena's settings have a screen of their own with pages BATTLE (battle, fighters, shape and height, exit spot, combat log), PODIUM & SKY (podium spots, ANNOUNCE; the sky timer comes next), CAMERAS and INSURANCE (shown as coming), and TERRAIN (REGENERATE, ROTATE / RANDOM, TERRAIN PROFILES). The ARENA tab keeps the battle, the fighters, OPEN BATTLE PANEL, ARENA SETTINGS and an at-a-glance card.
+- **After the audit (2026-12-06):** a regrowth can't get stuck redoing one slow chunk; an exit spot inside the arena brings a fighter who died back into the fight instead of pushing them out; profile names are at most 64 characters; nobody (admins included) walks or teleports into an arena while it regrows; claims always read the wand's clicks as corners; a selected circle or hexagon arena carries on from its centre on the next click; the battle countdown never skips a line on a lagging server; another server's arena shows no battle of this server's; a new arena under an old arena's id doesn't inherit its battle.
+- **Terrain profile screen** (PROFILES on the TERRAIN card), layout A: the server's profiles on the left marked "in rotation" for this arena, + NEW, COPY, DELETE and this arena's ROTATE or RANDOM with the next profile; on the right the open profile's NAME, IN ROTATION, BIOMES (+ ADD opens a searchable list of every loaded biome, grouped by mod), LAYOUT, HILLS, DEPTH, DEEPSLATE, CAVES, PLANTS, the cave tip, and a side view of the layers at the arena's real height. REGENERATE with no profile ticked opens it.
+
+- **After the arena audit (2026-12-07):** four reviews of the arena code found these, all fixed:
+  - **Watching:**
+    - The server now accepts WATCH only from that arena's map (or from an admin), so a modified client can no longer use it for invulnerability or to cancel a fall. Leaving keeps the fall in progress.
+    - Leaving never drops a watcher inside a running battle or a regrowing arena.
+    - A watcher who dies dies where they were watching from, not at the camera.
+    - Watchers can't hit, use blocks or entities, or see fighters outlined through walls.
+    - Alt-tab no longer ends watching, and a proxy server switch no longer leaves the keys held.
+    - Viewers, viewing signs and Insurance Stands work with any item in hand, even where building is denied.
+  - **Insurance:**
+    - Breaking one part of a stand dropped three stands; now one.
+    - A bank answer that came after the battle started could replace cover in use; now it is refunded.
+    - Copies are worked out from what really drops, so items a mod keeps on death are never copied.
+    - Shatter Coins are never copied.
+    - A patterned shield isn't the plain one bought with.
+    - The price shown is checked when buying.
+    - A coin refund to a dead player waits for their next login.
+    - Removing an arena, or changing its type, pays back all its cover.
+    - With BSP-InventorySync, coins owed and copies are given after its restore, not at login, where the restore wiped them.
+    - Another server's arena no longer sends its cover data to the admin screen.
+  - **Structures and guards:**
+    - Removing a spawner while scanning a structure stopped the growth part-way; fixed.
+    - A plan has a fixed limit on generation attempts (64 for random structures, 8 per pin), so a long list can't freeze the server.
+    - Ruined portals and other structures that don't find the ground themselves are moved onto the arena's ground.
+    - Guard spots follow their pins when a pin is removed or moved, and pins that didn't grow get no guards.
+    - Guards can't escape by turning into another mob (piglin brutes, husks, zombies), and an Apotheosis boss on a mount is scaled.
+    - One bad entry in the loot tier file no longer wipes the file (a `.bak` is kept).
+    - Long answers no longer break the planner.
+  - **Battles and terrain:**
+    - A fighter could avoid the combat-log penalty by logging in and out quickly; the first log-out now counts.
+    - A rename keeps a late fighter's penalty, and a rename while terrain regrows is refused.
+    - A player logging in inside a regrowing arena is moved out.
+    - Plants now grow in every column of an edge chunk.
+    - Trees and fluids from just outside the arena no longer spill in.
+- **Arena guards (2026-12-07, E6 part 2):** a pin's card in the planner now has GUARDS (D348, D359).
+  - **Picking guards:** + BOSS picks an Apotheosis boss, a chosen kind or a random one. + MOB picks any monster, vanilla or modded. Each entry has − and + (1 to 16) and ×.
+  - **During a battle:** when it starts, each pin's guards appear beside the chest nearest the middle of the structure the last growth built (or at the pin when it hasn't grown yet). The arena's `mob-spawning` flag doesn't stop them. They are scaled by the pin's loot tier: its guard scale multiplies their health and damage. They never despawn, are pulled back when they stray more than 12 blocks, and are removed when the battle ends, is stopped, or the arena goes (D349).
+  - **Leftovers:** a guard that loads with no battle (after a crash, or from a chunk unloaded when the battle ended) is removed.
+  - **Without Apotheosis:** a boss entry is its vanilla mob (for example `apotheosis:overworld/husk` becomes a husk) in Region Guard's gear: iron, or enchanted diamond from Epic up. Apotheosis is reached through `compat/Apotheosis` by reflection, so Region Guard still runs without it.
+- **Structures and loot tiers in arena terrain (2026-12-07, E6 part 1):**
+  - **Growth:** arenas now grow structures from the pack's mods and vanilla after the terrain. Pinned ones go in first, then the profile's random ones at spots rolled from the growth's seed (D343, D344, D356). A structure goes in only where its whole box fits inside the arena's shape and height; any that doesn't is skipped, never cut off. It stands on the arena's ground, or just under it if it is all underground. Plants and trees in its way are cleared, and its mob spawners are removed (D347).
+  - **Chests:** each structure's chests get its loot tier (D357). Lootr tiers use Lootr's chest blocks, so each player gets their own loot. Shared tiers fill the chest at once, so players fight over one set (D346).
+  - **LOOT TIERS** (from TERRAIN PROFILES or ARENA SETTINGS > TERRAIN; one list for the server, kept in `config/bsp_region_guard/arena_loot_tiers.json`): five tier cards, Common, Rare, Epic, Legendary and Champion (D345, D353, D358). Each card has its name, LOOTR or SHARED, its loot tables (+ TABLE, ×) and a guard scale for part 2. `arena_legendary` ships with strong vanilla loot. `arena_champion` ships empty, for the arena-only items still to come.
+  - **The arena planner** (PLANNER, same places; look 7B, D352): the arena's next growth fills the window. It is previewed from the seed the growth will really use (D355), with its biomes, its heights, and the planned structures (pins solid, random ones dashed, red when they don't fit).
+    - A folding card has the profile (◀ ▶), REROLL, the pins and the profile's random list (count, tier, ×), with + PIN and + RANDOM. Both open a searchable structure list with the ones that suit arenas first (D342).
+    - A card beside a pin has TURN, LOOT, every profile or this one only, guards (part 2), MOVE and UNPIN.
+    - GROW NOW regrows with that seed. It is clicked twice, and never runs during a battle.
+- **Graves in arena battles (2026-12-07, E5):** a new flag, `graves-open` (deny by default). A running battle sets it to allow inside its arena and puts the arena's own value back when the battle ends (D276, D277); admins may also set it on any region. Other mods read it with `regions().gravesOpen(level, pos)` (API 12). BSP-InventorySync is asked (RG-IS1) to make a grave from a non-PvP death public at once where the flag allows it. PvP deaths stay as they are.
+- **Arena insurance (2026-12-07, E4):**
+  - **Tiers:** admins make up to 8 per arena on the new INSURANCE page of ARENA SETTINGS, as cards (D333). Each tier has a name, the chance each stack comes back (1 to 100%, − and + by 5), a price (0 for free cover) and PIECES or COINS. Changing or deleting a tier leaves cover already bought as it was. The page also lists the linked stands and who is covered.
+  - **The Insurance Stand:** a new 2×2 block in BSP-Core's steel, like the Access Shop (D331). Its screen shows a gold shield, the arena and up to three tiers. Only admins place it (never inside an arena) or break it (one stand drops). It is linked with the Region Wand like the Arena Viewer.
+  - **Buying:** a right-click opens the shop (D332): one card per tier with BUY, your cover with CANCEL, "How it works", the warning that shulker boxes and bundles come back empty (D327), and your money. Pieces come from the bank; coins from the Shatter Coins you carry, with change (D322).
+  - **Cover:** cover is for the arena's next battle, one tier at a time; buying another tier pays the first back (D324), and CANCEL refunds in full until the battle starts (D323). When the battle starts, cover held by anyone who isn't a fighter is paid back.
+  - **Dying with cover:** a fighter's death inside the arena during the battle uses the cover up (D329). Everything still drops. At the respawn the player gets copies of each stack they had both when they bought and when they died, each rolled whole at the tier's chance (D325). A copy is as worn as at death, in the smaller of the two counts (D326). Containers come back empty, nothing with Curse of Vanishing is copied, and loot picked up in the arena never is. A line says how many stacks came back.
+  - **When cover ends:** cover held by fighters ends with the battle, used or not, with no refund.
+  - `/rg arena info` shows the tiers, stands and covered players.
+- **Arena map, watch overlay, CAMERAS page and the viewer's look (2026-12-07, E3 part 2):** the **Arena Viewer** is now a scrying pedestal: a polished blackstone base and column with a glowing cyan lens that sparks now and then, smaller than a block (D315, D319). Right-clicking a viewer or a viewing sign opens the **arena map**: the arena from above with 32 blocks around it, tinted red inside its outline, its cameras as gold arrows pointing where they look (a ring for one looking down), a camera list on the right and the battle's time and fighters left on top (D316, D318). Clicking an arrow or a name watches through it; M while watching opens the map again to switch. **While watching** the screen has a broadcast look: viewfinder corners, a steady red LIVE dot with the arena and camera top left, the battle's time and fighters left top right, the controls along the bottom (with your own keys); no hotbar or crosshair, and F1 hides it (D317, D320). ARENA SETTINGS has a **CAMERAS** page: each camera with GO, RENAME and DEL (click twice), ADD HERE with an optional name, the count of linked viewers and signs with LINK SIGN, and a small map of the camera arrows (click one to go there) (D321). An admin switching straight to an arena in another world with `/rg arena watch` is now kept track of in that world.
+- **Cameras, Arena Viewer and viewing signs, server side (2026-12-07, E3 part 1):** each arena has up to 8 cameras, placed where the admin stands and facing where they look (`/rg arena camera add|del|rename|go|list`, named "Camera 1" and on unless named; at most 64 blocks outside the arena, in its world). The **Arena Viewer** is a new block (creative tab or `/give`, no recipe; drops itself): only admins place or break it, never inside an arena, and they link it by right-clicking it with the Region Wand (the nearest arena first, then the next on each click). `/rg arena sign <arena>` turns the sign an admin looks at into a viewing sign reading "[WATCH] / arena / N cameras", waxed and kept current when cameras change or the arena is renamed. Anyone can use both, even where a region denies using blocks. **Watching:** the player becomes a spectator at the camera, held there (the head turns, nothing else), can switch cameras, and comes back where they were with their game mode, health, food, air and fire when they leave, log out, or the camera or arena goes; a crash puts them back on the next login. Fighters still in a battle can't watch; watchers see the battle's titles and count but are never fighters. `/rg arena watch <arena> [camera]` tries it out. The map screen and what watchers see on screen come with the owner's pick of the mock-ups (https://claude.ai/artifact/HDc2sQUZYy2aAb46YAZs8e); `/rg arena info` lists the cameras and linked viewers and signs.
+
+### Added (2026-12-08, extraction mode step X1: the raid core, server side; D381 to D417)
+- **Extraction arenas:** `/rg arena mode <id> pvp|extraction`. An extraction arena's battle is a **raid**. Insurance isn't used there, and cover already bought is paid back when an arena switches.
+- **Settings:** `/rg arena raid <id> set min|max|auto|every|regrow|spread <value>`:
+  - 2 to 16 players at first
+  - auto start every N minutes once enough have signed up (off at first)
+  - regrowth after each raid (on at first)
+  - raiders spread 24 blocks apart where the ground allows
+- **Signing up:** players sign up between raids (the Raid Gate block comes in a later step; until then admins use `/rg arena raid <id> signup|cancel <player>`). One sign-up at a time. Signing up warns not to leave the server: leaving takes the player off the list.
+- **Starting:** START, or `/rg arena start`, gives the signed-up players a 10-second title, then brings them in from anywhere on this server.
+  - Their own gear, Curios slots included, goes into a **locker** saved on disk at once.
+  - They get their raid kit. Raid kits come from BSP-Core (request RG-C18), so for now everyone goes in empty-handed.
+  - They are spread over the arena's ground.
+  - Players who are offline, spectating, dead, watching or in another battle are skipped. Too few left and the raid doesn't start, and the sign-ups stay.
+  - Anyone else inside is moved out. STOP before the start cancels it.
+- **Allowance:** 13 stacks without an extraction pack, up to 64 with one. Nothing reaches the stash beyond it.
+- **Ways out so far:**
+  - **Death:** everything drops, and the own gear comes back at the respawn.
+  - **The timer:** missing in action. Everything carried is lost and the own gear comes back at the exit spot.
+  - **STOP, a server stop, or the arena removed:** found loot goes to the stash up to the allowance; kit items never.
+  - The raid also ends when nobody is left inside. There's no podium or winners' line.
+- **Logging out during a raid:** the raid inventory is held, and the own gear is put back on before BSP-InventorySync saves the player.
+  - Back within the arena's login time: back in where they left, with their raid inventory.
+  - Later: it is lost.
+  - `/rg arena crashed <player>` (CRASHED) sends their found loot to the stash instead.
+  - A locker left by a server crash gives the own gear back at the next login, replacing what came back, never both.
+- **No loot leaks:** raiders can't open ender chests, and items from inside a raid vanish once they are past the arena's edge.
+- **Stash and record:** saved per player on this server, in `data/bsp_region_guard/raiders/`, with each raider's raids, stacks extracted and lost, kills and last raid. A player reset clears a player's; a season reset clears all.
+- `/rg arena info` shows the mode, settings, sign-ups and raiders.
+- Extraction Chests, gateways, secret doors, Raid Keys, the screens and the staff api come in steps X2 to X5.
+
+### Added (2026-12-08, extraction mode step X2: blocks, Raid Keys and raid points; D387, D409, D410, D416, D418 to D420)
+- **New blocks**, models made from BSP-Core's steel:
+  - **Extraction Chest:** a drop pod.
+  - **Main gateway:** a 5x5 landing pad with a ring of lights and four amber-capped pylons.
+  - **Secret door:** a 3x3 round vault door with a turquoise ring and a key slot.
+  - **Raid Gate:** a 2x2 terminal.
+  - **Stash:** a two-tall cabinet of drawers.
+  - Open chests and gateways send up a beacon-style beam, turquoise, or gold while in use.
+  - Chests, gateways and doors are placed only by an arena's growth and can't be broken. Admins place and break gates and stashes, never inside an arena, and one item drops.
+- **Raid points:** `/rg arena point <arena> add chest|gateway|door [any|cave|structure|hill]` where you stand, `del <n>`, `place <n> <place>`, `list`. Up to 16 per arena. The planner's buttons for them come with the other screens.
+- **Every growth places the points after its structures:**
+  - chests on the ground
+  - gateways as a 5x5 pad with the ground levelled
+  - doors in a grown structure's wall, a cave wall, or at the end of a 6-deep tunnel dug into the nearest slope, with leaves half hiding its mouth; ANY tries them in that order
+  - a point that doesn't fit is skipped and its reason shown by `list`, never buried
+- **Raid Key** (an old brass key, Epic): each shared Epic-or-better container in an extraction arena with secret doors has a 1 in 4 chance of holding one. It names its arena. A key never reaches a stash and vanishes when its holder leaves the raid.
+- **Until the screens come (X4):** right-clicking a Raid Gate signs you up for its arena (sneak: cancel); an admin with the Region Wand links it to the nearest extraction arena, then the next. Right-clicking a Stash hands over what fits.
+
+### Added (2026-12-08, extraction mode step X3: getting loot and players out; D388 to D391, D409 to D412)
+- **Opening:** Extraction Chests and main gateways are dark at a raid's start and open a set time in: `/rg arena raid <arena> set open-after 2m` (2:00 at first; `0` opens them at once).
+  - `set open-mode all` opens them all together.
+  - `set open-mode random` opens the first then and the rest one by one at random moments, all before the last minute.
+  - Raiders get "EXTRACTION OPEN" the first time and a line for each one after.
+- **Extracting:** right-click an open chest. Put in up to 9 stacks, never more than your allowance has left, and never kit items or Raid Keys. Close it to start a 10-second countdown, shown as a boss bar.
+  - Stay within 4 blocks; damage doesn't stop it.
+  - Moving away gives the stacks back; dying spills them at the chest for others.
+  - One raider per chest; its beam turns gold meanwhile.
+  - When it's done the stacks are in your stash and chat says how many of your allowance are left.
+  - Until the 11A screen comes, the chest uses the game's own one-row chest screen. (X4 replaced it.)
+- **Gateways:** stand on an open pad for 10 seconds (boss bar) and you're out at the exit spot with what you carry, up to your allowance. Kit items and keys are lost, and your own gear comes back. Stepping off cancels; the beam is gold while someone leaves.
+- **Secret doors:** right-click with the arena's Raid Key in your hand. The door swings open, the key is used up, and you're out at once with what you carry, up to your allowance. Without a key, or with another arena's, it stays shut. Doors work from the raid's start.
+- When a raid ends, stacks in a countdown go back to their raider first, and every chest and gateway goes dark.
+
+Untested in game.
+
+### Added (2026-12-08, extraction mode step X4: the screens; D421, D433, D445 to D455)
+- **Raid Gate screen (18A):** right-click a linked gate. The raid's state (sign-up open with the auto start's time, starting, or on with the time left), how many have signed up, and the raid's length.
+  - YOUR KIT and EXTRACTION PACK cards show what waits for you at BSP-Core's Raid Kit Shop, or "No kit" and "No pack: 13 slots" (filled in once BSP-Core's raid kits exist, X6).
+  - SIGN UP, then CANCEL MY SIGN-UP. Signed up for another arena: the button says which and cancels that.
+  - The red warning about leaving the server, and your stash's size. The screen refreshes every second.
+  - The right-click sign-up of X2 is gone. Admins still link a gate with the Region Wand.
+- **Extraction Chest screen (11A):** nine slots over your inventory. Kit items and Raid Keys are dimmed and won't go in. A bar shows your allowance: got out so far (gold) and about to go (turquoise).
+  - EXTRACT N STACKS starts the 10-second countdown and closes the screen. The countdown shows as a boss bar under the compass strip.
+  - Closing without EXTRACT gives the stacks back. (In X3, closing started the countdown.)
+- **Stash screen (12C):** your stash 54 stacks a page, with search (name or id) and SORT: NEWEST, OLDEST, NAME. Click a stack to take it; what doesn't fit stays. TAKE ALL takes what the search shows, oldest first, until your inventory is full.
+  - YOUR RAID RECORD: raids, got out with loot, stacks extracted, stacks lost, kills, last raid.
+  - Only works standing near the Stash. The X2 "hand everything over" right-click is gone.
+- **Compass strip (14B):** raiders see a strip across the top of the screen with the compass letters, open Extraction Chests as diamonds and open gateways as arrows (gold while in use), each with its number and distance. The raid clock is under it, and "Extracted N of M stacks · K raiders left" sits bottom left. Secret doors never show. Boss bars move down under the strip.
+- **EXTRACTION page (13C)** on ARENA SETTINGS, second in the page list:
+  - RAID: length, players (min and max), auto start and every, regrow after, spawn spread.
+  - EXTRACTION: opens after, all at once or at random, the countdown, how many points (and how many didn't fit) with PLANNER.
+  - KITS: a note that kits and packs come from BSP-Core's Raid Kit Shop.
+  - LIVE: the clock, a small map with every point (grey closed, turquoise open, gold in use, red didn't fit, doors violet), who is in, out, dead or missing, stacks extracted, who is extracting now, or the sign-up list between raids. START or STOP, and WATCH.
+  - **MODE** on BATTLE: PVP or EXTRACT, clicked twice to switch. In extraction arenas PODIUM & SKY and INSURANCE are greyed, and INSURANCE says it isn't used.
+- **Planner (7B):** in extraction arenas the list has RAID POINTS with + EXTRACT, + GATEWAY and + SECRET DOOR (click the map to place). A picked point's card has a door's PLACE (ANY, CAVE, STRUCTURE, HILL), what the last growth did with it, MOVE and DELETE. Points the last growth couldn't place are red, on the map and in the list.
+- New packets (protocol stays 14: the arena work is unreleased): the gate, the stash, their actions, the compass. New menu type `bsp_region_guard:extraction_chest`. The arena detail gains `arena.mode` and `arena.raid*`.
+
+Untested in game.
+
+### Fixed (2026-12-09, audit of X6; B42 to B45)
+- **B42:** if bringing a raider in failed before their own gear was safe in the locker, their own gear could be wiped. Now it stays, and only kit items handed out go.
+- **B43:** a dead raider's drops (found loot, kit gear) stayed in the arena after the raid for anyone to pick up. They now vanish when the raid ends.
+- **B44:** in extraction arenas the BATTLE page's LOGIN TIME now says raids ignore it: a raider has 10 minutes to come back.
+- **B45:** the X6 GameTest reached BSP-Core directly; it goes through `compat/BspCore` now (`BspCore.RAID_KIT_MARK`).
+
+### Added (2026-12-09, extraction mode step X6: BSP-Core's raid kits, RG-C18; D464 to D468)
+- **Needs BSP-Core 1.30.0 or newer** on every server and in the modpack (Region Guard refuses an older one). BSP-Core's network protocol is 28.
+- Raid kits and extraction packs bought at BSP-Core's Raid Kit Shop now go into raids:
+  - the Raid Gate shows the waiting kit (name and items) and pack (name and slots);
+  - the kit is handed out at the raid's start, already marked;
+  - it goes back to waiting if a raider can't be brought in.
+- Kit gear can't go into Extraction Chests, gateways or the stash. Every way out of a raid removes it, from the ender chest too.
+- The stacks a raider gets out without a pack is now BSP-Core's number (`raidKits.baseSlots`, 13), the one the shop shows.
+- **Logging out mid-raid (D466):** a raider who comes back within **10 minutes** while the raid runs is back in with everything they carried, kit included. This used to be the arena's login time. Only staying away longer loses it.
+- The Raid Gate's warning now says this.
+- Kit gear a raider dies with still drops for other raiders (D465). It can never be extracted.
+
+### Fixed (2026-12-09, extraction mode step X7: audit of X1 to X5; B37 to B41)
+- **B37:** stacks left in an open Extraction Chest screen got out of the raid when it ended (timer, STOP) or the raider left. The screen now gives its stacks back first, and they count as carried: stashed up to the allowance, or lost on the timer. Logging out with the screen open no longer drops them in the arena.
+- **B38:** the stash screen (and the api's remove) could take the wrong stack when the stash held an item of a mod no longer installed. Takes now use the stack's saved place; such entries are never shown and stay on disk.
+- **B39:** OPENS AFTER at 0 couldn't be saved from the EXTRACTION page ("0:00" was refused). 0:00, 0s and 0m now mean the start.
+- **B40:** after a raid point was deleted, the LIVE map could draw another point at its spot. Points are now matched by kind too.
+- **B41:** a stash page of stacks with very large NBT (shulker boxes full of books) could disconnect the player. Such stacks reach the screen as item, count and name; taking one still takes it whole.
+
+### Changed (2026-12-09, graves with BSP-InventorySync 0.9.0, RG-IS1; D463)
+- BSP-InventorySync 0.9.0 now asks `regions().gravesOpen` at each non-PvP death. A grave from a death inside a running arena opens to everyone at once.
+- A spot at the world's floor or top block counts as inside a running arena whose column it is in. InventorySync asks about a void death there, and an arena's box seldom reaches the floor.
+- `gravesOpen` keeps its name and parameters: InventorySync finds it by reflection.
+
+### Added (2026-12-09, extraction mode step X5: the arenas api for Server Utilities' staff panel; D401, D414, D456 to D462)
+- `RegionGuardApi.get().arenas()`, the `ArenaService`, so a staff panel tab can run every PvP arena and extraction raid. `docs/API.md` (Arenas) has the full list.
+  - **Reading:** `all`/`get` give an `ArenaInfo` per arena: every page's settings (BATTLE, PODIUM & SKY, CAMERAS, INSURANCE, TERRAIN, the planner's pins and guards, EXTRACTION and its raid points) and what is happening now (fighters, sign-ups, raiders, who is extracting, the clocks). Also `profiles()`, `lootTiers()`, `structures()`, `guardChoices()`.
+  - **Controls:** every in-game control, with the actor's name in the log and the region's version check, like `admin()`. Positions (SET HERE, ADD HERE) are passed in; placing blocks stays in game. START, STOP, REGROW, CRASHED and sign-ups take no version; nor do profiles and loot tiers, which every arena shares.
+  - **Stash tools:** see a player's stash and raid record, give stacks back into it, remove one stack, clear it.
+- `event.ArenaEvent` with `Started`, `Ended` (why, and a PvP battle's places), `Death`, `SignUp`, `Extracted` and `Exit` (gateway, door, died, missing, crashed, stopped). Not cancellable.
+- API stays 12 (unreleased).
+
 ## [0.9.0] - 2026-11-26
 
 A mine's back warp and a mines api for BSP Teleport's `/back` (its request TR7, its bug B51). **API version 11;** network protocol 13 as in 0.8.0, so 0.9.0 players and servers work with 0.8.x ones.

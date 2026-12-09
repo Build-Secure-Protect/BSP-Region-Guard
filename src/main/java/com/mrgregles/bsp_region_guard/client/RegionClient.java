@@ -1,5 +1,7 @@
 package com.mrgregles.bsp_region_guard.client;
 
+import java.util.List;
+
 import com.mrgregles.bsp_region_guard.network.RegionDetailPacket;
 import com.mrgregles.bsp_region_guard.network.RegionListPacket;
 import net.minecraft.client.Minecraft;
@@ -52,8 +54,21 @@ public final class RegionClient {
         }
     }
 
+    /** When the last detail arrived (the arena clock counts down from it). */
+    private static long detailAt;
+
+    public static long detailAt() {
+        return detailAt;
+    }
+
     public static void receive(RegionDetailPacket msg) {
         detail = msg;
+        detailAt = net.minecraft.Util.getMillis();
+        if (Minecraft.getInstance().screen instanceof BattlePanelScreen panel) {
+            panel.onDetail(msg);
+        } else if (Minecraft.getInstance().screen instanceof ArenaSettingsScreen settings) {
+            settings.onDetail(msg);
+        }
         if (Minecraft.getInstance().screen instanceof RegionScreen screen) {
             screen.onDetail(msg);
         } else if (Minecraft.getInstance().screen instanceof ClaimScreen screen) {
@@ -85,6 +100,12 @@ public final class RegionClient {
         Minecraft mc = Minecraft.getInstance();
         if (mc.screen instanceof RegionScreen screen) {
             screen.onAnswer(msg.text(), msg.ok());
+        } else if (mc.screen instanceof BattlePanelScreen panel) {
+            panel.onAnswer(msg.text(), msg.ok());
+        } else if (mc.screen instanceof ArenaProfilesScreen profiles) {
+            profiles.onAnswer(msg.text(), msg.ok());
+        } else if (mc.screen instanceof ArenaSettingsScreen settings) {
+            settings.onAnswer(msg.text(), msg.ok());
         } else if (mc.player != null) {
             mc.player.displayClientMessage(net.minecraft.network.chat.Component.literal(msg.text()), true);
         }
@@ -116,6 +137,52 @@ public final class RegionClient {
         }
     }
 
+    /** The sky timers of this world (E2) and when they arrived, for the renderer's countdown. */
+    private static com.mrgregles.bsp_region_guard.network.SkyTimersPacket skyTimers;
+    private static long skyTimersAt;
+
+    public static void receive(com.mrgregles.bsp_region_guard.network.SkyTimersPacket msg) {
+        skyTimers = msg;
+        skyTimersAt = net.minecraft.Util.getMillis();
+    }
+
+    @org.jetbrains.annotations.Nullable
+    public static com.mrgregles.bsp_region_guard.network.SkyTimersPacket skyTimers() {
+        return skyTimers;
+    }
+
+    public static long skyTimersAt() {
+        return skyTimersAt;
+    }
+
+    /** Every loaded biome, for the profile screen's picker; sent when the screen opens. */
+    private static List<String> biomes = List.of();
+
+    public static List<String> biomes() {
+        return biomes;
+    }
+
+    /** The terrain profile screen's state (D262): opens it, or updates the open one. */
+    public static void receive(com.mrgregles.bsp_region_guard.network.ArenaProfilesPacket msg) {
+        if (!msg.biomes().isEmpty()) {
+            biomes = List.copyOf(msg.biomes());
+        }
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.screen instanceof ArenaProfilesScreen screen) {
+            screen.onState(msg);
+        } else if (msg.open() && mc.player != null && !(mc.screen instanceof net.minecraft.client.gui.screens.ChatScreen)) {
+            mc.setScreen(new ArenaProfilesScreen(msg, mc.screen instanceof RegionScreen || mc.screen instanceof ArenaSettingsScreen ? mc.screen : null));
+        }
+    }
+
+    /** {@code /rg arena panel}: the battle panel, over anything but the player's own typing. */
+    public static void receive(com.mrgregles.bsp_region_guard.network.ArenaPanelPacket msg) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null && !(mc.screen instanceof net.minecraft.client.gui.screens.ChatScreen)) {
+            mc.setScreen(new BattlePanelScreen(msg.arena().isEmpty() ? null : msg.arena(), null));
+        }
+    }
+
     public static void receive(com.mrgregles.bsp_region_guard.network.SelectionPacket msg) {
         selection = msg;
     }
@@ -140,5 +207,6 @@ public final class RegionClient {
         ownList = null;
         detail = null;
         selection = null;
+        skyTimers = null;
     }
 }

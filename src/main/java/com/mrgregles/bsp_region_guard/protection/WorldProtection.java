@@ -132,8 +132,8 @@ public final class WorldProtection {
 
     public static void onFinalizeSpawn(MobSpawnEvent.FinalizeSpawn event) {
         ServerLevel level = Protection.server(event.getLevel());
-        if (level == null) {
-            return;
+        if (level == null || com.mrgregles.bsp_region_guard.arena.ArenaGuards.spawning()) {
+            return; // E6: an arena's guards are put there on purpose
         }
         BlockPos at = BlockPos.containing(event.getX(), event.getY(), event.getZ());
         if (!Protection.mayWorld(level, at, Flags.MOB_SPAWNING)) {

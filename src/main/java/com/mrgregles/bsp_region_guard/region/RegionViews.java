@@ -118,10 +118,25 @@ public final class RegionViews {
             triggers.add(new RegionView.TriggerView(t.cause().name().toLowerCase(java.util.Locale.ROOT), t.server(), t.world(), t.x(), t.y(), t.z(),
                     t.intervalSeconds(), t.message(), t.describe()));
         }
+        RegionView.Arena arena = null;
+        if (r.type() == RegionType.ARENA) {
+            var battle = com.mrgregles.bsp_region_guard.arena.Arenas.battle(r);
+            int fighters = battle == null ? 0 : battle.fighters().size();
+            int left = battle == null ? 0 : (int) battle.fighters().stream().filter(battle::fighting).count();
+            var grown = r.typeData().getString(com.mrgregles.bsp_region_guard.arena.ArenaUse.GROWN);
+            arena = new RegionView.Arena(r.shape() == RegionShape.BOX || !r.hasCorners() ? 0 : RegionShape.radiusOf(r.bounds()),
+                    location(com.mrgregles.bsp_region_guard.arena.Arenas.exit(r)), com.mrgregles.bsp_region_guard.arena.Arenas.length(r),
+                    com.mrgregles.bsp_region_guard.arena.Arenas.secondsLeft(level.getServer(), r), fighters, left,
+                    r.flag(com.mrgregles.bsp_region_guard.flag.Flags.PVP) == com.mrgregles.bsp_region_guard.flag.State.ALLOW,
+                    com.mrgregles.bsp_region_guard.arena.Arenas.combatLog(r), com.mrgregles.bsp_region_guard.arena.Arenas.loginTime(r),
+                    List.copyOf(com.mrgregles.bsp_region_guard.arena.ArenaUse.ticked(r)), com.mrgregles.bsp_region_guard.arena.ArenaUse.random(r),
+                    com.mrgregles.bsp_region_guard.arena.ArenaUse.nextId(r), grown, r.typeData().getLong(com.mrgregles.bsp_region_guard.arena.ArenaUse.GROWN_AT),
+                    com.mrgregles.bsp_region_guard.arena.ArenaTerrain.progress(r));
+        }
         return new RegionView(r.id(), r.name(), r.type().key(), r.dimension().location().toString(), r.isGlobal() || !r.hasCorners() ? null : r.bounds(),
                 r.hasCorners(), r.priority(), r.parentId(), people(level, r.owners()), people(level, r.members()), Collections.unmodifiableMap(flags),
                 Collections.unmodifiableMap(lists), shellOf(store, r), ClaimData.plotLimit(r), claim, mine, world, List.copyOf(triggers),
-                r.editVersion(), r.updatedAt());
+                r.editVersion(), r.updatedAt(), r.shape().key(), arena);
     }
 
     private static List<RegionView.Person> people(ServerLevel level, java.util.Set<UUID> ids) {

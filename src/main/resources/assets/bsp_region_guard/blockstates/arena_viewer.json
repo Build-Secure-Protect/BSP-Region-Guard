@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "bsp_region_guard:block/arena_viewer"
+    },
+    "facing=east": {
+      "model": "bsp_region_guard:block/arena_viewer",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "bsp_region_guard:block/arena_viewer",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "bsp_region_guard:block/arena_viewer",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Arena Tab Mock-ups</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+/* VOICE: plain notes for the owner, like the other Region Guard mock-ups.
+   IDEA: the game's own admin screen, drawn at its real size.
+   PICTURE: per option, the ARENA tab and its battle panel in game windows.
+   COLOUR and TYPE: the Holo look of the mod (teal, gold, violet, red on near-black), VT323 for game text.
+   LAYOUT: notes, three options (tab, panel, for and against), then the defaults. Single dark look: these are game screens. */
+:root {
+    color-scheme: dark;
+    --page: #0b0e13; --panel: rgba(16,21,28,.97); --inset: #0c0e12; --line: #2a2f3a;
+    --tq: #19d3b0; --vio: #b58cff; --gold: #ffd23a; --bad: #ff6b5c; --red: #ff5a5a; --text: #e6eaf2; --muted: #9aa3b5; --hint: #6f7788; --warn: #ffb03a;
+    --mc: "VT323", ui-monospace, Menlo, monospace; --ui: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--text); font-family: var(--ui); }
+.wrap { max-width: 1020px; margin: 0 auto; padding-block: 28px 64px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1 { font-family: var(--mc); font-weight: normal; font-size: 2.6rem; color: var(--tq); margin: 0 0 4px; text-wrap: balance; }
+h2 { font-family: var(--mc); font-weight: normal; font-size: 1.9rem; margin: 48px 0 4px; text-wrap: balance; }
+h3 { font-family: var(--mc); font-weight: normal; font-size: 1.4rem; margin: 22px 0 0; color: var(--muted); }
+h2 .tag { color: var(--muted); font-size: 1.2rem; margin-left: 8px; }
+p, li { line-height: 1.55; color: var(--muted); max-width: 74ch; }
+p strong, li strong { color: var(--text); font-weight: 600; }
+code { font-family: ui-monospace, Menlo, monospace; font-size: .88em; color: var(--text); }
+.lede { color: var(--text); }
+.scroller { overflow-x: auto; margin-top: 10px; padding-bottom: 6px; }
+.win { position: relative; width: 960px; height: 540px; background: #05070a; font-family: var(--mc); overflow: hidden; user-select: none; }
+.terrain { position: absolute; inset: 0; opacity: .32;
+    background: repeating-linear-gradient(90deg, rgba(0,0,0,.08) 0 1px, transparent 1px 16px), repeating-linear-gradient(0deg, rgba(0,0,0,.08) 0 1px, transparent 1px 16px),
+      linear-gradient(160deg, #6f8a5a, #5d7a4c 35%, #7a6a52 60%, #4f5257); }
+.sky { position: absolute; inset: 0; background: linear-gradient(#5a86c7, #9fc0e8 55%, #6f8a5a 55.5%, #4f6b3f); opacity: .55; }
+.pnl { position: absolute; background: var(--panel); border: 1px solid var(--line); color: var(--text); }
+.card { border: 1px solid var(--line); background: rgba(12,14,18,.8); padding: 6px 8px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; height: 21px; padding: 0 8px; font-family: var(--mc); font-size: 16px;
+    background: var(--inset); border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.btn.tq { color: var(--tq); border-color: var(--tq); background: rgba(25,211,176,.12); }
+.btn.gold { color: var(--gold); border-color: var(--gold); background: rgba(255,210,58,.12); }
+.btn.no { color: var(--bad); border-color: var(--bad); background: rgba(255,107,92,.1); }
+.btn.vio { color: var(--vio); border-color: var(--vio); background: rgba(181,140,255,.12); }
+.btn.off { color: #474d59; border-color: #222731; border-style: dashed; }
+.btn.lit { color: #05070a; background: var(--tq); border-color: var(--tq); }
+.btn.litred { color: #05070a; background: var(--red); border-color: var(--red); }
+.lbl { font-size: 16px; color: var(--gold); letter-spacing: .04em; }
+.tiny { font-size: 14px; color: var(--hint); }
+.v { font-size: 17px; }
+.abs { position: absolute; }
+.flex { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
+.list .it { font-size: 17px; height: 24px; display: flex; align-items: center; padding: 0 8px; gap: 8px; color: var(--muted); border-bottom: 1px solid #141821; }
+.list .it.on { color: var(--text); background: rgba(255,90,90,.1); border-left: 2px solid var(--red); }
+.list .it .ty { margin-left: auto; font-size: 14px; color: var(--hint); }
+.dot { width: 8px; height: 8px; flex: none; }
+.tabs { display: flex; gap: 2px; }
+.tab { font-size: 15px; padding: 2px 6px; color: var(--muted); border: 1px solid var(--line); border-bottom: none; background: var(--inset); }
+.tab.on { color: var(--red); border-color: var(--red); }
+.field { height: 21px; background: #050608; border: 1px solid var(--line); color: var(--text); font-size: 17px; padding: 0 6px; display: inline-flex; align-items: center; }
+.clock { font-size: 46px; line-height: 1; color: var(--red); letter-spacing: .02em; }
+.clock.sm { font-size: 30px; }
+.bar { height: 6px; background: #1a1f28; position: relative; }
+.bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--red); }
+.fi { font-size: 16px; display: flex; align-items: center; gap: 6px; height: 20px; }
+.fi .st { margin-left: auto; font-size: 14px; }
+.alive { color: var(--tq); } .dead { color: var(--hint); } .gone { color: var(--warn); }
+.chip { display: inline-flex; align-items: center; gap: 5px; font-size: 15px; padding: 1px 6px; border: 1px solid var(--line); background: var(--inset); }
+.callout { position: absolute; font-family: var(--ui); font-size: 11px; color: #000; background: var(--gold); padding: 1px 6px; border-radius: 2px; pointer-events: none; z-index: 5; max-width: 230px; line-height: 1.35; }
+.srow { display: grid; grid-template-columns: 120px 1fr; align-items: center; min-height: 27px; border-bottom: 1px solid #141821; font-size: 17px; }
+.srow .k { color: var(--gold); font-size: 15px; letter-spacing: .04em; }
+.sect { font-size: 14px; color: var(--hint); margin: 8px 0 2px; letter-spacing: .06em; }
+.hud { position: absolute; left: 0; right: 0; top: 0; height: 100%; }
+.cross { position: absolute; left: 474px; top: 264px; width: 12px; height: 12px; }
+.cross::before, .cross::after { content: ""; position: absolute; background: #fff; opacity: .8; }
+.cross::before { left: 5px; top: 0; width: 2px; height: 12px; } .cross::after { top: 5px; left: 0; width: 12px; height: 2px; }
+.hotbar { position: absolute; left: 389px; bottom: 6px; width: 182px; height: 22px; border: 2px solid #222; background: rgba(0,0,0,.35); }
+.pros { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 4px 24px; margin-top: 6px; }
+.pros p { margin: 0; font-size: .92rem; }
+ol.dec li { margin: 6px 0; font-size: .95rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>PvP arena: ARENA tab and battle panel</h1>
+<p class="lede">Every arena setting and command gets a control in the admin screen's new <strong>ARENA</strong> tab (D245). A small <strong>battle panel</strong> runs battles without opening the full admin screen. Each option below shows both, for the arena <strong>Crimson Pit</strong> (a circle of radius 40) during a running battle.</p>
+<p>Controls that arrive later are shown greyed with a dashed edge: <strong>REGENERATE</strong> and the terrain profile come in step C, and <strong>CRASHED</strong>, <strong>COMBAT LOG</strong> and <strong>LOGIN TIME</strong> work from step B2. They're placed now so the layout doesn't change later. The commands stay as they are under every option.</p>
+
+<!-- ============================================================ A -->
+<h2>A. Cards <span class="tag">tab in two columns, panel as a floating card</span></h2>
+<h3>ARENA tab</h3>
+<div class="scroller"><div class="win" role="img" aria-label="Option A: the ARENA tab in two columns of cards: battle and fighters on the left; shape, exit spot, combat log and terrain on the right">
+    <div class="terrain"></div>
+    <div class="pnl" style="left:30px; top:24px; width:900px; height:492px;">
+        <div class="abs list" style="left:0; top:0; width:180px; height:490px; border-right:1px solid var(--line);">
+            <div class="it"><span class="dot" style="background:#6f7788"></span>__global__<span class="ty">W</span></div>
+            <div class="it"><span class="dot" style="background:var(--tq)"></span>spawn<span class="ty">P</span></div>
+            <div class="it on"><span class="dot" style="background:var(--red)"></span>crimson_pit<span class="ty" style="color:var(--red)">A</span></div>
+            <div class="it"><span class="dot" style="background:var(--red)"></span>hex_ring<span class="ty" style="color:var(--red)">A</span></div>
+            <div class="it"><span class="dot" style="background:var(--gold)"></span>deepcopper<span class="ty">M</span></div>
+            <div class="it"><span class="dot" style="background:var(--vio)"></span>market_plot_1<span class="ty">C</span></div>
+        </div>
+        <div class="abs tabs" style="left:192px; top:8px;"><span class="tab">MAP</span><span class="tab">FLAGS</span><span class="tab">ACCESS</span><span class="tab">RANKS</span><span class="tab">SALE</span><span class="tab">MINE</span><span class="tab on">ARENA</span><span class="tab">TELEPORT</span><span class="tab">INFO</span><span class="tab">BORDER</span><span class="tab">BANNED</span></div>
+        <!-- left column -->
+        <div class="abs card" style="left:192px; top:36px; width:340px; height:228px;">
+            <div class="flex"><span class="lbl">BATTLE</span><span class="tiny">running, 6 fighters</span></div>
+            <div class="flex" style="margin-top:6px; align-items:flex-end;"><span class="clock">07:42</span><span class="tiny" style="margin-bottom:4px">of 10:00</span></div>
+            <div class="bar" style="margin-top:6px"><i style="width:77%"></i></div>
+            <div class="flex" style="margin-top:8px"><span class="field" style="width:62px">10:00</span><span class="btn tq">START</span><span class="btn no">STOP</span></div>
+            <div class="flex" style="margin-top:6px"><span class="lbl" style="font-size:15px">PVP</span><span class="btn litred">ON</span><span class="btn">OFF</span><span class="tiny">set by the battle</span></div>
+            <div class="tiny" style="margin-top:6px">Nobody walks or teleports in or out while it runs.</div>
+            <div class="flex" style="margin-top:6px"><span class="btn vio">OPEN BATTLE PANEL</span></div>
+        </div>
+        <div class="abs card" style="left:192px; top:270px; width:340px; height:208px;">
+            <div class="flex"><span class="lbl">FIGHTERS</span><span class="tiny">inside when it started</span></div>
+            <div style="margin-top:4px">
+                <div class="fi">Alex_RT<span class="st alive">in the fight</span></div>
+                <div class="fi">mossy_steve<span class="st alive">in the fight</span></div>
+                <div class="fi">Kaidan<span class="st gone">logged out, 2:31 to return</span><span class="btn off" style="height:18px;font-size:14px">CRASHED</span></div>
+                <div class="fi">ruby_fox<span class="st dead">died, at the exit</span></div>
+                <div class="fi">Tobsi<span class="st alive">in the fight</span></div>
+                <div class="fi">Wren09<span class="st dead">died, at the exit</span></div>
+            </div>
+        </div>
+        <!-- right column -->
+        <div class="abs card" style="left:540px; top:36px; width:346px; height:104px;">
+            <div class="flex"><span class="lbl">SHAPE</span><span class="btn">BOX</span><span class="btn tq">CIRCLE</span><span class="btn">HEXAGON</span><span class="tiny">radius 40</span></div>
+            <div class="flex" style="margin-top:7px"><span class="lbl" style="font-size:15px">HEIGHT</span><span class="field" style="width:50px">62</span><span class="tiny">to</span><span class="field" style="width:50px">125</span><span class="btn tq">SET</span></div>
+            <div class="tiny" style="margin-top:6px">Size: the wand, or the corners on INFO.</div>
+        </div>
+        <div class="abs card" style="left:540px; top:146px; width:346px; height:76px;">
+            <div class="flex"><span class="lbl">EXIT SPOT</span><span class="v">120 65 -340</span></div>
+            <div class="flex" style="margin-top:6px"><span class="btn tq">SET HERE</span><span class="btn">GO THERE</span><span class="btn no">CLEAR</span></div>
+        </div>
+        <div class="abs card" style="left:540px; top:228px; width:346px; height:80px;">
+            <div class="flex"><span class="lbl">COMBAT LOG</span><span class="btn off">ON</span><span class="btn off">OFF</span></div>
+            <div class="flex" style="margin-top:6px"><span class="lbl" style="font-size:15px">LOGIN TIME</span><span class="field" style="width:56px;color:#474d59">3:00</span><span class="tiny">to come back after a log out</span></div>
+        </div>
+        <div class="abs card" style="left:540px; top:314px; width:346px; height:164px;">
+            <div class="flex"><span class="lbl">TERRAIN</span><span class="tiny">step C</span></div>
+            <div class="flex" style="margin-top:6px"><span class="btn off">REGENERATE</span><span class="btn off">PROFILES</span></div>
+            <div class="flex" style="margin-top:6px"><span class="tiny">next profile:</span><span class="btn off">ROTATE</span><span class="btn off">RANDOM</span></div>
+            <div class="tiny" style="margin-top:8px">Terrain comes in step C. Never while anyone is inside.</div>
+        </div>
+    </div>
+    <span class="callout" style="left:380px; top:16px;">ARENA tab after MINE; "Not an arena" plus MAKE ARENA for other regions</span>
+    <span class="callout" style="left:700px; top:222px;">dashed: works from step B2 or C</span>
+</div></div>
+<h3>Battle panel</h3>
+<div class="scroller"><div class="win" role="img" aria-label="Option A battle panel: a floating card on the right of the game view with an arena picker, the clock, START, STOP, PVP and the fighters">
+    <div class="sky"></div><div class="cross"></div><div class="hotbar"></div>
+    <div class="pnl" style="left:600px; top:40px; width:320px; height:400px; padding:8px 10px;">
+        <div class="flex"><span class="lbl">BATTLE</span><span class="chip" style="margin-left:auto">crimson_pit ▾</span></div>
+        <div class="flex" style="margin-top:8px; align-items:flex-end;"><span class="clock">07:42</span><span class="tiny" style="margin-bottom:4px">of 10:00, PvP on</span></div>
+        <div class="bar" style="margin-top:6px"><i style="width:77%"></i></div>
+        <div class="flex" style="margin-top:10px"><span class="field" style="width:62px">10:00</span><span class="btn tq">START</span><span class="btn no">STOP</span><span class="btn litred">PVP ON</span></div>
+        <div class="lbl" style="margin-top:12px">FIGHTERS <span class="tiny">4 of 6 left</span></div>
+        <div style="margin-top:4px">
+            <div class="fi">Alex_RT<span class="st alive">in</span></div>
+            <div class="fi">mossy_steve<span class="st alive">in</span></div>
+            <div class="fi">Kaidan<span class="st gone">2:31</span><span class="btn off" style="height:18px;font-size:14px">CRASHED</span></div>
+            <div class="fi">ruby_fox<span class="st dead">died</span></div>
+            <div class="fi">Tobsi<span class="st alive">in</span></div>
+            <div class="fi">Wren09<span class="st dead">died</span></div>
+        </div>
+        <div class="flex" style="margin-top:10px"><span class="btn">FULL SETTINGS</span><span class="tiny">Esc closes</span></div>
+    </div>
+    <span class="callout" style="left:380px; top:60px;">opens with a key (set in Controls), /rg arena panel, or OPEN BATTLE PANEL</span>
+    <span class="callout" style="left:380px; top:110px;">picks the arena you stand in, else the nearest</span>
+</div></div>
+<div class="pros">
+    <p><strong>For:</strong> everything for one arena on one page, grouped by job. The panel is small and leaves most of the game in view.</p>
+    <p><strong>Against:</strong> the tab is busy at the smallest window and needs its cards stacked there. The panel shows one arena at a time.</p>
+</div>
+
+<!-- ============================================================ B -->
+<h2>B. Settings list <span class="tag">tab as one list, panel as a side strip of every arena</span></h2>
+<h3>ARENA tab</h3>
+<div class="scroller"><div class="win" role="img" aria-label="Option B: the ARENA tab as one column of setting rows, grouped under BATTLE, PLACE, COMBAT LOG and TERRAIN">
+    <div class="terrain"></div>
+    <div class="pnl" style="left:30px; top:24px; width:900px; height:492px;">
+        <div class="abs list" style="left:0; top:0; width:180px; height:490px; border-right:1px solid var(--line);">
+            <div class="it"><span class="dot" style="background:#6f7788"></span>__global__<span class="ty">W</span></div>
+            <div class="it"><span class="dot" style="background:var(--tq)"></span>spawn<span class="ty">P</span></div>
+            <div class="it on"><span class="dot" style="background:var(--red)"></span>crimson_pit<span class="ty" style="color:var(--red)">A</span></div>
+            <div class="it"><span class="dot" style="background:var(--red)"></span>hex_ring<span class="ty" style="color:var(--red)">A</span></div>
+            <div class="it"><span class="dot" style="background:var(--gold)"></span>deepcopper<span class="ty">M</span></div>
+            <div class="it"><span class="dot" style="background:var(--vio)"></span>market_plot_1<span class="ty">C</span></div>
+        </div>
+        <div class="abs tabs" style="left:192px; top:8px;"><span class="tab">MAP</span><span class="tab">FLAGS</span><span class="tab">ACCESS</span><span class="tab">RANKS</span><span class="tab">SALE</span><span class="tab">MINE</span><span class="tab on">ARENA</span><span class="tab">TELEPORT</span><span class="tab">INFO</span><span class="tab">BORDER</span><span class="tab">BANNED</span></div>
+        <div class="abs" style="left:192px; top:34px; width:694px;">
+            <div class="sect">BATTLE</div>
+            <div class="srow"><span class="k">STATE</span><span class="flex"><span class="v" style="color:var(--red)">running, 07:42 of 10:00, 6 fighters (4 left)</span><span class="btn no">STOP</span></span></div>
+            <div class="srow"><span class="k">START</span><span class="flex"><span class="field" style="width:62px">10:00</span><span class="btn tq">START</span><span class="tiny">minutes:seconds, or 10m</span></span></div>
+            <div class="srow"><span class="k">PVP</span><span class="flex"><span class="btn litred">ON</span><span class="btn">OFF</span><span class="tiny">a battle switches it; set it by hand any time</span></span></div>
+            <div class="srow"><span class="k">PANEL</span><span class="flex"><span class="btn vio">OPEN BATTLE PANEL</span></span></div>
+            <div class="sect">PLACE</div>
+            <div class="srow"><span class="k">SHAPE</span><span class="flex"><span class="btn">BOX</span><span class="btn tq">CIRCLE</span><span class="btn">HEXAGON</span><span class="tiny">radius 40; size by the wand or INFO's corners</span></span></div>
+            <div class="srow"><span class="k">HEIGHT</span><span class="flex"><span class="field" style="width:50px">62</span><span class="tiny">to</span><span class="field" style="width:50px">125</span><span class="btn tq">SET</span></span></div>
+            <div class="srow"><span class="k">EXIT SPOT</span><span class="flex"><span class="v">120 65 -340</span><span class="btn tq">SET HERE</span><span class="btn">GO THERE</span><span class="btn no">CLEAR</span></span></div>
+            <div class="sect">COMBAT LOG <span style="color:#474d59">step B2</span></div>
+            <div class="srow"><span class="k">PENALTY</span><span class="flex"><span class="btn off">ON</span><span class="btn off">OFF</span><span class="tiny">a fighter who logs out and doesn't come back in time dies there</span></span></div>
+            <div class="srow"><span class="k">LOGIN TIME</span><span class="flex"><span class="field" style="width:56px;color:#474d59">3:00</span></span></div>
+            <div class="sect">TERRAIN <span style="color:#474d59">step C</span></div>
+            <div class="srow"><span class="k">REGROW</span><span class="flex"><span class="btn off">REGENERATE</span><span class="btn off">PROFILES</span><span class="btn off">ROTATE</span><span class="btn off">RANDOM</span></span></div>
+        </div>
+    </div>
+    <span class="callout" style="left:700px; top:470px;">rows scroll with the wheel at small windows</span>
+</div></div>
+<h3>Battle panel</h3>
+<div class="scroller"><div class="win" role="img" aria-label="Option B battle panel: a strip down the right edge listing every arena with its state; the running one is open with its clock, buttons and fighters">
+    <div class="sky"></div><div class="cross"></div><div class="hotbar"></div>
+    <div class="pnl" style="left:676px; top:0; width:284px; height:540px; padding:8px 10px;">
+        <div class="lbl">ARENAS <span class="tiny">on this server</span></div>
+        <div class="card" style="margin-top:6px; border-color:var(--red);">
+            <div class="flex"><span class="v">crimson_pit</span><span class="v" style="margin-left:auto; color:var(--red)">07:42</span></div>
+            <div class="bar" style="margin-top:4px"><i style="width:77%"></i></div>
+            <div class="flex" style="margin-top:6px"><span class="btn no">STOP</span><span class="btn litred">PVP ON</span><span class="btn">GO</span></div>
+            <div style="margin-top:5px">
+                <div class="fi">Alex_RT<span class="st alive">in</span></div>
+                <div class="fi">mossy_steve<span class="st alive">in</span></div>
+                <div class="fi">Kaidan<span class="st gone">2:31</span><span class="btn off" style="height:18px;font-size:14px">CRASHED</span></div>
+                <div class="fi">ruby_fox<span class="st dead">died</span></div>
+                <div class="fi">Tobsi<span class="st alive">in</span></div>
+                <div class="fi">Wren09<span class="st dead">died</span></div>
+            </div>
+        </div>
+        <div class="card" style="margin-top:6px;">
+            <div class="flex"><span class="v">hex_ring</span><span class="tiny" style="margin-left:auto">ready, 3 inside</span></div>
+            <div class="flex" style="margin-top:5px"><span class="field" style="width:56px">5:00</span><span class="btn tq">START</span><span class="btn">GO</span></div>
+        </div>
+        <div class="card" style="margin-top:6px;">
+            <div class="flex"><span class="v">the_dome</span><span class="tiny warn" style="margin-left:auto">no exit spot</span></div>
+            <div class="flex" style="margin-top:5px"><span class="field" style="width:56px">10:00</span><span class="btn tq">START</span><span class="btn">GO</span></div>
+        </div>
+        <div class="tiny" style="margin-top:8px">Esc closes. FULL SETTINGS opens the ARENA tab.</div>
+    </div>
+    <span class="callout" style="left:400px; top:40px;">every arena at once; the running one opens up</span>
+    <span class="callout" style="left:400px; top:86px;">opens with a key, /rg arena panel, or OPEN BATTLE PANEL</span>
+</div></div>
+<div class="pros">
+    <p><strong>For:</strong> the tab reads top to bottom like a settings page and grows easily as steps B2 and C add rows. The panel runs several arenas at once.</p>
+    <p><strong>Against:</strong> the tab doesn't show the fighters (only the panel does). The strip covers the right side of the game view.</p>
+</div>
+
+<!-- ============================================================ C -->
+<h2>C. Battle first <span class="tag">big battle strip on top, panel is that same strip</span></h2>
+<h3>ARENA tab</h3>
+<div class="scroller"><div class="win" role="img" aria-label="Option C: the ARENA tab with a wide battle strip across the top (clock, buttons, fighters as chips) and the settings in a compact grid below">
+    <div class="terrain"></div>
+    <div class="pnl" style="left:30px; top:24px; width:900px; height:492px;">
+        <div class="abs list" style="left:0; top:0; width:180px; height:490px; border-right:1px solid var(--line);">
+            <div class="it"><span class="dot" style="background:#6f7788"></span>__global__<span class="ty">W</span></div>
+            <div class="it"><span class="dot" style="background:var(--tq)"></span>spawn<span class="ty">P</span></div>
+            <div class="it on"><span class="dot" style="background:var(--red)"></span>crimson_pit<span class="ty" style="color:var(--red)">A</span></div>
+            <div class="it"><span class="dot" style="background:var(--red)"></span>hex_ring<span class="ty" style="color:var(--red)">A</span></div>
+            <div class="it"><span class="dot" style="background:var(--gold)"></span>deepcopper<span class="ty">M</span></div>
+            <div class="it"><span class="dot" style="background:var(--vio)"></span>market_plot_1<span class="ty">C</span></div>
+        </div>
+        <div class="abs tabs" style="left:192px; top:8px;"><span class="tab">MAP</span><span class="tab">FLAGS</span><span class="tab">ACCESS</span><span class="tab">RANKS</span><span class="tab">SALE</span><span class="tab">MINE</span><span class="tab on">ARENA</span><span class="tab">TELEPORT</span><span class="tab">INFO</span><span class="tab">BORDER</span><span class="tab">BANNED</span></div>
+        <div class="abs card" style="left:192px; top:36px; width:694px; height:190px; border-color:var(--red);">
+            <div class="flex" style="align-items:flex-end;"><span class="clock">07:42</span><span class="tiny" style="margin-bottom:4px">of 10:00</span>
+                <span style="margin-left:auto" class="flex"><span class="field" style="width:62px">10:00</span><span class="btn tq">START</span><span class="btn no">STOP</span><span class="btn litred">PVP ON</span><span class="btn vio">PANEL</span></span></div>
+            <div class="bar" style="margin-top:8px"><i style="width:77%"></i></div>
+            <div class="flex" style="margin-top:8px"><span class="lbl">FIGHTERS</span><span class="tiny">4 of 6 left; nobody walks or teleports in or out</span></div>
+            <div class="flex" style="margin-top:6px; gap:6px;">
+                <span class="chip"><span class="dot" style="background:var(--tq)"></span>Alex_RT</span>
+                <span class="chip"><span class="dot" style="background:var(--tq)"></span>mossy_steve</span>
+                <span class="chip" style="border-color:var(--warn)"><span class="dot" style="background:var(--warn)"></span>Kaidan 2:31 <span style="color:#474d59">CRASHED</span></span>
+                <span class="chip" style="color:var(--hint)"><span class="dot" style="background:var(--hint)"></span>ruby_fox died</span>
+                <span class="chip"><span class="dot" style="background:var(--tq)"></span>Tobsi</span>
+                <span class="chip" style="color:var(--hint)"><span class="dot" style="background:var(--hint)"></span>Wren09 died</span>
+            </div>
+        </div>
+        <div class="abs" style="left:192px; top:236px; width:694px; display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+            <div class="card" style="height:72px;"><div class="flex"><span class="lbl">SHAPE</span><span class="btn">BOX</span><span class="btn tq">CIRCLE</span><span class="btn">HEX</span></div>
+                <div class="flex" style="margin-top:6px"><span class="tiny">height</span><span class="field" style="width:46px">62</span><span class="tiny">to</span><span class="field" style="width:46px">125</span><span class="btn tq">SET</span></div></div>
+            <div class="card" style="height:72px;"><div class="flex"><span class="lbl">EXIT SPOT</span><span class="v">120 65 -340</span></div>
+                <div class="flex" style="margin-top:6px"><span class="btn tq">SET HERE</span><span class="btn">GO</span><span class="btn no">CLEAR</span></div></div>
+            <div class="card" style="height:72px;"><div class="flex"><span class="lbl">COMBAT LOG</span><span class="btn off">ON</span><span class="btn off">OFF</span></div>
+                <div class="flex" style="margin-top:6px"><span class="tiny">login time</span><span class="field" style="width:56px;color:#474d59">3:00</span></div></div>
+            <div class="card" style="height:72px;"><div class="flex"><span class="lbl">TERRAIN</span><span class="btn off">REGENERATE</span><span class="btn off">PROFILES</span></div>
+                <div class="flex" style="margin-top:6px"><span class="btn off">ROTATE</span><span class="btn off">RANDOM</span><span class="tiny">step C</span></div></div>
+        </div>
+    </div>
+    <span class="callout" style="left:560px; top:430px;">dashed: works from step B2 or C</span>
+</div></div>
+<h3>Battle panel</h3>
+<div class="scroller"><div class="win" role="img" aria-label="Option C battle panel: the tab's battle strip on its own, a wide bar across the top of the game view">
+    <div class="sky"></div><div class="cross"></div><div class="hotbar"></div>
+    <div class="pnl" style="left:150px; top:12px; width:660px; height:150px; padding:8px 10px; border-color:var(--red);">
+        <div class="flex" style="align-items:flex-end;"><span class="chip">crimson_pit ▾</span><span class="clock sm" style="margin-left:8px">07:42</span><span class="tiny" style="margin-bottom:3px">of 10:00</span>
+            <span style="margin-left:auto" class="flex"><span class="field" style="width:56px">10:00</span><span class="btn tq">START</span><span class="btn no">STOP</span><span class="btn litred">PVP ON</span></span></div>
+        <div class="bar" style="margin-top:7px"><i style="width:77%"></i></div>
+        <div class="flex" style="margin-top:8px; gap:6px;">
+            <span class="chip"><span class="dot" style="background:var(--tq)"></span>Alex_RT</span>
+            <span class="chip"><span class="dot" style="background:var(--tq)"></span>mossy_steve</span>
+            <span class="chip" style="border-color:var(--warn)"><span class="dot" style="background:var(--warn)"></span>Kaidan 2:31 <span style="color:#474d59">CRASHED</span></span>
+            <span class="chip" style="color:var(--hint)"><span class="dot" style="background:var(--hint)"></span>ruby_fox died</span>
+            <span class="chip"><span class="dot" style="background:var(--tq)"></span>Tobsi</span>
+            <span class="chip" style="color:var(--hint)"><span class="dot" style="background:var(--hint)"></span>Wren09 died</span>
+        </div>
+        <div class="tiny" style="margin-top:8px">Esc closes. FULL SETTINGS on the admin screen's ARENA tab.</div>
+    </div>
+    <span class="callout" style="left:330px; top:176px;">the same strip as the tab, so admins learn it once</span>
+    <span class="callout" style="left:330px; top:212px;">opens with a key, /rg arena panel, or PANEL</span>
+</div></div>
+<div class="pros">
+    <p><strong>For:</strong> the battle is what an admin watches, so it gets the most room. The panel and the tab share one strip, which also suits a timer shown in the sky later.</p>
+    <p><strong>Against:</strong> the settings below are tighter. With many fighters the chips wrap onto more lines.</p>
+</div>
+
+<h2>Defaults under every option</h2>
+<ol class="dec">
+    <li>The <strong>ARENA tab</strong> sits after MINE. For a region that isn't an arena it says "Not an arena" with a MAKE ARENA button, as the MINE tab does.</li>
+    <li>The <strong>battle time</strong> is typed as minutes:seconds or <code>10m</code> / <code>90s</code>. The field starts at the arena's last battle time, saved with the arena.</li>
+    <li>The <strong>battle panel</strong> is for admins only. It opens with a key (none set at first; set it in Controls), <code>/rg arena panel</code>, or the button on the ARENA tab.</li>
+    <li>The panel shows the arena you stand in, else the nearest one, with a picker for the others (option B lists them all).</li>
+    <li><strong>Fighters</strong> show as in the fight, died (at the exit) or logged out with the time left to come back. CRASHED shows on logged-out fighters from step B2.</li>
+    <li><strong>PVP ON/OFF</strong> works during a battle too. The timer keeps running, and the battle's end still turns PvP off.</li>
+    <li><strong>SHAPE</strong> buttons redraw the same box as another shape (as <code>/rg arena shape</code>). The size changes with the wand or the INFO tab's corners.</li>
+    <li><strong>GO THERE</strong> teleports the admin to the exit spot. It doesn't count as entering or leaving a running arena for an admin with bypass on.</li>
+</ol>
+</div>
+</body>
+</html>

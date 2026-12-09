@@ -15,7 +15,9 @@ public enum RegionType {
     /** A plot owned by a player. */
     CLAIM,
     /** An automated mine. */
-    MINE;
+    MINE,
+    /** A PvP arena (D209): may be a circle or hexagon, has battles and regrown terrain. */
+    ARENA;
 
     public String key() {
         return name().toLowerCase();

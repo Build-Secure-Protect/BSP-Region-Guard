@@ -69,7 +69,10 @@ public final class SeasonForget {
             server.execute(() -> onSeasonEnded(server, endedNumber, true, origin));
             return;
         }
-        handle(server, endedNumber, origin, region -> true, player -> true);
+        if (handle(server, endedNumber, origin, region -> true, player -> true) != null) {
+            int raiders = com.mrgregles.bsp_region_guard.arena.RaidStore.forgetAll(server); // D396: stashes go with the season
+            BSPRegionGuard.LOGGER.info("Season reset: cleared the raid stashes and records of {} player(s)", raiders);
+        }
     }
 
     /**

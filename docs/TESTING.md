@@ -756,3 +756,389 @@ Built and tested headless (`MineBackGameTests`, 4 tests; 165 GameTests in all). 
 - [ ] Log out in the mine's shell (around the mine, not in it) next to solid rock: not moved.
 - [ ] With BSP Teleport built against 0.9.0: teleport out of the mine, reset it, `/back`: you land at `mine_entrance` (or at the mine's spawn with no back warp).
 
+
+
+## 2026-12-06: PvP arenas, step A (shapes, the wand, arena define and height)
+
+Built and tested headless (`ArenaGameTests`, 4 tests; 169 GameTests in all). Needs every player and server on this build (network protocol 14). Untested in game.
+- [ ] As an admin, hold the Region Wand and press Shift and scroll: the action bar goes "Wand shape: CIRCLE ...", "HEXAGON ...", "BOX ..." and round, both ways. The hotbar does not move while you do it.
+- [ ] As a player who is not an admin, Shift and scroll with the wand: the hotbar moves as normal.
+- [ ] CIRCLE: left-click a block (the action bar says "Centre set to ..."), right-click a block 10 blocks away: "Edge set to ... (circle, radius 10, y A to A+63)". A gold ring shows at the bottom and top with upright lines.
+- [ ] HEXAGON with the same clicks: a gold hexagon with corners east and west and flat sides north and south.
+- [ ] `/rg arena define pit`: "Arena pit created: a circle of radius ..." The arena shows as a red ring; the admin list shows it with the letter A.
+- [ ] Inside the ring: PvP, breaking and placing are refused. In the corner of the box, outside the ring: they follow the world default.
+- [ ] `/rg arena shape pit hexagon`, then `box`: the outline changes each time; as a box it covers the corners.
+- [ ] `/rg type pit protected` while it is a circle: refused with the hint to make it a box first.
+- [ ] `/rg arena height pit 60 90`: the outline now runs from 60 to 90 with the same sides.
+- [ ] `/rg define test2` with a circle selection: it is made as an arena. `/rg redefine <a protected region>` with a hexagon selection: refused.
+- [ ] `/rg select pit`, then look: the selection matches the arena's outline. Click a new centre: the wand's own reading takes over.
+- [ ] Restart the server: the arena keeps its shape. With shared storage, a second server shows the same ring.
+
+
+## 2026-12-06: PvP arenas, step B (battles, server side)
+
+Built and tested headless (`ArenaBattleGameTests`, 5 tests; 174 GameTests in all, run twice). Commands only until the ARENA tab is built. Untested in game. Use two player accounts and an admin.
+- [ ] `/rg arena exit pit` standing outside the arena: "Exit spot of pit set to ...". `/rg arena info pit` shows it.
+- [ ] Both players stand inside. `/rg arena start pit 2m`: both see the title "BATTLE / PvP on for 2:00"; the reply says 2 fighters. They can hit each other, break and place blocks.
+- [ ] A third player outside walks at the arena: they are put back with "A battle is on in pit. Nobody goes in until it ends." A fighter walks at the edge from inside: put back with "... Nobody leaves until it ends."
+- [ ] A fighter throws an ender pearl over the edge: it is refused. One thrown inside the arena works. Chorus fruit inside: it doesn't land them outside.
+- [ ] `/home`, `/spawn` and `/back` from inside (BSP Teleport) are refused during the battle; a warp into the arena from outside too.
+- [ ] An admin with bypass on walks in and out freely; with `/rg bypass` off they are held like anyone.
+- [ ] A fighter dies: they respawn at the exit spot, even with a bed set. Their items drop in the arena. They can't walk back in.
+- [ ] `/rg arena pvp pit off` during the battle: hitting stops, the clock runs on. `on` again: hitting works.
+- [ ] The action bar counts "Battle ends in 1:00", 30, 10, then 5 to 1 seconds. At the end: title "BATTLE OVER / PvP is off". PvP, breaking and placing are refused again; nobody is moved; players can walk out.
+- [ ] `/rg arena start pit` with no time: a 2:00 battle again. `/rg arena stop pit`: it ends at once.
+- [ ] A fighter logs out during a battle and back in: they are where they were. A player who wasn't in the fight logs in inside (they logged out there before it started): moved to the exit spot with "A battle is on in pit. You were moved out." Clear the exit spot and repeat: moved just outside the arena's edge.
+- [ ] Stop the server during a battle and start it again: PvP is off in the arena and nobody is held.
+- [ ] `/rg type pit protected` during a battle: refused, "Stop it first".
+
+
+## 2026-12-06: PvP arenas, the ARENA tab and the battle panel (layout A)
+
+Client screens: no GameTest can draw them (`the_arena_tab_gets_its_settings_and_fighters` covers what the server sends them; 175 GameTests in all, run twice). Untested in a client.
+- [ ] Admin screen, pick a protected region, ARENA tab (after MINE): "Not an arena..." and MAKE ARENA. Click it: the list letter turns to A, the header says "PvP arena", the tab shows the cards.
+- [ ] The world default shows no ARENA tab. At the smallest window all tabs still fit in one row.
+- [ ] SHAPE: BOX, CIRCLE, HEX light up as picked and the outline in the world changes. HEIGHT SET opens the text field with "bottom top"; Enter applies it; the INFO tab's corners agree.
+- [ ] EXIT SPOT: SET HERE shows the coordinates; GO THERE takes you there; CLEAR goes back to "none: normal respawn".
+- [ ] BATTLE: click the time (10:00), type 2m, Enter: the battle starts; the clock counts down in red with "of 2:00" and the bar shrinks. FIGHTERS lists the players inside with "in the fight"; a death shows "died", a log-out "logged out" with a dim CRASHED.
+- [ ] START with no time typed starts at the last time. STOP ends it. PVP ON/OFF light up and work during the battle.
+- [ ] COMBAT LOG and TERRAIN are dim and do nothing.
+- [ ] OPEN BATTLE PANEL: the panel shows on the right with the game in view. Esc goes back to the admin screen; FULL SETTINGS too.
+- [ ] Controls: set a key for "Open battle panel". Press it standing in an arena: that arena. Standing elsewhere: the nearest. With two arenas, click the name at the top: the other one. As a player who isn't an admin: the key does nothing.
+- [ ] `/rg arena panel` and `/rg arena panel <id>` open it. The clock and fighters update about every second; START (with the field), STOP and PVP work; the server's answer shows at the bottom.
+
+
+## 2026-12-06: PvP arenas, step B2 (combat logging)
+
+Built and tested headless (`ArenaBattleGameTests`: a late fighter, no penalty cases, a server stop; 177 GameTests in all, run twice). Untested in game. Two player accounts and an admin; the arena has an exit spot.
+- [ ] ARENA tab: COMBAT LOG shows ON lit and LOGIN TIME 3:00. Click 3:00, type 1m, Enter: it shows 1:00. OFF and ON switch it.
+- [ ] Start a 10-minute battle with both players inside. One logs out. The tab and the panel show them as "logged out, 0:59 to return", counting down, with a CRASHED button.
+- [ ] They log back in within the minute: they are where they left, still fighting, nothing happens.
+- [ ] They log out again and come back after more than a minute: about 2 seconds after joining they die where they logged out, with the chat line "You logged out during the battle in ... and didn't come back within 1:00." Their items lie there; they respawn at the exit spot. The tab shows them as died.
+- [ ] Same, but click CRASHED (or `/rg arena crashed <name>`) while they are away: they show "crashed, no penalty", and coming back late does nothing.
+- [ ] Set the login time to 5:00 and start a 4-minute battle; a fighter logs out and comes back after 6 minutes: no penalty (less time was left than the login time).
+- [ ] A fighter logs out, the battle ends (STOP), they come back late: still penalised.
+- [ ] With COMBAT LOG off, a late return does nothing.
+- [ ] A fighter logs out, restart the server, they come back late: no penalty.
+- [ ] A fighter with a Totem of Undying in hand comes back late: the totem doesn't save them. In creative they still die.
+
+
+## 2026-12-06: PvP arenas, step C (terrain, server side)
+
+Built and tested headless (`ArenaTerrainGameTests`, 3 tests: profiles saved and read back; layers, air and biome inside a circle only; a forest's trees inside and nothing changed outside, caves keep the floor, rotation, a desert's own sand over sandstone; 180 GameTests in all, run twice). Untested in game. The profile screen comes after the owner picks a layout; until then use commands.
+- [ ] `/rg arena profile create Rolling Meadow`: a file `config/bsp_region_guard/arena_profiles/rolling_meadow.json` appears. `/rg arena profile list` shows it.
+- [ ] `/rg arena profile set "Rolling Meadow" depth 30`: the reply ends "Terrain 30 deep: caves possible." With 12: "too shallow for caves (needs 24)".
+- [ ] `/rg arena profile set "Rolling Meadow" biome add ` + Tab: every loaded biome is offered, Terralith's and Biomes O' Plenty's too. Add two and one modded one.
+- [ ] `/rg arena use pit "Rolling Meadow" on`, then REGENERATE on the ARENA tab (or `/rg arena regen pit`): the TERRAIN card shows "Regrowing" with a bar; walking in is refused while it runs; then "pit regrown as Rolling Meadow."
+- [ ] Look at the arena: hills inside the circle up to the depth, air above; patches of the chosen biomes with their own grass colour, sky and ground (a Terralith or Biomes O' Plenty biome shows its own top blocks); trees and flowers; nothing outside the circle or above the arena changed, even where trees stand at the edge.
+- [ ] Dig down: deepslate at the bottom for the deepslate height, stone above it; with depth 30 and caves on, some caves, never through the floor's bottom 3 blocks or the top 6.
+- [ ] Try each hills preset: flat, gentle, rolling, hilly, extreme, plateaus (flat steps), canyons (cuts in high ground).
+- [ ] Stand inside and REGENERATE: refused with your name. Start a battle and REGENERATE: refused. During a regrowth, START: refused.
+- [ ] Tick two profiles: REGENERATE grows them in turn (ROTATE); RANDOM picks one at random, never the last one twice running. The card shows "next:" and "last: ..., N min ago".
+- [ ] Rename a profile (`/rg arena profile set <old> name <new>`): it stays ticked.
+- [ ] Drop some items and arrows in the arena and spawn a mob, then REGENERATE: they are gone.
+- [ ] A large arena (radius 60 or more): the server keeps running smoothly while it regrows.
+
+
+## 2026-12-06: PvP arenas, the terrain profile screen (layout A)
+
+Client screen: no GameTest can draw it (`the_profile_screen_edits_profiles_and_the_rotation` drives its server actions; 181 GameTests in all, run twice). Untested in a client.
+- [ ] ARENA tab of an arena with nothing ticked: REGENERATE says no profile is ticked and opens TERRAIN PROFILES. PROFILES opens it too; the header says "for <arena> (circle, y .. to ..)".
+- [ ] + NEW: "Profile" appears selected in the list with plains, ROLLING, depth 20. COPY: "Profile copy". DELETE asks SURE? first.
+- [ ] Click the name, type "Rolling Meadow", Enter: renamed in the list. Esc while typing puts the old name back.
+- [ ] + ADD: the pop-out lists every biome under MINECRAFT, TERRALITH, BIOMESOPLENTY and other mods' names. Type "jungle": only matching ones. Click one: it gets a filled square and a chip in BIOMES; click again or the chip's x: removed. The last biome can't be removed (the answer says so). Esc or X closes the pop-out.
+- [ ] LAYOUT, HILLS (all seven), CAVES and PLANTS light up as picked; the side view's hills change with HILLS.
+- [ ] DEPTH 30, Enter: the side view's DEPTH line moves; the tip says "Terrain 30 deep: caves possible." and caves show. DEPTH 12: "too shallow for caves (needs 24)" in orange and no caves. In an arena 20 high, DEPTH 30 shows 20 (the arena's height).
+- [ ] DEEPSLATE 6: a purple band at the bottom with its line; more than the depth is refused.
+- [ ] IN ROTATION marks the profile "in rotation" in the list; ROTATE and RANDOM switch; "next up" shows the profile ROTATE grows next.
+- [ ] With many profiles the list scrolls with the wheel; the biome pop-out scrolls too.
+- [ ] Esc returns to the admin screen.
+
+
+## 2026-12-06: PvP arenas, after the audit
+
+Built and tested headless (184 GameTests, run three times; the exit-spot test was checked to fail without its fix). Untested in game.
+- [ ] Set an arena's exit spot inside it, start a battle, a fighter dies: they come back at the exit spot inside and stay there.
+- [ ] REGENERATE, then throw an ender pearl into the arena from outside: refused. An admin with bypass on walking in during the regrowth is refused too.
+- [ ] A very large arena (radius 100) regrows to the end with the server busy.
+- [ ] `/rg arena profile create` with a 70-character name: refused (at most 64).
+- [ ] An admin with the wand on CIRCLE outlines a plot with the plot tool: the wand switches back to BOX and the two clicks are the corners.
+- [ ] `/rg select <circle arena>`, then right-click a new edge: the circle keeps its centre with the new radius.
+
+
+## 2026-12-07: PvP arenas, winners and podium (E1) and ARENA SETTINGS
+
+Built and tested headless (`ArenaBattleGameTests`: the last one standing wins and goes to the podium; places by kills, health and order of deaths; STOP gives no podium; 186 GameTests, run twice). The screen is untested in a client.
+- [ ] ARENA tab: BATTLE and FIGHTERS on the left; on the right AT A GLANCE (shape and height, exit spot, podium N of 3, combat log, terrain rotation) and an ARENA SETTINGS button. The battle card has OPEN BATTLE PANEL and ARENA SETTINGS side by side.
+- [ ] ARENA SETTINGS: pages BATTLE, PODIUM & SKY, CAMERAS, INSURANCE, TERRAIN down the left; BACK and Esc return to the ARENA tab. CAMERAS and INSURANCE say they come later.
+- [ ] BATTLE page: the battle time field (type 2m, Enter starts), START, STOP, PVP, fighters with CRASHED for late ones, SHAPE chips, HEIGHT fields (Enter or SET), EXIT SPOT, COMBAT LOG and the login time field (Enter saves).
+- [ ] PODIUM & SKY: SET HERE for 1st, 2nd, 3rd; GO and CLEAR once set. ANNOUNCE: OFF, THIS SERVER, WHOLE NETWORK (with shared storage off, a warning says it stays on this server).
+- [ ] TERRAIN page: REGENERATE with progress, TERRAIN PROFILES opens the workbench (Esc returns to ARENA SETTINGS), ROTATE / RANDOM, next up.
+- [ ] Three players fight: when one is left, the battle ends at once; the winner and the last to die are teleported to the 1st and 2nd spots with "1ST PLACE" / "2ND PLACE" titles; the chat line names them (on this server, or every server with WHOLE NETWORK).
+- [ ] The timer runs out with two alive: the one with more kills wins (with equal kills, more health).
+- [ ] STOP: nobody is moved, no line.
+
+
+## 2026-12-07: PvP arenas, chunks kept loaded during battles (D296)
+
+Built and tested headless (`an_arena_keeps_its_chunks_loaded_while_it_fights`, and the regrowth test; 188 GameTests). Untested in game.
+- [ ] Start a battle with nobody near part of a big arena: `/rg arena info <arena>` shows "Chunks kept loaded: N"; mobs and redstone in a far corner keep running; no chunk loading lag when fighters run across it.
+- [ ] Stop the battle: the line goes from `/rg arena info`; the far chunks unload once nobody is near.
+- [ ] REGENERATE a big arena with nobody near: it still finishes, at a steady pace.
+- [ ] A huge arena (radius 300): START's reply says only its middle 1024 chunks stay loaded.
+- [ ] `/forceload add` a chunk inside the arena before a battle: after the battle it is still force-loaded.
+- [ ] Stop the server during a battle and start it: the log line about dropped tickets shows only if any were left; nothing stays loaded.
+
+
+## 2026-12-07: PvP arenas, the sky timer drawn (E2, all four styles)
+
+Client drawing: no GameTest can draw it (the server side is covered by `the_sky_timer_follows_its_settings_and_the_battle`). Untested in a client.
+- [ ] Start a battle: the clock hangs 8 blocks above the arena's top, over its centre, facing you wherever you stand; it counts down every second and stays in step with the ARENA tab.
+- [ ] Each style on ARENA SETTINGS > PODIUM & SKY: BLOCKY (red pixel digits with a dark red shadow), NEON (white with a red glow), SCOREBOARD (dark panel, gold arena name, red clock, "N OF M LEFT"), MINIMAL (light text). The change shows within a moment for everyone.
+- [ ] Last 10 seconds: BLOCKY and MINIMAL blink, NEON's glow pulses, SCOREBOARD's panel turns red. At the end "BATTLE OVER" for about 5 seconds, then nothing.
+- [ ] Height, east/south offset and size move and resize it as set; size 0.25 and 4 both look right.
+- [ ] From 300 blocks away (past your render distance) the clock still shows, about the size it should look. Past 512 blocks it is gone.
+- [ ] Blocks between you and the clock hide it (it never shows through a nearby wall).
+- [ ] Players in other worlds see nothing. A player who joins mid-battle sees it at once.
+- [ ] In `config/bsp_region_guard-client.toml`, `arena.skyTimers = false`: no sky timers for that player only.
+- [ ] SCOREBOARD: the panel sits behind the text (if the text is hidden behind the panel, note it in the Bug Log).
+
+
+## 2026-12-07: PvP arenas, cameras, Arena Viewer and viewing signs (E3 part 1, server side)
+
+Tested headless (`ArenaViewerGameTests`: cameras, viewer links and who may place or break it, signs, watching and putting back, map tiles; 193 GameTests). The map screen and the watch overlay are not built yet (waiting for the pick), and the viewer has no model or texture yet (it shows as the missing-texture block). Untested in game.
+- [ ] `/rg arena camera add <arena>` where you stand: "Camera 1 added ... looking south". Add a named one; `/rg arena camera list <arena>` shows both with their facing.
+- [ ] Too far (more than 64 blocks outside the arena) or in another world: refused. A ninth camera: refused.
+- [ ] `/rg arena camera rename <arena> "Camera 1" Pit gate`, `/rg arena camera go <arena> Pit gate`, `/rg arena camera del <arena> 2`.
+- [ ] Creative tab Functional Blocks: Arena Viewer. A player who isn't an admin can't place or break it. An admin can't place it inside an arena.
+- [ ] Right-click it with the Region Wand: "linked to <nearest arena>". Again: the next arena. With two arenas, again: back to the first.
+- [ ] A player right-clicks an unlinked viewer: "This viewer isn't linked to an arena yet." Remove the arena it is linked to: "That arena is gone."
+- [ ] Look at a sign, `/rg arena sign <arena>`: it reads [WATCH] (gold) / arena / N cameras on both sides and can't be edited. Add a camera: the count changes. Rename the arena: the sign shows the new name.
+- [ ] In a spawn region that denies using blocks, a player can still right-click the viewer and the sign.
+- [ ] `/rg arena watch <arena> 1`: you become a spectator at the camera, looking its way. You can turn your head but not move, fly, open the spectator menu (number keys, scroll) or teleport off.
+- [ ] Left click: previous camera. Right click: next. Sneak: back where you were, in your game mode, with the same health and food. Esc: the same, no pause menu.
+- [ ] Watch during a battle (camera inside the arena): you see the BATTLE titles and the count; you are not a fighter and nothing pushes you out.
+- [ ] A fighter in the battle can't watch.
+- [ ] Log out while watching and back in: you are where you were before watching, not a spectator. Kill the server while watching, start it, log in: the same.
+- [ ] Delete the camera being watched: you move to the first camera; delete the last: you are sent back.
+- [ ] If another mod uses M (a minimap), note whether both open while watching.
+
+
+## 2026-12-07: PvP arenas, arena map, watch overlay, CAMERAS page and the viewer's look (E3 part 2)
+
+Tested headless: `switching_arenas_keeps_the_first_spot_and_the_map_and_page_get_each_cameras_look` (194 GameTests, twice). Asset and language checks pass. The screens, the overlay and the block's look are untested in game.
+- [ ] The Arena Viewer looks like a pedestal: blackstone base and column, a cyan lens that glows in the dark and sends up a spark now and then. Its outline when you look at it fits the model. In the hand and the creative tab it shows the same model.
+- [ ] Right-click a linked viewer (or a viewing sign) as a player who is not an admin: the map opens. The arena is tinted red with a red outline (try a box, a circle and a hexagon), with the ground around it.
+- [ ] Terrain shows around the arena only. Far chunks stay dark (as they should for a player who is not an admin).
+- [ ] Cameras show as gold arrows pointing the way they look. A camera looking straight down shows as a ring. Hovering an arrow shows "name, looking south" and turns it white.
+- [ ] The list on the right: number, name, facing. During a battle the top shows the red dot, the time counting down and "N of M fighters left". Without one it shows "NO BATTLE NOW". While the terrain regrows it shows REGROWING.
+- [ ] Click an arrow or a name: you watch through that camera. CLOSE, Esc or M closes the map without watching.
+- [ ] While watching:
+  - Viewfinder corners. Top left: a red dot, LIVE, the arena, "CAM 1 of 3 name".
+  - Top right: the time and fighters left, or "No battle now". The time turns red in the last 30 seconds.
+  - Along the bottom: the controls, naming your own keys.
+  - No hotbar and no crosshair. F1 hides it all.
+- [ ] M while watching: the map opens with the watched camera in red. Click another camera: you switch to it. Close the map: you are still watching.
+- [ ] ARENA SETTINGS > CAMERAS:
+  - ADD HERE with the name field empty: "Camera 1" where you stand.
+  - Type a name, then Enter: a named camera.
+  - RENAME: the field fills with the name. Change it and press Enter. Esc cancels.
+  - DEL turns into SURE?, and a second click deletes. It goes back to DEL after 3 seconds.
+  - GO takes you there.
+- [ ] With 8 cameras, ADD HERE is dimmed with a note.
+- [ ] The VIEWERS & SIGNS card counts viewers and signs. LINK SIGN with a sign in view makes it a viewing sign. The small map shows numbered arrows, and clicking one takes you there.
+- [ ] The language file has no raw keys anywhere on these screens.
+
+
+## 2026-12-07: PvP arenas, insurance (E4)
+
+Tested headless (`ArenaInsuranceGameTests`: tiers and their limits, buying in pieces and coins, replacing, cancelling, refunds when a battle starts, a death in battle bringing copies back at the respawn, what is copied, stand linking and buying only at the stand; 199 GameTests, twice). The stand's look and its screen, the shop screen and the INSURANCE page are untested in game.
+- [ ] Creative tab Functional Blocks: Insurance Stand. An admin places it outside an arena: 2 wide, 2 tall, facing you, in steel, with a turquoise strip and amber lights. It is refused inside an arena and for players who aren't admins.
+- [ ] Its screen shows a gold shield, INSURANCE, "not linked". Right-click with the Region Wand: linked to the nearest arena; again: the next. The screen names the arena.
+- [ ] ARENA SETTINGS > INSURANCE: + TIER three times gives Bronze 25%, Silver 50%, Gold 100% cards. Change a name or price and press Enter. − and + move the chance by 5. PIECES or COINS. DELETE turns into SURE?. A fifth card scrolls with < and >.
+- [ ] The stand's screen shows up to three tiers with their prices, in bronze, silver and gold.
+- [ ] A player right-clicks the stand: the shop with the tier cards, "How it works", the warning about shulker boxes and bundles in orange, and YOU HAVE with pieces and coins.
+- [ ] BUY with too little money: a red line says what you need. With enough: "Covered: ..." and the card lights up with CANCEL. Buy another tier: the first is paid back. CANCEL: paid back.
+- [ ] A coins tier takes Shatter Coins from your inventory and gives change.
+- [ ] Walk more than 8 blocks away with the shop open: BUY does nothing.
+- [ ] Start a battle with a covered player outside the arena: they get "started without you" and their money back.
+- [ ] A covered fighter's top line shows "cover in use" and BUY is greyed out.
+- [ ] A covered fighter carrying a sword, arrows and a full shulker box picks up loot, then dies:
+  - Everything drops for the others.
+  - At the respawn the sword (as worn as it was), the arrows and an empty shulker box come back, and the loot doesn't.
+  - Chat says "N of M stacks came back".
+- [ ] A covered fighter who survives the battle: their cover is gone afterwards, with no refund.
+- [ ] Rename the arena: the stand follows and shows the new name.
+- [ ] `/rg arena info <arena>` shows the insurance line.
+
+
+## 2026-12-07: PvP arenas, graves open in battles (E5)
+
+Tested headless (`ArenaGraveGameTests`; 200 GameTests, twice). The grave itself is BSP-InventorySync's and waits on request RG-IS1. Untested in game.
+- [ ] `/rg flag <arena>` (or the FLAGS tab) lists `graves-open` under BSP, deny by default.
+- [ ] Start a battle: the arena's `graves-open` shows allow. Stop it: it goes back to what it was.
+- [ ] Once BSP-InventorySync has RG-IS1: a fighter who dies by falling or to a mob in the battle leaves a grave anyone can open at once. A PvP kill leaves no grave, as before. Outside battles graves stay private for their time.
+
+
+## 2026-12-07: PvP arenas, structures and loot tiers (E6 part 1)
+
+Tested headless (`ArenaStructureGameTests`: the loot tier file and its edits, shared and Lootr chests, pins, and a growth that builds a pinned desert pyramid with shared Legendary loot, no spawners, and a random igloo on the arena's ground, nothing outside; 204 GameTests, five runs with different seeds). Lootr isn't in the development setup, so Lootr chests are untested. The planner and LOOT TIERS are untested in game.
+- [ ] ARENA SETTINGS > TERRAIN: PLANNER and LOOT TIERS. TERRAIN PROFILES has both too.
+- [ ] LOOT TIERS: five cards. Common and Rare are LOOTR; Epic, Legendary and Champion are SHARED. Champion's table shows as empty.
+  - Change a name and press Enter.
+  - Type a table id (`minecraft:chests/igloo_chest`) and press Enter; × removes it.
+  - − and + change the guard scale.
+  - Close and reopen: everything is kept.
+- [ ] PLANNER:
+  - The arena fills the window in its biomes' colours, lighter where higher, with a red edge.
+  - The wheel zooms around the mouse and a drag pans.
+  - ◀ ▶ changes the profile. REROLL changes the preview.
+- [ ] + PIN: a list of structures, Structory and others first, with a search. Pick one and click the map: a pin with its box. A pin too big for its spot shows red with the reason.
+- [ ] Click a pin: its card.
+  - TURN, LOOT, and "only with this profile".
+  - MOVE, then click elsewhere on the map.
+  - UNPIN, clicked twice.
+- [ ] + RANDOM: added to the profile's list, shown dashed on the map. − + change the count and the tier chip cycles. "N found no spot" when they don't fit.
+- [ ] GROW NOW (twice):
+  - The terrain grows as previewed, then the structures go in, standing on the ground.
+  - Shared chests already hold loot, and nothing is built outside the arena.
+  - With Lootr installed, Common and Rare chests are Lootr chests: each player sees their own loot.
+- [ ] After a growth the preview shows a new seed.
+- [ ] Try a jigsaw structure from the pack (`structory:ruin_grassy`, `structory_towers:wizard_tower`, a YUNG's dungeon) and a vanilla one (`minecraft:desert_pyramid`). Note any that float, sink or are cut in the Bug Log.
+
+
+## 2026-12-07: PvP arenas, guards (E6 part 2)
+
+Tested headless (`ArenaStructureGameTests`: guard entries and their limits; a battle that brings a vanilla stand-in boss in diamond and two zombies at Epic's ×2, even where mob-spawning is denied, then pulls a stray back and removes them all at the end; a leftover guard that doesn't load; the guard spot at a grown pin's chest; 206 GameTests, three runs). Apotheosis isn't in the development setup, so real Apotheosis bosses are untested. Untested in game.
+- [ ] PLANNER, click a pin:
+  - GUARDS shows "none".
+  - + BOSS lists "random boss" and Apotheosis's bosses (`apotheosis:overworld/...`).
+  - + MOB lists every monster, the pack's mods included.
+  - Add a boss and three zombies; − + and × work.
+- [ ] GROW NOW, then start a battle:
+  - The guards stand by the structure's chest.
+  - The boss is an Apotheosis boss (named, affixed gear).
+  - At Legendary their health is x3 (check with a damage indicator, or `/data get entity`).
+- [ ] Lead a guard more than 12 blocks away: it is put back.
+- [ ] The guards attack you. They don't despawn while you stand far off.
+- [ ] Stop the battle: all guards and any mounts vanish.
+- [ ] Kill the server during a battle and start it: no guards are left in the arena.
+- [ ] A desert pyramid pin: its guards stand in the hidden room, on top of the TNT trap's pressure plate. Note what happens.
+- [ ] Without Apotheosis (a test server): a boss entry is its vanilla mob in iron, or diamond from Epic up, and the pin card says so.
+
+
+## 2026-12-07: after the arena audit
+
+Tested headless: the new checks are in `ArenaViewerGameTests`, `ArenaInsuranceGameTests` and `ArenaStructureGameTests` (206 GameTests, five runs). Untested in game.
+- [ ] Break any part of an Insurance Stand in survival: exactly one stand drops. In creative: none.
+- [ ] Hold a sword or a block and right-click a viewer, a viewing sign or a stand in spawn (where building is denied): it opens.
+- [ ] Watch, then alt-tab: still watching. Press Esc: you leave.
+- [ ] While watching, hold the "Highlight Players" key: no outlines.
+- [ ] With BSP-InventorySync: be owed a coin refund, log in; the coins arrive after the inventory is restored and stay.
+- [ ] Buy cover, then remove the arena: the money comes back with a chat line.
+- [ ] Insure Shatter Coins at 100% and die in a battle: the coins don't come back.
+
+
+## 2026-12-08: extraction mode, the raid core (X1)
+
+Tested headless (`ArenaRaidGameTests`, batch `arena_raid`, 10 tests: settings and sign-ups, the locker and bringing raiders in, STOP and the allowance, the timer, deaths, logging out and back, a crash's locker, ender chests and thrown loot, auto start, the stash on disk). Untested in game. There are no screens yet: use commands. Raid kits wait for BSP-Core (RG-C18), so everyone goes in empty-handed.
+- [ ] `/rg arena mode <arena> extraction`, `/rg arena exit <arena>` outside it, `/rg arena raid <arena> set min 1`. Sign two players up: `/rg arena raid <arena> signup <name>`. Each gets the warning about leaving the server.
+- [ ] `/rg arena start <arena> 5m`: both get "RAID IN 10", then are brought in from wherever they are (another world too), spread apart, with empty inventories. `/rg arena info` lists them with "0 of 13 stacks out".
+- [ ] Wear something in a Curios slot before the start: it goes in the locker and comes back afterwards.
+- [ ] Pick up loot, then `/rg arena stop`: up to 13 stacks are in the stash (check the stash file or `/rg arena info` later; the screen comes in X4), the own gear is back, the player stands at the exit spot.
+- [ ] Let the timer run out with loot: everything carried is gone, the own gear is back.
+- [ ] Die in a raid: the loot drops. At respawn the own gear is back; with `keepInventory` on, the raid items are gone.
+- [ ] With BSP-InventorySync on the network: log out mid-raid and join another server. You have your own gear there, not the raid inventory. Come back within the login time: you're back in the raid with what you carried.
+- [ ] Log out mid-raid and stay away past the login time: what you carried is lost. Repeat with `/rg arena crashed <name>` while away: the found loot is in the stash.
+- [ ] Try to open an ender chest in the raid: refused. Throw an item over the arena's edge: it vanishes.
+- [ ] `/rg arena raid <arena> set auto on`, `set every 2m`: with enough signed up, the raid starts by itself.
+- [ ] Kill the server during a raid and start it again: the raider logs in with their own gear back.
+- [ ] After a raid with regrowth on: the terrain regrows once everyone is out.
+
+
+## 2026-12-08: extraction mode, blocks, raid points and Raid Keys (X2)
+
+Tested headless (`ArenaRaidGameTests`: grid blocks stand whole or not at all; chests, a gateway, doors in a structure and a dug tunnel, a cave door that doesn't fit; keys in loot and never in the stash; the gate and the stash). Untested in game: models, beams and textures need a look.
+- [ ] Creative tab Functional Blocks: Raid Gate, Stash and Raid Key are there. Place a gate and a stash outside an arena (admin): they face you; as a player you can't. Inside an arena: refused.
+- [ ] Look at the gate (2x2 terminal), the stash (two-tall cabinet) and the key (brass, purple name, three tooltip lines). Break a gate: one item drops.
+- [ ] Right-click the gate with the wand: linked to the nearest extraction arena. As a player: signed up, with the warning. Sneak + right-click: cancelled.
+- [ ] Stand in an extraction arena: `/rg arena point <arena> add chest`, `add gateway`, `add door hill`, `add door structure`, `add door cave`. GROW NOW (planner) or `/rg arena regen <arena>`. Then `/rg arena point <arena> list`: each grew or says why not.
+- [ ] Look at them: the drop pod on the ground, the pad levelled with its pylons, the vault door in a wall or at the end of a tunnel with leaves at its mouth. Nothing is buried.
+- [ ] Try to break a chest, a pad or a door: you can't, even in survival.
+- [ ] Open a few Epic or Legendary chests after a growth with a door point: about one in four holds a Raid Key naming the arena.
+- [ ] `/setblock` a chest or pad with `phase=1` (open) and `phase=2` (in use): a turquoise and a gold beam. The real opening comes in X3.
+
+
+## 2026-12-08: extraction mode, getting loot and players out (X3)
+
+Tested headless (`ArenaRaidGameTests`: opening all at once and at random; extracting with the kit refused, one raider per chest, moving away, dying; a gateway and stepping off; a secret door with the right key, the wrong key and none; 224 GameTests, three runs). Untested in game.
+- [ ] An extraction arena with a chest, a gateway and a door point, grown. `/rg arena raid <arena> set open-after 1m`. Start a raid: the chest and pad are dark. After a minute: "EXTRACTION OPEN", turquoise beams from both.
+- [ ] `set open-mode random` and a longer raid: they open one by one, each with a chat line, all before the last minute.
+- [ ] Right-click the open chest: a one-row chest screen titled with how many stacks you can put in. Kit items and keys won't go in. Close it: a green boss bar fills for 10 seconds and the beam turns gold. Then: the stash has them, and chat says how many of your allowance are left.
+- [ ] Start extracting and walk away: the stacks come back. Start again and get killed: they spill at the chest.
+- [ ] A second raider right-clicks a chest in use: "In use by ...".
+- [ ] Stand on an open pad: a boss bar for 10 seconds, then you're at the exit spot with your loot stashed and your own gear back. Step off halfway: it stops.
+- [ ] Right-click a secret door without a key, then with a key from another arena: it stays shut. With this arena's key: it swings open, you're out, the key is gone, and the door shuts again after 3 seconds.
+- [ ] Use every allowance stack, then try a chest: "You've used your whole allowance".
+
+## 2026-12-08: extraction mode, the screens (X4)
+
+Tested headless (`ArenaRaidGameTests`: the chest screen's EXTRACT, closing without it, the limit, kit items and keys refused; the gate screen's state, kit and pack, signed up here or elsewhere, starting and running; the stash pages, search, sort, a take that changed, a full inventory, TAKE ALL, too far away; the compass's points without doors and the gold in use; the EXTRACTION page's data and actions; the planner's raid points; 230 GameTests, three runs). **None of the screens has been seen in a game client.**
+- [ ] **Raid Gate:** right-click a linked gate. The chips read "SIGN-UP OPEN", "0 of 16 signed up", "raid 20:00". YOUR KIT says "No kit", EXTRACTION PACK says "No pack" with a big 13. The red warning has two lines. SIGN UP: the button turns into CANCEL MY SIGN-UP and the count goes up. Cancel it again.
+- [ ] Sign up at one arena's gate, then open another arena's gate: the button says which arena you're signed up for and cancels that.
+- [ ] Turn auto start on: the first chip shows the time to the start, counting down. START from ARENA SETTINGS: "STARTING IN 0:10", then "RAID ON" with the time left.
+- [ ] Hover over kit item icons (once BSP-Core has raid kits, X6): their tooltips show at normal size.
+- [ ] **Extraction Chest:** right-click an open chest in a raid. Nine slots above your inventory; kit items and keys are dimmed and won't go in, even with shift-click. The bar shows your allowance. Put two stacks in: the button reads EXTRACT 2 STACKS. Press it: the screen closes and a boss bar fills under the compass strip.
+- [ ] Put stacks in and press Esc instead: they come back to your inventory, and nothing starts.
+- [ ] With one stack of allowance left, only one slot takes an item.
+- [ ] **Stash:** right-click a Stash. Your stash fills the grid, newest first; the record on the right has your numbers. Type in the search box: the grid shows only matches. SORT cycles NEWEST, OLDEST, NAME. More than 54 stacks: < > and the mouse wheel change page. Click a stack: it's in your inventory. TAKE ALL with a full inventory: "Your inventory is full."
+- [ ] **Compass strip:** in a raid, a strip at the top with W N E. When extraction opens, turquoise diamonds (chests) and arrows (gateways) with "Chest 1 · 62m". Turn around: they move along the strip; ones behind you sit at its ends, faded. Someone extracting turns theirs gold. Secret doors never show. The clock sits under the strip; "Extracted 0 of 13 stacks · 2 raiders left" bottom left. Boss bars sit below the strip, not on it. The strip goes when you're out.
+- [ ] **EXTRACTION page:** ARENA SETTINGS of an extraction arena, EXTRACTION. PODIUM & SKY and INSURANCE are grey; INSURANCE says it isn't used. Change players with - and +, auto start ON with "every" and Enter, REGROW AFTER, SPAWN SPREAD, OPENS AFTER and Enter, ALL AT ONCE / AT RANDOM: each saves at once.
+- [ ] The small map shows every point; a door point with CAVE where there's no cave is red after a growth, and POINTS says "1 didn't fit". PLANNER opens the planner.
+- [ ] During a raid: LIVE has a red dot and the clock; the counts change as raiders get out or die; "Extracting now" names who and where; WATCH puts you in watch mode; STOP ends the raid.
+- [ ] **MODE** on BATTLE: click EXTRACT once ("SURE?"), again to switch. Switch back the same way: sign-ups are cleared. A PvP arena's EXTRACTION page says to switch MODE.
+- [ ] **Planner:** an extraction arena's planner lists RAID POINTS. + EXTRACT, click the map: a turquoise diamond appears. + GATEWAY: a gold square. + SECRET DOOR: a violet ring. Click a point: its card. A door's PLACE chips change where it goes. MOVE, then click: it moves. DELETE twice: gone. After GROW NOW, a point that didn't fit is red, and its card says why.
+
+## 2026-12-09: extraction mode, the arenas api (X5)
+
+Tested headless (`ArenaRaidGameTests`: reading an arena and its raid points; edits with the version check, a stale one, a position in an unknown world, sign-ups, START and STOP, MODE, a call from another thread; the stash tools; the events from sign-up to STOP; 234 GameTests). The api has no screen; it is tried in game through Server Utilities' staff panel once that tab exists.
+- [ ] With Server Utilities' arena tab: change a setting in the panel while ARENA SETTINGS is open in game. The game screen shows it within a second.
+- [ ] Change the same setting in game, then save the panel's older copy: the panel is told the arena changed, and nothing is overwritten.
+- [ ] START and STOP a raid from the panel; the panel's live view follows sign-ups, extractions, deaths and exits.
+- [ ] Give a stack back into a player's stash from the panel: it is in their Stash screen.
+
+## 2026-12-09: graves with BSP-InventorySync 0.9.0 (RG-IS1)
+
+BSP-InventorySync 0.9.0 asks Region Guard's `regions().gravesOpen` when it makes a grave. Region Guard's side is tested headless (`ArenaGraveGameTests`, including the world's floor and top under a running arena, D463). **The two mods have not run together.** Put both on a test server (and a second player):
+- [ ] Start an arena battle. Die inside the arena to a fall or a mob: the grave is made, and the second player opens it at once ("Right-click to open").
+- [ ] In the same battle, a PvP kill leaves no grave; the drops stay for the killer.
+- [ ] During the battle, die outside the arena: the grave keeps its private hour.
+- [ ] After the battle, die in the arena: the grave keeps its private hour.
+- [ ] In an extraction raid the same: a raider who dies to a mob leaves a grave other raiders can open.
+- [ ] Optional, a sky arena over the void: fall out of it during a battle. The grave (at the floor below) opens at once.
+
+## 2026-12-09: after the extraction audit (X7, B37 to B41)
+
+Tested headless (`ArenaRaidGameTests` `audit_x7_*`; 237 GameTests, three runs). Untested in game.
+- [ ] **B37:** in a raid, put stacks into an open chest's slots and leave the screen open. Have an admin press STOP: the stacks are in your stash (up to your allowance), not in your inventory. Again, and let the timer run out: they're gone with the rest.
+- [ ] **B37:** with stacks in an open chest screen, log out and back in within the login time: they're in your inventory in the raid, not on the ground.
+- [ ] **B39:** on the EXTRACTION page, set OPENS AFTER to 0:00 and press Enter: it saves; a raid opens its chests at the start.
+- [ ] **B41:** extract a shulker box full of written books, then open the Stash: the screen opens; the box shows (without its contents in the tooltip) and taking it gives the full box.
+
+## 2026-12-09: BSP-Core's raid kits in raids (X6, BSP-Core 1.30.0)
+
+Needs BSP-Core 1.30.0 on the server and the client. Tested headless against the real BSP-Core 1.30.0 (`raid_kits_come_from_bsp_core`, and the logout test with the 10-minute return; 238 GameTests, three runs). Buying from BSP-Core's shop was not driven by a test. **Untested in game.**
+- [ ] Buy a raid kit and a pack at BSP-Core's Raid Kit Shop. Open a Raid Gate: YOUR KIT shows the kit's name and items (hover for tooltips), EXTRACTION PACK its name and slots.
+- [ ] Without a pack the gate shows the same number of slots as the shop's NONE card (13 unless `raidKits.baseSlots` changed).
+- [ ] Sign up and start: the kit is in your inventory, marked ("Raid kit: can't be extracted"); the shop shows nothing waiting. The chest screen dims the kit items and won't take them.
+- [ ] Get out by a gateway: the kit gear is gone, your loot is stashed, your own gear is back.
+- [ ] Die to another raider: your kit gear drops for them. They can use it but not extract it; it's gone when they leave.
+- [ ] **D466:** log out mid-raid (or kill the client) and come back after 5 minutes: you're back in the raid with everything, kit included. Log out and stay away 11 minutes: the raid inventory is lost (found loot to the stash only if an admin marked you CRASHED).
+- [ ] Join another server on the network mid-raid and come back within 10 minutes: back in the raid with your kit.
+
+## 2026-12-09: after the X6 audit (B42 to B45)
+
+Tested headless (238 GameTests, three runs; the leftovers in `raid_kits_come_from_bsp_core`). Untested in game.
+- [ ] **B43:** with REGROW AFTER off, kill a raider so their gear drops, then let the raid end: nothing is left on the ground in the arena.
+- [ ] **B44:** the BATTLE page of an extraction arena says under COMBAT LOG that raids give 10 minutes to come back.
+

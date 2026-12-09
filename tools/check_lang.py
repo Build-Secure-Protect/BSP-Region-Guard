@@ -41,7 +41,7 @@ def main():
         "side.": sides,
         "edge.": sides,
         "cause.": ["enter", "exit", "timer", "shutdown"],
-        "type.": ["protected", "plot_for_sale", "open_for_buying", "claim", "mine", "global", "remote"],
+        "type.": ["protected", "plot_for_sale", "open_for_buying", "claim", "mine", "global", "remote", "arena"],
         "rule.": ["place", "use", "break", "carry"],
         "player_rule.": ["place", "use", "break", "carry"],
         "mode.": ["region", "plot", "mine"],
@@ -52,6 +52,15 @@ def main():
         "plots_rule.": ["not_pvp", "pvp_denied", "world_allows", "config_allows", "world_refuses", "config_refuses"],
         "list.": ["visitors", "owners", "members"],
         "list_hint.": ["owners", "members"],
+        "hills.": ["flat", "gentle", "rolling", "hilly", "extreme", "plateaus", "canyons"],
+        "settings_page.": ["battle", "extraction", "podium", "cameras", "insurance", "terrain"],
+        "stash_sort.": ["newest", "oldest", "name"],
+        "plan_point.": ["chest", "gateway", "door"],
+        "plan_place.": ["any", "cave", "structure", "hill"],
+        "plan_click.": ["chest", "gateway", "door"],
+        "settings_place.": ["1", "2", "3"],
+        "sky_style.": ["blocky", "neon", "scoreboard", "minimal"],
+        "facing.": ["south", "south_west", "west", "north_west", "north", "north_east", "east", "south_east", "down", "up"],
     }
     used_families = set(re.findall(r'Tr\.[tn]\("([a-z0-9_]+\.)"\s*\+', every))
     for fam in used_families:

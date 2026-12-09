@@ -158,7 +158,7 @@ public final class ClaimCommands {
         ClaimService claims = Claims.INSTANCE;
         if (r != null && r.type() == RegionType.OPEN_FOR_BUYING) {
             Selection sel = Selections.of(p);
-            Cuboid ground = sel.cuboid();
+            Cuboid ground = Selections.boxForClaims(p);
             if (ground == null || !p.serverLevel().dimension().equals(sel.dimension())) {
                 src.sendFailure(Component.literal("Outline your plot first: /claim tool, then left-click and right-click the corners."));
                 return 0;
@@ -183,7 +183,7 @@ public final class ClaimCommands {
             return 0;
         }
         Selection sel = Selections.of(p);
-        Cuboid ground = sel.cuboid();
+        Cuboid ground = Selections.boxForClaims(p);
         if (ground == null || !p.serverLevel().dimension().equals(sel.dimension())) {
             src.sendFailure(Component.literal("Outline the new, larger plot first with the plot tool."));
             return 0;

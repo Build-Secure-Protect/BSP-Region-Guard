@@ -30,6 +30,20 @@ public interface RegionService {
      */
     boolean allows(ServerLevel level, BlockPos pos, StateFlag flag, @Nullable Player player);
 
+    /**
+     * Whether a grave made at this spot opens to everyone at once (D276, D277): the {@code graves-open} flag allows it
+     * there. A running arena battle turns it on inside its arena; admins may set it on any region. For BSP-InventorySync,
+     * which leaves PvP deaths as they are. API 12.
+     *
+     * <p>A spot at the world's floor or top block counts as inside a running arena whose column it is in (D463):
+     * BSP-InventorySync asks about a void death at the floor below it. Quick and in memory: it is asked on the server
+     * thread during a death. <b>Keep this name and these parameters:</b> BSP-InventorySync 0.9.0 calls it by reflection
+     * (RG-IS1), and a change silently makes every grave private again.
+     */
+    default boolean gravesOpen(ServerLevel level, BlockPos pos) {
+        return allows(level, pos, com.mrgregles.bsp_region_guard.flag.Flags.GRAVES_OPEN, null);
+    }
+
     /** A flag's value there: the explicit value that wins, else the flag's default; {@code null} when neither exists. */
     @Nullable
     <T> T value(ServerLevel level, BlockPos pos, Flag<T> flag);

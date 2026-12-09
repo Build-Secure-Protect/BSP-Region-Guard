@@ -48,6 +48,8 @@ public final class Region {
     private String name;
     @Nullable
     private Cuboid bounds;
+    /** The outline inside the box (D209): circles and hexagons only for arenas. */
+    private RegionShape shape = RegionShape.BOX;
     private int priority;
     @Nullable
     private String parentId;
@@ -152,7 +154,19 @@ public final class Region {
     }
 
     public boolean contains(int x, int y, int z) {
-        return bounds == null || hasCorners() && bounds.contains(x, y, z);
+        return bounds == null || hasCorners() && (shape == RegionShape.BOX ? bounds.contains(x, y, z) : shape.contains(bounds, x, y, z));
+    }
+
+    /** The outline inside the box: {@link RegionShape#BOX} for every region but some arenas (D209). */
+    public RegionShape shape() {
+        return shape;
+    }
+
+    public void setShape(RegionShape shape) {
+        if (isGlobal() && shape != RegionShape.BOX) {
+            throw new IllegalStateException("the global region has no shape");
+        }
+        this.shape = shape;
     }
 
     public int priority() {
@@ -329,6 +343,9 @@ public final class Region {
         if (bounds != null) {
             tag.put("bounds", bounds.save());
         }
+        if (shape != RegionShape.BOX) {
+            tag.putString("shape", shape.key());
+        }
         tag.putInt("priority", priority);
         if (parentId != null) {
             tag.putString("parent", parentId);
@@ -362,6 +379,8 @@ public final class Region {
         RegionType type = RegionType.byKey(tag.getString("type"));
         Region r = new Region(tag.getString("id"), dim, bounds, type == null ? RegionType.PROTECTED : type);
         r.name = tag.contains("name") ? tag.getString("name") : r.id;
+        RegionShape shape = RegionShape.byKey(tag.getString("shape"));
+        r.shape = shape == null || r.isGlobal() ? RegionShape.BOX : shape;
         r.priority = r.isGlobal() ? Integer.MIN_VALUE : tag.getInt("priority");
         r.parentId = tag.contains("parent") ? tag.getString("parent") : null;
         readUuids(tag.getList("owners", Tag.TAG_INT_ARRAY), r.owners);
@@ -403,6 +422,6 @@ public final class Region {
 
     @Override
     public String toString() {
-        return "Region[" + id + " in " + dimension.location() + (bounds == null ? ", global" : ", " + bounds) + ", priority " + priority + "]";
+        return "Region[" + id + " in " + dimension.location() + (bounds == null ? ", global" : ", " + bounds + (shape == RegionShape.BOX ? "" : " " + shape.key())) + ", priority " + priority + "]";
     }
 }

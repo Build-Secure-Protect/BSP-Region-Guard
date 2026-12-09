@@ -20,6 +20,7 @@ import com.mrgregles.bsp_region_guard.flag.Flags;
 import com.mrgregles.bsp_region_guard.region.Region;
 import com.mrgregles.bsp_region_guard.region.RegionQuery;
 import com.mrgregles.bsp_region_guard.region.RegionStore;
+import com.mrgregles.bsp_region_guard.arena.Arenas;
 import com.mrgregles.bsp_region_guard.region.RegionType;
 import com.mrgregles.bsp_region_guard.registry.ModItems;
 import com.mrgregles.bsp_region_guard.selection.Selection;
@@ -80,7 +81,27 @@ public final class RegionCommands {
         return SharedSuggestionProvider.suggest(out, b);
     };
     private static final SuggestionProvider<CommandSourceStack> TYPES = (ctx, b) ->
-            SharedSuggestionProvider.suggest(List.of("protected", "plot_for_sale", "open_for_buying", "claim", "mine"), b);
+            SharedSuggestionProvider.suggest(List.of("protected", "plot_for_sale", "open_for_buying", "claim", "mine", "arena"), b);
+
+    /** Profile names, quoted when they have spaces. */
+    private static final SuggestionProvider<CommandSourceStack> PROFILE_NAMES = (ctx, b) -> SharedSuggestionProvider.suggest(
+            com.mrgregles.bsp_region_guard.arena.ArenaProfiles.all().stream().map(p -> p.name().matches("[A-Za-z0-9_.+-]+") ? p.name() : "\"" + p.name() + "\"").toList(), b);
+    /** The settings of {@code /rg arena profile set}, with biome ids after {@code biome add}. */
+    private static final SuggestionProvider<CommandSourceStack> PROFILE_SETTINGS = (ctx, b) -> {
+        String typed = b.getRemaining().toLowerCase(java.util.Locale.ROOT);
+        List<String> out = new ArrayList<>();
+        if (typed.startsWith("biome add ") || typed.startsWith("biome remove ")) {
+            String head = typed.startsWith("biome add ") ? "biome add " : "biome remove ";
+            ctx.getSource().getServer().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME).keySet()
+                    .forEach(k -> out.add(head + k));
+        } else {
+            out.addAll(List.of("name ", "biome add ", "biome remove ", "layout patches", "layout one", "depth ", "deepslate ", "caves on", "caves off", "plants on", "plants off"));
+            for (var h : com.mrgregles.bsp_region_guard.arena.ArenaProfile.Hills.values()) {
+                out.add("hills " + h.key());
+            }
+        }
+        return SharedSuggestionProvider.suggest(out, b);
+    };
 
     private RegionCommands() {
     }
@@ -191,6 +212,223 @@ public final class RegionCommands {
                                 StringArgumentType.getString(ctx, "limit")))))));
         rg.then(Commands.literal("plotflags").then(id().then(Commands.argument("flags", StringArgumentType.greedyString())
                 .executes(ctx -> plotFlags(ctx.getSource(), id(ctx), StringArgumentType.getString(ctx, "flags"))))));
+        rg.then(Commands.literal("arena") // D209 to D226
+                .then(Commands.literal("define").then(id()
+                        .executes(ctx -> answer(ctx.getSource(), RegionEdits.create(player(ctx.getSource()), id(ctx), 0, true)))
+                        .then(Commands.argument("priority", IntegerArgumentType.integer())
+                                .executes(ctx -> answer(ctx.getSource(), RegionEdits.create(player(ctx.getSource()), id(ctx), IntegerArgumentType.getInteger(ctx, "priority"), true))))))
+                .then(Commands.literal("shape").then(id().then(Commands.argument("shape", StringArgumentType.word())
+                        .suggests((c, b) -> SharedSuggestionProvider.suggest(List.of("box", "circle", "hexagon"), b))
+                        .executes(ctx -> answer(ctx.getSource(), RegionEdits.arenaShape(RegionStore.get(ctx.getSource().getLevel()), region(ctx.getSource(), id(ctx)),
+                                StringArgumentType.getString(ctx, "shape")))))))
+                .then(Commands.literal("start").then(id()
+                        .executes(ctx -> answer(ctx.getSource(), Arenas.start(ctx.getSource().getLevel(), RegionStore.get(ctx.getSource().getLevel()), region(ctx.getSource(), id(ctx)), null)))
+                        .then(Commands.argument("time", StringArgumentType.word())
+                                .suggests((c, b) -> SharedSuggestionProvider.suggest(List.of("5m", "10m", "15m", "30m", "1h"), b))
+                                .executes(ctx -> arenaStart(ctx.getSource(), id(ctx), StringArgumentType.getString(ctx, "time"))))))
+                .then(Commands.literal("stop").then(id()
+                        .executes(ctx -> answer(ctx.getSource(), Arenas.stop(ctx.getSource().getLevel(), RegionStore.get(ctx.getSource().getLevel()), region(ctx.getSource(), id(ctx)))))))
+                .then(Commands.literal("pvp").then(id().then(Commands.argument("state", StringArgumentType.word())
+                        .suggests((c, b) -> SharedSuggestionProvider.suggest(List.of("on", "off"), b))
+                        .executes(ctx -> arenaPvp(ctx.getSource(), id(ctx), StringArgumentType.getString(ctx, "state"))))))
+                .then(Commands.literal("exit").then(id()
+                        .executes(ctx -> {
+                            ServerPlayer p = player(ctx.getSource());
+                            return answer(ctx.getSource(), Arenas.setExit(RegionStore.get(ctx.getSource().getLevel()), region(ctx.getSource(), id(ctx)),
+                                    com.mrgregles.bsp_region_guard.flag.FlagLocation.of(p.serverLevel(), p.getX(), p.getY(), p.getZ(), p.getYRot(), p.getXRot())));
+                        })
+                        .then(Commands.literal("clear").executes(ctx -> answer(ctx.getSource(),
+                                Arenas.setExit(RegionStore.get(ctx.getSource().getLevel()), region(ctx.getSource(), id(ctx)), null))))))
+                .then(Commands.literal("info").then(id().executes(ctx -> arenaInfo(ctx.getSource(), id(ctx)))))
+                // extraction mode, X1 (D381, D382): the mode, raid settings and sign-ups (players sign up at the Raid Gate, X4)
+                .then(Commands.literal("mode").then(id().then(Commands.argument("mode", StringArgumentType.word())
+                        .suggests((c, b) -> SharedSuggestionProvider.suggest(List.of("pvp", "extraction"), b))
+                        .executes(ctx -> {
+                            String m = StringArgumentType.getString(ctx, "mode");
+                            if (!m.equalsIgnoreCase("pvp") && !m.equalsIgnoreCase("extraction")) {
+                                ctx.getSource().sendFailure(Component.literal("Mode: pvp or extraction."));
+                                return 0;
+                            }
+                            return answer(ctx.getSource(), com.mrgregles.bsp_region_guard.arena.Raids.setMode(ctx.getSource().getLevel(),
+                                    RegionStore.get(ctx.getSource().getLevel()), region(ctx.getSource(), id(ctx)), m.equalsIgnoreCase("extraction")));
+                        }))))
+                .then(Commands.literal("point").then(id() // X2: Extraction Chests, gateways and secret doors, placed at each growth
+                        .then(Commands.literal("list").executes(ctx -> {
+                            String text = com.mrgregles.bsp_region_guard.arena.RaidPoints.listText(region(ctx.getSource(), id(ctx)));
+                            ctx.getSource().sendSuccess(() -> Component.literal(text), false);
+                            return 1;
+                        }))
+                        .then(Commands.literal("add").then(Commands.argument("kind", StringArgumentType.word())
+                                .suggests((c, b) -> SharedSuggestionProvider.suggest(com.mrgregles.bsp_region_guard.arena.RaidPoints.KINDS, b))
+                                .executes(ctx -> answer(ctx.getSource(), com.mrgregles.bsp_region_guard.arena.RaidPoints.add(RegionStore.get(ctx.getSource().getLevel()),
+                                        region(ctx.getSource(), id(ctx)), StringArgumentType.getString(ctx, "kind"), player(ctx.getSource()).getBlockX(), player(ctx.getSource()).getBlockZ(), "")))
+                                .then(Commands.argument("place", StringArgumentType.word())
+                                        .suggests((c, b) -> SharedSuggestionProvider.suggest(com.mrgregles.bsp_region_guard.arena.RaidPoints.PLACES, b))
+                                        .executes(ctx -> answer(ctx.getSource(), com.mrgregles.bsp_region_guard.arena.RaidPoints.add(RegionStore.get(ctx.getSource().getLevel()),
+                                                region(ctx.getSource(), id(ctx)), StringArgumentType.getString(ctx, "kind"), player(ctx.getSource()).getBlockX(), player(ctx.getSource()).getBlockZ(),
+                                                StringArgumentType.getString(ctx, "place")))))))
+                        .then(Commands.literal("del").then(Commands.argument("number", IntegerArgumentType.integer(1))
+                                .executes(ctx -> answer(ctx.getSource(), com.mrgregles.bsp_region_guard.arena.RaidPoints.delete(RegionStore.get(ctx.getSource().getLevel()),
+                                        region(ctx.getSource(), id(ctx)), IntegerArgumentType.getInteger(ctx, "number"))))))
+                        .then(Commands.literal("place").then(Commands.argument("number", IntegerArgumentType.integer(1)).then(Commands.argument("place", StringArgumentType.word())
+                                .suggests((c, b) -> SharedSuggestionProvider.suggest(com.mrgregles.bsp_region_guard.arena.RaidPoints.PLACES, b))
+                                .executes(ctx -> answer(ctx.getSource(), com.mrgregles.bsp_region_guard.arena.RaidPoints.setPlace(RegionStore.get(ctx.getSource().getLevel()),
+                                        region(ctx.getSource(), id(ctx)), IntegerArgumentType.getInteger(ctx, "number"), StringArgumentType.getString(ctx, "place")))))))))
+                .then(Commands.literal("raid").then(id()
+                        .then(Commands.literal("set").then(Commands.argument("setting", StringArgumentType.word())
+                                .suggests((c, b) -> SharedSuggestionProvider.suggest(List.of("min", "max", "auto", "every", "regrow", "spread", "open-after", "open-mode"), b))
+                                .then(Commands.argument("value", StringArgumentType.word())
+                                        .executes(ctx -> answer(ctx.getSource(), com.mrgregles.bsp_region_guard.arena.Raids.set(RegionStore.get(ctx.getSource().getLevel()),
+                                                region(ctx.getSource(), id(ctx)), StringArgumentType.getString(ctx, "setting"), StringArgumentType.getString(ctx, "value")))))))
+                        .then(Commands.literal("signup").then(Commands.argument("player", StringArgumentType.word())
+                                .suggests((c, b) -> SharedSuggestionProvider.suggest(c.getSource().getServer().getPlayerNames(), b))
+                                .executes(ctx -> {
+                                    ServerPlayer p = ctx.getSource().getServer().getPlayerList().getPlayerByName(StringArgumentType.getString(ctx, "player"));
+                                    if (p == null) {
+                                        ctx.getSource().sendFailure(Component.literal("That player isn't on this server."));
+                                        return 0;
+                                    }
+                                    return answer(ctx.getSource(), com.mrgregles.bsp_region_guard.arena.Raids.signUp(p, region(ctx.getSource(), id(ctx))));
+                                })))
+                        .then(Commands.literal("cancel").then(Commands.argument("player", StringArgumentType.word())
+                                .suggests((c, b) -> SharedSuggestionProvider.suggest(c.getSource().getServer().getPlayerNames(), b))
+                                .executes(ctx -> {
+                                    ServerPlayer p = ctx.getSource().getServer().getPlayerList().getPlayerByName(StringArgumentType.getString(ctx, "player"));
+                                    if (p == null) {
+                                        ctx.getSource().sendFailure(Component.literal("That player isn't on this server."));
+                                        return 0;
+                                    }
+                                    return answer(ctx.getSource(), com.mrgregles.bsp_region_guard.arena.Raids.cancel(p.getUUID()));
+                                })))))
+                .then(Commands.literal("combatlog").then(id().then(Commands.argument("state", StringArgumentType.word())
+                        .suggests((c, b) -> SharedSuggestionProvider.suggest(List.of("on", "off"), b))
+                        .executes(ctx -> {
+                            var st = com.mrgregles.bsp_region_guard.flag.State.parse(StringArgumentType.getString(ctx, "state"));
+                            if (st == null) {
+                                ctx.getSource().sendFailure(Component.literal("Combat log: on or off."));
+                                return 0;
+                            }
+                            return answer(ctx.getSource(), Arenas.setCombatLog(RegionStore.get(ctx.getSource().getLevel()), region(ctx.getSource(), id(ctx)),
+                                    st == com.mrgregles.bsp_region_guard.flag.State.ALLOW));
+                        }))))
+                .then(Commands.literal("logintime").then(id().then(Commands.argument("time", StringArgumentType.word())
+                        .suggests((c, b) -> SharedSuggestionProvider.suggest(List.of("1m", "3m", "5m", "10m"), b))
+                        .executes(ctx -> {
+                            Integer seconds = Arenas.parseLength(StringArgumentType.getString(ctx, "time"));
+                            if (seconds == null) {
+                                ctx.getSource().sendFailure(Component.literal("Login time: 3m, 90s, 3:00 or minutes, from 1 second to 24 hours."));
+                                return 0;
+                            }
+                            return answer(ctx.getSource(), Arenas.setLoginTime(RegionStore.get(ctx.getSource().getLevel()), region(ctx.getSource(), id(ctx)), seconds));
+                        }))))
+                .then(Commands.literal("crashed").then(Commands.argument("player", StringArgumentType.word())
+                        .suggests((c, b) -> SharedSuggestionProvider.suggest(Arenas.awayNames(), b))
+                        .executes(ctx -> answer(ctx.getSource(), Arenas.markCrashed(StringArgumentType.getString(ctx, "player"))))))
+                .then(Commands.literal("regen").then(id()
+                        .executes(ctx -> answer(ctx.getSource(), com.mrgregles.bsp_region_guard.arena.ArenaTerrain.regen(ctx.getSource().getLevel(),
+                                RegionStore.get(ctx.getSource().getLevel()), region(ctx.getSource(), id(ctx)), null, ctx.getSource().getPlayer())))
+                        .then(Commands.argument("profile", StringArgumentType.string()).suggests(PROFILE_NAMES)
+                                .executes(ctx -> answer(ctx.getSource(), com.mrgregles.bsp_region_guard.arena.ArenaTerrain.regen(ctx.getSource().getLevel(),
+                                        RegionStore.get(ctx.getSource().getLevel()), region(ctx.getSource(), id(ctx)), StringArgumentType.getString(ctx, "profile"),
+                                        ctx.getSource().getPlayer()))))))
+                .then(Commands.literal("use").then(id().then(Commands.argument("profile", StringArgumentType.string()).suggests(PROFILE_NAMES)
+                        .then(Commands.argument("state", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(List.of("on", "off"), b))
+                                .executes(ctx -> answer(ctx.getSource(), com.mrgregles.bsp_region_guard.arena.ArenaUse.use(RegionStore.get(ctx.getSource().getLevel()),
+                                        region(ctx.getSource(), id(ctx)), StringArgumentType.getString(ctx, "profile"),
+                                        com.mrgregles.bsp_region_guard.flag.State.parse(StringArgumentType.getString(ctx, "state")) == com.mrgregles.bsp_region_guard.flag.State.ALLOW)))))))
+                .then(Commands.literal("pick").then(id().then(Commands.argument("how", StringArgumentType.word())
+                        .suggests((c, b) -> SharedSuggestionProvider.suggest(List.of("rotate", "random"), b))
+                        .executes(ctx -> answer(ctx.getSource(), com.mrgregles.bsp_region_guard.arena.ArenaUse.pick(RegionStore.get(ctx.getSource().getLevel()),
+                                region(ctx.getSource(), id(ctx)), StringArgumentType.getString(ctx, "how").equalsIgnoreCase("random")))))))
+                .then(Commands.literal("profile")
+                        .then(Commands.literal("list").executes(ctx -> {
+                            var all = com.mrgregles.bsp_region_guard.arena.ArenaProfiles.all();
+                            StringBuilder sb = new StringBuilder(all.isEmpty() ? "No terrain profiles yet: /rg arena profile create <name>." : "Terrain profiles:");
+                            all.forEach(p -> sb.append("\n  ").append(p.describe()));
+                            ctx.getSource().sendSuccess(() -> Component.literal(sb.toString()), false);
+                            return all.size();
+                        }))
+                        .then(Commands.literal("create").then(Commands.argument("name", StringArgumentType.greedyString())
+                                .executes(ctx -> answer(ctx.getSource(), com.mrgregles.bsp_region_guard.arena.ArenaProfileEdits.create(StringArgumentType.getString(ctx, "name"))))))
+                        .then(Commands.literal("copy").then(Commands.argument("profile", StringArgumentType.string()).suggests(PROFILE_NAMES)
+                                .then(Commands.argument("name", StringArgumentType.greedyString())
+                                        .executes(ctx -> answer(ctx.getSource(), com.mrgregles.bsp_region_guard.arena.ArenaProfileEdits.copy(
+                                                StringArgumentType.getString(ctx, "profile"), StringArgumentType.getString(ctx, "name")))))))
+                        .then(Commands.literal("delete").then(Commands.argument("profile", StringArgumentType.string()).suggests(PROFILE_NAMES)
+                                .executes(ctx -> answer(ctx.getSource(), com.mrgregles.bsp_region_guard.arena.ArenaProfileEdits.delete(StringArgumentType.getString(ctx, "profile"))))))
+                        .then(Commands.literal("set").then(Commands.argument("profile", StringArgumentType.string()).suggests(PROFILE_NAMES)
+                                .then(Commands.argument("setting", StringArgumentType.greedyString()).suggests(PROFILE_SETTINGS)
+                                        .executes(ctx -> answer(ctx.getSource(), com.mrgregles.bsp_region_guard.arena.ArenaProfileEdits.set(ctx.getSource().getServer(),
+                                                StringArgumentType.getString(ctx, "profile"), StringArgumentType.getString(ctx, "setting"))))))))
+                .then(Commands.literal("podium").then(id().then(Commands.argument("place", IntegerArgumentType.integer(1, 3))
+                        .executes(ctx -> {
+                            ServerPlayer p = player(ctx.getSource());
+                            return answer(ctx.getSource(), com.mrgregles.bsp_region_guard.arena.ArenaPodium.setSpot(RegionStore.get(ctx.getSource().getLevel()),
+                                    region(ctx.getSource(), id(ctx)), IntegerArgumentType.getInteger(ctx, "place"),
+                                    com.mrgregles.bsp_region_guard.flag.FlagLocation.of(p.serverLevel(), p.getX(), p.getY(), p.getZ(), p.getYRot(), p.getXRot())));
+                        })
+                        .then(Commands.literal("clear").executes(ctx -> answer(ctx.getSource(), com.mrgregles.bsp_region_guard.arena.ArenaPodium.setSpot(
+                                RegionStore.get(ctx.getSource().getLevel()), region(ctx.getSource(), id(ctx)), IntegerArgumentType.getInteger(ctx, "place"), null)))))))
+                .then(Commands.literal("camera") // D270, D302: up to 8 cameras where the admin stands and looks
+                        .then(Commands.literal("add").then(id()
+                                .executes(ctx -> cameraAdd(ctx.getSource(), id(ctx), null))
+                                .then(Commands.argument("name", StringArgumentType.greedyString())
+                                        .executes(ctx -> cameraAdd(ctx.getSource(), id(ctx), StringArgumentType.getString(ctx, "name"))))))
+                        .then(Commands.literal("del").then(id().then(Commands.argument("camera", StringArgumentType.greedyString()).suggests(CAMERA_NAMES)
+                                .executes(ctx -> answer(ctx.getSource(), com.mrgregles.bsp_region_guard.arena.ArenaCameras.delete(ctx.getSource().getLevel(),
+                                        RegionStore.get(ctx.getSource().getLevel()), region(ctx.getSource(), id(ctx)), StringArgumentType.getString(ctx, "camera")))))))
+                        .then(Commands.literal("rename").then(id().then(Commands.argument("camera", StringArgumentType.string()).suggests(CAMERA_NAMES)
+                                .then(Commands.argument("name", StringArgumentType.greedyString())
+                                        .executes(ctx -> answer(ctx.getSource(), com.mrgregles.bsp_region_guard.arena.ArenaCameras.rename(RegionStore.get(ctx.getSource().getLevel()),
+                                                region(ctx.getSource(), id(ctx)), StringArgumentType.getString(ctx, "camera"), StringArgumentType.getString(ctx, "name"))))))))
+                        .then(Commands.literal("go").then(id().then(Commands.argument("camera", StringArgumentType.greedyString()).suggests(CAMERA_NAMES)
+                                .executes(ctx -> answer(ctx.getSource(), com.mrgregles.bsp_region_guard.arena.ArenaCameras.goTo(player(ctx.getSource()),
+                                        region(ctx.getSource(), id(ctx)), StringArgumentType.getString(ctx, "camera")))))))
+                        .then(Commands.literal("list").then(id().executes(ctx -> {
+                            Region r = region(ctx.getSource(), id(ctx));
+                            String text = com.mrgregles.bsp_region_guard.arena.ArenaCameras.describe(r) + "\nLinked: " + com.mrgregles.bsp_region_guard.arena.ArenaViewers.linkedLine(r) + ".";
+                            ctx.getSource().sendSuccess(() -> Component.literal(text), false);
+                            return 1;
+                        }))))
+                .then(Commands.literal("sign").then(id() // D286: the sign the admin looks at becomes a viewing sign
+                        .executes(ctx -> answer(ctx.getSource(), com.mrgregles.bsp_region_guard.arena.ArenaViewers.linkSign(player(ctx.getSource()),
+                                RegionStore.get(ctx.getSource().getLevel()), region(ctx.getSource(), id(ctx)))))))
+                .then(Commands.literal("watch").then(id() // the map an Arena Viewer opens, for admins to try it out
+                        .executes(ctx -> {
+                            Region r = region(ctx.getSource(), id(ctx));
+                            if (r.type() != com.mrgregles.bsp_region_guard.region.RegionType.ARENA) {
+                                ctx.getSource().sendFailure(Component.literal(r.id() + " is not an arena."));
+                                return 0;
+                            }
+                            com.mrgregles.bsp_region_guard.arena.ArenaWatch.openMap(player(ctx.getSource()), r);
+                            return 1;
+                        })
+                        .then(Commands.argument("camera", StringArgumentType.greedyString()).suggests(CAMERA_NAMES)
+                                .executes(ctx -> {
+                                    Region r = region(ctx.getSource(), id(ctx));
+                                    int i = com.mrgregles.bsp_region_guard.arena.ArenaCameras.find(com.mrgregles.bsp_region_guard.arena.ArenaCameras.list(r),
+                                            StringArgumentType.getString(ctx, "camera"));
+                                    if (i < 0) {
+                                        ctx.getSource().sendFailure(Component.literal(r.name() + " has no camera " + StringArgumentType.getString(ctx, "camera") + "."));
+                                        return 0;
+                                    }
+                                    return answer(ctx.getSource(), com.mrgregles.bsp_region_guard.arena.ArenaWatch.watch(player(ctx.getSource()), r, i));
+                                }))))
+                .then(Commands.literal("sky").then(id().then(Commands.argument("setting", StringArgumentType.greedyString())
+                        .suggests((c, b) -> SharedSuggestionProvider.suggest(List.of("on", "off", "style blocky", "style neon", "style scoreboard", "style minimal",
+                                "height 8", "offset 0 0", "size 1.0"), b))
+                        .executes(ctx -> answer(ctx.getSource(), com.mrgregles.bsp_region_guard.arena.ArenaSky.set(RegionStore.get(ctx.getSource().getLevel()),
+                                region(ctx.getSource(), id(ctx)), StringArgumentType.getString(ctx, "setting")))))))
+                .then(Commands.literal("announce").then(id().then(Commands.argument("where", StringArgumentType.word())
+                        .suggests((c, b) -> SharedSuggestionProvider.suggest(List.of("off", "server", "network"), b))
+                        .executes(ctx -> answer(ctx.getSource(), com.mrgregles.bsp_region_guard.arena.ArenaPodium.setAnnounce(RegionStore.get(ctx.getSource().getLevel()),
+                                region(ctx.getSource(), id(ctx)), StringArgumentType.getString(ctx, "where")))))))
+                .then(Commands.literal("panel")
+                        .executes(ctx -> arenaPanel(ctx.getSource(), ""))
+                        .then(id().executes(ctx -> arenaPanel(ctx.getSource(), id(ctx)))))
+                .then(Commands.literal("height").then(id().then(Commands.argument("bottom", IntegerArgumentType.integer()).then(Commands.argument("top", IntegerArgumentType.integer())
+                        .executes(ctx -> answer(ctx.getSource(), RegionEdits.height(ctx.getSource().getLevel(), RegionStore.get(ctx.getSource().getLevel()), region(ctx.getSource(), id(ctx)),
+                                IntegerArgumentType.getInteger(ctx, "bottom"), IntegerArgumentType.getInteger(ctx, "top")))))))));
         rg.then(Commands.literal("mine")
                 .then(Commands.literal("create").then(id().executes(ctx -> mineCreate(ctx.getSource(), id(ctx)))))
                 .then(Commands.literal("add").then(id().then(Commands.argument("block", net.minecraft.commands.arguments.ResourceLocationArgument.id())
@@ -468,6 +706,10 @@ public final class RegionCommands {
         }
         Selections.sync(p);
         Cuboid box = sel.cuboid();
+        if (sel.shape() != com.mrgregles.bsp_region_guard.region.RegionShape.BOX) {
+            return ok(src, (first ? "Centre" : "Edge") + " set to " + pos.getX() + ", " + pos.getY() + ", " + pos.getZ()
+                    + (box == null ? "" : " (" + sel.shape().key() + ", radius " + com.mrgregles.bsp_region_guard.region.RegionShape.radiusOf(box) + ")"));
+        }
         return ok(src, (first ? "First" : "Second") + " corner set to " + pos.getX() + ", " + pos.getY() + ", " + pos.getZ()
                 + (box == null ? "" : " (" + box.sizeX() + " x " + box.sizeY() + " x " + box.sizeZ() + ")"));
     }
@@ -479,16 +721,115 @@ public final class RegionCommands {
     // ------------------------------------------------------------------ create, change, remove
 
     private static int define(CommandSourceStack src, String id, int priority) throws CommandSyntaxException {
-        return answer(src, RegionEdits.create(src.getLevel(), id, RegionEdits.selectionIn(player(src)), priority));
+        return answer(src, RegionEdits.create(player(src), id, priority, false));
     }
 
     private static int redefine(CommandSourceStack src, String id) throws CommandSyntaxException {
-        return redefine(src, id, RegionEdits.selectionIn(player(src)));
+        return answer(src, RegionEdits.redefine(player(src), region(src, id)));
     }
 
     private static int redefine(CommandSourceStack src, String id, @Nullable Cuboid box) throws CommandSyntaxException {
         Region r = region(src, id);
         return answer(src, RegionEdits.redefine(src.getLevel(), RegionStore.get(src.getLevel()), r, box));
+    }
+
+    private static int arenaStart(CommandSourceStack src, String id, String time) throws CommandSyntaxException {
+        Integer seconds = Arenas.parseLength(time);
+        if (seconds == null) {
+            src.sendFailure(Component.literal("Battle time: 10m, 90s, 1h, 5:30 or minutes, from 1 second to 24 hours."));
+            return 0;
+        }
+        return answer(src, Arenas.start(src.getLevel(), RegionStore.get(src.getLevel()), region(src, id), seconds));
+    }
+
+    private static int arenaPvp(CommandSourceStack src, String id, String state) throws CommandSyntaxException {
+        com.mrgregles.bsp_region_guard.flag.State s = com.mrgregles.bsp_region_guard.flag.State.parse(state);
+        if (s == null) {
+            src.sendFailure(Component.literal("PvP: on or off."));
+            return 0;
+        }
+        return answer(src, Arenas.pvp(RegionStore.get(src.getLevel()), region(src, id), s == com.mrgregles.bsp_region_guard.flag.State.ALLOW));
+    }
+
+    /** D254: the battle panel for one arena, or the nearest. */
+    private static int arenaPanel(CommandSourceStack src, String id) throws CommandSyntaxException {
+        ServerPlayer p = player(src);
+        if (!id.isEmpty()) {
+            Region r = region(src, id);
+            if (r.type() != com.mrgregles.bsp_region_guard.region.RegionType.ARENA) {
+                src.sendFailure(Component.literal(r.id() + " is not an arena."));
+                return 0;
+            }
+            id = r.id();
+        }
+        com.mrgregles.bsp_region_guard.network.RegionSync.sendList(p, null, false); // the panel picks from this world's arenas
+        com.mrgregles.bsp_region_guard.network.RegionNetwork.sendTo(p, new com.mrgregles.bsp_region_guard.network.ArenaPanelPacket(id));
+        return 1;
+    }
+
+    /** {@code /rg arena camera add <arena> [name]}: where the admin stands, facing where they look (D270). */
+    private static int cameraAdd(CommandSourceStack src, String id, @org.jetbrains.annotations.Nullable String name) throws CommandSyntaxException {
+        ServerPlayer p = player(src);
+        return answer(src, com.mrgregles.bsp_region_guard.arena.ArenaCameras.add(src.getLevel(), RegionStore.get(src.getLevel()), region(src, id),
+                com.mrgregles.bsp_region_guard.flag.FlagLocation.of(p.serverLevel(), p.getX(), p.getY(), p.getZ(), p.getYRot(), p.getXRot()), name));
+    }
+
+    /** The cameras of the arena named in the command, by name. */
+    private static final com.mojang.brigadier.suggestion.SuggestionProvider<CommandSourceStack> CAMERA_NAMES = (c, b) -> {
+        Region r;
+        try {
+            r = RegionStore.get(c.getSource().getLevel()).get(id(c));
+        } catch (RuntimeException e) {
+            r = null;
+        }
+        return SharedSuggestionProvider.suggest(r == null ? List.<String>of()
+                : com.mrgregles.bsp_region_guard.arena.ArenaCameras.list(r).stream().map(cam -> cam.name().contains(" ") ? "\"" + cam.name() + "\"" : cam.name()).toList(), b);
+    };
+
+    private static int arenaInfo(CommandSourceStack src, String id) throws CommandSyntaxException {
+        Region r = region(src, id);
+        if (r.type() != com.mrgregles.bsp_region_guard.region.RegionType.ARENA) {
+            src.sendFailure(Component.literal(r.id() + " is not an arena."));
+            return 0;
+        }
+        StringBuilder sb = new StringBuilder("Arena " + r.id() + ": a " + r.shape().key());
+        if (r.hasCorners()) {
+            sb.append(r.shape() == com.mrgregles.bsp_region_guard.region.RegionShape.BOX ? " " + r.bounds().sizeX() + " x " + r.bounds().sizeZ()
+                    : " of radius " + com.mrgregles.bsp_region_guard.region.RegionShape.radiusOf(r.bounds()));
+            sb.append(", y ").append(r.bounds().minY()).append(" to ").append(r.bounds().maxY());
+        }
+        var exit = Arenas.exit(r);
+        sb.append("\nExit spot: ").append(exit == null ? "none (normal respawn)" : Math.round(exit.x()) + " " + Math.round(exit.y()) + " " + Math.round(exit.z()) + " in " + exit.dimension().location());
+        sb.append("\nPvP: ").append(r.flag(com.mrgregles.bsp_region_guard.flag.Flags.PVP) == com.mrgregles.bsp_region_guard.flag.State.ALLOW ? "on" : "off");
+        int held = com.mrgregles.bsp_region_guard.arena.ArenaChunks.held(r).size();
+        if (held > 0) {
+            sb.append("\nChunks kept loaded: ").append(held);
+        }
+        int cams = com.mrgregles.bsp_region_guard.arena.ArenaCameras.list(r).size();
+        sb.append("\nCameras: ").append(cams).append(" of ").append(com.mrgregles.bsp_region_guard.arena.ArenaCameras.MAX)
+                .append("; linked ").append(com.mrgregles.bsp_region_guard.arena.ArenaViewers.linkedLine(r));
+        sb.append("\n").append(com.mrgregles.bsp_region_guard.arena.Raids.infoLine(src.getServer(), r));
+        sb.append("\nInsurance: ").append(com.mrgregles.bsp_region_guard.arena.ArenaInsurance.line(r));
+        sb.append("\nCombat-log penalty: ").append(Arenas.combatLog(r) ? "on" : "off").append(", login time ").append(Arenas.clock(Arenas.loginTime(r)));
+        Arenas.Battle b = Arenas.battle(r);
+        if (b == null) {
+            sb.append("\nNo battle running. Battle time: ").append(Arenas.clock(Arenas.length(r)));
+        } else {
+            sb.append("\nBattle: ").append(Arenas.clock(Arenas.secondsLeft(src.getServer(), r))).append(" of ").append(Arenas.clock(b.length())).append(" left");
+            for (java.util.UUID u : b.fighters()) {
+                ServerPlayer p = Arenas.online(src.getServer(), u);
+                Arenas.Away away = p == null ? Arenas.away(u) : null;
+                String name = p != null ? p.getGameProfile().getName() : away != null ? away.name() : src.getServer().getProfileCache() == null ? u.toString()
+                        : src.getServer().getProfileCache().get(u).map(com.mojang.authlib.GameProfile::getName).orElse(u.toString());
+                String status = b.dead().contains(u) ? "died" : p != null ? "in the fight"
+                        : away != null && away.crashed() ? "logged out, marked crashed"
+                        : away != null && away.penalty() ? "logged out, " + Arenas.clock(Math.max(0, Arenas.loginTime(r) - (int) ((System.currentTimeMillis() - away.outAt()) / 1000))) + " to come back"
+                        : "logged out";
+                sb.append("\n  ").append(name).append(": ").append(status);
+            }
+        }
+        src.sendSuccess(() -> Component.literal(sb.toString()), false);
+        return 1;
     }
 
     private static int remove(CommandSourceStack src, String id) throws CommandSyntaxException {
