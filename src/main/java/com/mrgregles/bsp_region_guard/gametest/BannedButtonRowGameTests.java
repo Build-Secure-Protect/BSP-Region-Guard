@@ -12,9 +12,10 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * Where the BANNED inventory button stands (SU-RG1, Server Utilities' D587: TEAM, KITS, SUPPORT BSP, BANNED). Plain
- * arithmetic: the client is not needed. The keys stand where BSP-Core and Server Utilities 0.15.0 put them in the
- * survival inventory (176 x 166, centred).
+ * Where the BANNED inventory button stands (SU-RG1, SU-RG2; Server Utilities' D587, D652, D1014: TEAM, KITS,
+ * SUPPORT BSP, PERKS, MESSAGE STAFF, BANNED). Plain arithmetic: the client is not needed. The keys stand where BSP-Core
+ * and Server Utilities (0.15.0 for SUPPORT BSP, 0.32.0 for PERKS and MESSAGE STAFF) put them in the survival inventory
+ * (176 x 166, centred).
  */
 @GameTestHolder(BSPRegionGuard.MODID)
 @PrefixGameTestTemplate(false)
@@ -99,6 +100,56 @@ public class BannedButtonRowGameTests {
         at(h, BannedButtonRow.place(blocked, core, support, panel(455, 256), 455), 92, 18, "past the other widget");
         blocked.add(new int[]{92, 18, 100, 14}); // and one filling the rest of the left half
         at(h, BannedButtonRow.place(blocked, core, support, panel(455, 256), 455), 2, 34, "down to the next row");
+        h.succeed();
+    }
+    /** Server Utilities' PERKS (52 wide) and MESSAGE STAFF (66 wide) keys, as {x, y, width, height}. */
+    private static int[] perks(int x, int y) {
+        return new int[]{x, y, 52, 14};
+    }
+
+    private static int[] talk(int x, int y) {
+        return new int[]{x, y, 66, 14};
+    }
+
+    /** 1280 x 720 at GUI scale 2 (640 x 360): every key fits on the first row, BANNED last. */
+    @GameTest(template = EMPTY)
+    public void banned_follows_message_staff_on_one_row(GameTestHelper h) {
+        int[] support = {86, 2, 62, 14};
+        at(h, place(640, 360, List.of(TEAM, KITS), List.of(support, perks(150, 2), talk(204, 2))), 272, 2,
+                "TEAM KITS SUPPORT BSP PERKS MESSAGE STAFF BANNED");
+        at(h, place(640, 360, List.of(TEAM, KITS), List.of(support, perks(150, 2))), 204, 2, "MESSAGE STAFF not drawn: right after PERKS");
+        h.succeed();
+    }
+
+    /**
+     * A 500 x 300 window (1000 x 600 at GUI scale 2): MESSAGE STAFF (66) no longer fits in the left half after PERKS
+     * and drops a row, while BANNED (40) still would. BANNED follows MESSAGE STAFF down instead of standing before it.
+     */
+    @GameTest(template = EMPTY)
+    public void banned_follows_message_staff_down_a_row(GameTestHelper h) {
+        int[] support = {86, 2, 62, 14};
+        at(h, place(500, 300, List.of(TEAM, KITS), List.of(support, perks(150, 2), talk(2, 18))), 70, 18,
+                "TEAM KITS SUPPORT BSP PERKS / MESSAGE STAFF BANNED");
+        at(h, place(500, 300, List.of(TEAM, KITS), List.of(support, perks(150, 2))), 204, 2, "MESSAGE STAFF not drawn: after PERKS on the first row");
+        h.succeed();
+    }
+
+    /** A 390 x 300 window: PERKS drops a row, MESSAGE STAFF follows it, BANNED follows MESSAGE STAFF. */
+    @GameTest(template = EMPTY)
+    public void banned_follows_perks_down_a_row(GameTestHelper h) {
+        int[] support = {86, 2, 62, 14};
+        at(h, place(390, 300, List.of(TEAM, KITS), List.of(support, perks(2, 18), talk(56, 18))), 124, 18,
+                "TEAM KITS SUPPORT BSP / PERKS MESSAGE STAFF BANNED");
+        at(h, place(390, 300, List.of(TEAM, KITS), List.of(support, perks(2, 18))), 56, 18, "MESSAGE STAFF not drawn: after PERKS");
+        h.succeed();
+    }
+
+    /** The smallest window (320 x 240): every key on its own row, BANNED on the next. */
+    @GameTest(template = EMPTY)
+    public void banned_follows_message_staff_when_every_key_has_its_own_row(GameTestHelper h) {
+        List<int[]> core = List.of(TEAM, new int[]{2, 18, 40, 14});
+        at(h, place(320, 240, core, List.of(new int[]{2, 34, 62, 14}, perks(2, 50), talk(2, 66))), 2, 82,
+                "TEAM / KITS / SUPPORT BSP / PERKS / MESSAGE STAFF / BANNED");
         h.succeed();
     }
 }

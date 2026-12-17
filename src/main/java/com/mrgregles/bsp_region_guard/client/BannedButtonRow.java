@@ -6,9 +6,10 @@ import java.util.List;
  * Where the BANNED inventory button stands, in plain numbers (no Minecraft classes, so GameTests can call it on the
  * server). Rectangles are {@code {x, y, width, height}} in GUI units.
  *
- * <p>The order in the top left corner is TEAM, KITS, SUPPORT BSP, BANNED (Server Utilities decision D587, SU-RG1).
- * BANNED starts on SUPPORT BSP's row when SUPPORT BSP is drawn, otherwise on BSP-Core's top row, right of the rightmost
- * key of either kind on that row (or the window's corner when there is none). It then steps right past anything in the
+ * <p>The order in the top left corner is TEAM, KITS, SUPPORT BSP, PERKS, MESSAGE STAFF, BANNED (Server Utilities
+ * decisions D587, D652 and D1014; SU-RG1, SU-RG2). BANNED starts on the last row of Server Utilities' keys when any is
+ * drawn, otherwise on BSP-Core's top row, right of the rightmost key of either kind on that row (or the window's corner
+ * when there is none). It then steps right past anything in the
  * way, and down a row when the left half of the window is used.
  */
 public final class BannedButtonRow {
@@ -20,31 +21,32 @@ public final class BannedButtonRow {
     }
 
     /**
-     * @param blocked     every other drawn widget (BSP-Core's and SUPPORT BSP's keys included)
+     * @param blocked     every other drawn widget (BSP-Core's and Server Utilities' keys included)
      * @param core        BSP-Core's drawn TEAM and KITS keys
-     * @param support     Server Utilities' drawn SUPPORT BSP key(s)
+     * @param serverUtils Server Utilities' drawn keys: SUPPORT BSP, PERKS, MESSAGE STAFF
      * @param panel       the inventory panel {@code {guiLeft, guiTop, xSize, ySize}}
      * @param screenWidth the window's width in GUI units
      * @return {@code {x, y}}
      */
-    public static int[] place(List<int[]> blocked, List<int[]> core, List<int[]> support, int[] panel, int screenWidth) {
+    public static int[] place(List<int[]> blocked, List<int[]> core, List<int[]> serverUtils, int[] panel, int screenWidth) {
         int x = MARGIN, y = MARGIN;
-        if (!core.isEmpty() || !support.isEmpty()) {
-            // SUPPORT BSP stands after BSP-Core's keys, so its row is the last; BSP-Core's keys start on their top row.
-            y = support.isEmpty()
+        if (!core.isEmpty() || !serverUtils.isEmpty()) {
+            // Server Utilities' keys stand after BSP-Core's, each after the one before, so the lowest row of theirs is
+            // the last; BSP-Core's keys start on their top row.
+            y = serverUtils.isEmpty()
                     ? core.stream().mapToInt(r -> r[1]).min().getAsInt()
-                    : support.stream().mapToInt(r -> r[1]).max().getAsInt();
-            for (List<int[]> keys : List.of(core, support)) {
+                    : serverUtils.stream().mapToInt(r -> r[1]).max().getAsInt();
+            for (List<int[]> keys : List.of(core, serverUtils)) {
                 for (int[] k : keys) {
                     if (k[1] == y) {
                         x = Math.max(x, k[0] + k[2] + GAP);
                     }
                 }
             }
-            // SUPPORT BSP may end close to the middle of the window (it keeps to the left half, BANNED's 40 more may not
-            // fit): then the next row, as when stepping past something. Not checked after BSP-Core's keys alone, so
-            // BANNED stands exactly where it did before SU-RG1 when SUPPORT BSP is not drawn.
-            if (!support.isEmpty() && x + W > screenWidth / 2) {
+            // Server Utilities' last key may end close to the middle of the window (it keeps to the left half, BANNED's
+            // 40 more may not fit): then the next row, as when stepping past something. Not checked after BSP-Core's
+            // keys alone, so BANNED stands exactly where it did before SU-RG1 when Server Utilities draws no key.
+            if (!serverUtils.isEmpty() && x + W > screenWidth / 2) {
                 x = MARGIN;
                 y += H + GAP;
             }

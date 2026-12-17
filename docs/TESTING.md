@@ -1162,3 +1162,13 @@ Tested headless (`a_no_totem_server_is_known_to_the_world_default`; 244 GameTest
 - [ ] On a server with `restrictions.noTotemServers` listing it in BSP Core's server config: open any world's world default, BORDER tab. A red SERVER RULE card sits in the bottom-left corner: "No Shatter Totem placement anywhere on this server", and "BSP Core config: restrictions.noTotemServers".
 - [ ] On a normal server the corner stays empty.
 
+## 2026-12-17: BANNED after MESSAGE STAFF (Server Utilities' SU-RG2)
+
+Built and tested headless (the row arithmetic in `BannedButtonRowGameTests`, 4 new tests, 248 GameTests). Untested in a game client. Client side only. Needs BSP Server Utilities 0.32.0 or later (PERKS and MESSAGE STAFF), a place where something is banned (so BANNED shows) and an open staff conversation (so MESSAGE STAFF shows: staff run `/su msg` to the player).
+- [ ] A large window (1920 x 1080, GUI scale 3), survival inventory: TEAM, KITS, SUPPORT BSP, PERKS, MESSAGE STAFF, BANNED in one row, in that order, none overlapping.
+- [ ] A window about 1000 x 600 at GUI scale 2: MESSAGE STAFF drops to the second row; BANNED stands right after it there, not on the first row after PERKS.
+- [ ] 1366 x 768, GUI scale 3: BANNED is last, after MESSAGE STAFF, whichever row that is on.
+- [ ] The smallest window (320 x 240, largest GUI scale): each key on its own row, BANNED below MESSAGE STAFF.
+- [ ] The creative inventory: the same order, nothing over the tabs.
+- [ ] Staff close the conversation while the inventory is open (MESSAGE STAFF goes): BANNED moves back right after PERKS. It may stand in the old place for one frame; say if the jump is visible.
+- [ ] Without Server Utilities: BANNED right after KITS, as before.

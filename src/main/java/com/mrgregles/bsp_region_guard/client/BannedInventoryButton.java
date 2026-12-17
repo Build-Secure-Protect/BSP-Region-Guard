@@ -20,11 +20,12 @@ import net.minecraftforge.fml.common.Mod;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 /**
  * The BANNED button in the top left corner of the survival and creative inventory (owner decisions D136 to D138): shown
  * while the player stands where something is banned, it opens BANNED HERE. It sits in BSP-Core's row, right of the TEAM
- * and KITS buttons and Server Utilities' SUPPORT BSP, in their look, and never on top of them: each frame it stands
+ * and KITS buttons and Server Utilities' SUPPORT BSP, PERKS and MESSAGE STAFF, in their look, and never on top of them: each frame it stands
  * right of the last of those keys and steps past any other widget and the inventory panel ({@link BannedButtonRow}).
  * BSP-Core's buttons step past other widgets too, so the two never fight over a place. Hidden with
  * {@code ui.bannedButton = false} in the client config.
@@ -34,10 +35,14 @@ public final class BannedInventoryButton {
     /** BSP-Core's TEAM and KITS buttons (client/TeamInventoryButton, read by class name: BSP-Core gives no api for it). */
     static final String BSP_CORNER = com.mrgregles.bsp_region_guard.compat.BspCore.TEAM_BUTTON_CLASS; // a constant, inlined: the client never loads BspCore
     /**
-     * Server Utilities' SUPPORT BSP key (SU-RG1, its D587: TEAM, KITS, SUPPORT BSP, BANNED), read by class name only:
-     * Server Utilities is optional and none of its classes is loaded.
+     * Server Utilities' corner keys, read by class name only: Server Utilities is optional and none of its classes is
+     * loaded. SUPPORT BSP (SU-RG1, its D587), PERKS (its D1014) and MESSAGE STAFF (SU-RG2, its D652): the row reads TEAM,
+     * KITS, SUPPORT BSP, PERKS, MESSAGE STAFF, BANNED.
      */
-    static final String SUPPORT_CORNER = "com.mrgregles.bsp_server_utilities.client.SupportButton$Corner";
+    static final String SUPPORT_CORNER = "com.mrgregles.bsp_server_utilities.client.SupportButton$Corner",
+            PERKS_CORNER = "com.mrgregles.bsp_server_utilities.client.PerksButton$Corner",
+            TALK_CORNER = "com.mrgregles.bsp_server_utilities.client.TalkButton$Corner";
+    private static final Set<String> SERVER_UTILS_CORNERS = Set.of(SUPPORT_CORNER, PERKS_CORNER, TALK_CORNER);
     static final int W = BannedButtonRow.W, H = BannedButtonRow.H, MARGIN = BannedButtonRow.MARGIN;
 
     private BannedInventoryButton() {
@@ -57,12 +62,12 @@ public final class BannedInventoryButton {
 
     /**
      * Where the button stands (the rule is in {@link BannedButtonRow}): after BSP-Core's TEAM and KITS and Server
-     * Utilities' SUPPORT BSP, counting only the keys that are drawn.
+     * Utilities' SUPPORT BSP, PERKS and MESSAGE STAFF, counting only the keys that are drawn.
      */
     static int[] place(AbstractContainerScreen<?> screen, AbstractWidget self) {
         List<int[]> blocked = new ArrayList<>();
         List<int[]> core = new ArrayList<>();
-        List<int[]> support = new ArrayList<>();
+        List<int[]> serverUtils = new ArrayList<>();
         for (var child : screen.children()) {
             if (child instanceof AbstractWidget w && w != self && w.visible) {
                 int[] r = {w.getX(), w.getY(), w.getWidth(), w.getHeight()};
@@ -70,13 +75,13 @@ public final class BannedInventoryButton {
                 String name = w.getClass().getName();
                 if (name.equals(BSP_CORNER)) {
                     core.add(r);
-                } else if (name.equals(SUPPORT_CORNER)) {
-                    support.add(r);
+                } else if (SERVER_UTILS_CORNERS.contains(name)) {
+                    serverUtils.add(r);
                 }
             }
         }
         int[] panel = {screen.getGuiLeft(), screen.getGuiTop(), screen.getXSize(), screen.getYSize()};
-        return BannedButtonRow.place(blocked, core, support, panel, screen.width);
+        return BannedButtonRow.place(blocked, core, serverUtils, panel, screen.width);
     }
 
     /** The button, placed afresh every frame and shown only while bans apply where the player stands. */

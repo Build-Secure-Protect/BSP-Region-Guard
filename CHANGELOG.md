@@ -4,6 +4,16 @@ All notable changes to BSP Region Guard. Format follows Keep a Changelog; versio
 
 ## [Unreleased]
 
+## [0.11.2] - 2026-12-17
+
+Server Utilities' requests SU-RG2 and SU-RG6. Client side and docs only: no api or network change, so 0.11.2 works alongside 0.11.1. Players need 0.11.2 for the new key order.
+
+### Changed (2026-12-17, Server Utilities' SU-RG2: BANNED after MESSAGE STAFF)
+- The BANNED key in the inventory now stands after all of Server Utilities' keys: TEAM, KITS, SUPPORT BSP, PERKS, MESSAGE STAFF, BANNED (its D652 and D1014). Before, it only counted SUPPORT BSP, so on narrow windows it could stand before PERKS or MESSAGE STAFF when they dropped a row. The keys are found by class name; Server Utilities stays optional. Client side only; no api or network change.
+
+### Docs (2026-12-17, Server Utilities' SU-RG6)
+- `docs/API.md`: the Arenas section no longer reads "API 12 (unreleased)". Each part names its version: reading, the controls and the actions came with API 12 (0.10.0), schedules and announcements with API 13 (0.11.0).
+
 ## [0.11.1] - 2026-12-09
 
 BSP Core's request CR-5. No api or network change: 0.11.1 works alongside 0.11.0, and players need 0.11.1 to see the card. Audited (two small findings, fixed).
