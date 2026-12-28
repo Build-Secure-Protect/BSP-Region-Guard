@@ -36,9 +36,13 @@ public final class TotemRule {
         RegionQuery.addExemption(TotemRule::exempts);
     }
 
-    /** True when the flag must not stop this player here because someone else's totem is within reach. */
-    public static boolean exempts(ServerLevel level, BlockPos pos, StateFlag flag, Player player) {
-        if (!isPvpWorld(level)) {
+    /**
+     * True when the flag must not stop this player here because someone else's totem is within reach. A flag another mod
+     * registered counts as the built-in flag it falls back to (BSP-Weapons' WP-R6: {@code emp} as {@code build}).
+     */
+    public static boolean exempts(ServerLevel level, BlockPos pos, StateFlag asked, Player player) {
+        StateFlag flag = Flags.builtIn(asked);
+        if (flag == null || !isPvpWorld(level)) {
             return false;
         }
         boolean raid = RAID_FLAGS.contains(flag);

@@ -57,6 +57,7 @@ public final class RegionGuardConfig {
     public static final ForgeConfigSpec.BooleanValue MIXIN_HUNGER;
     public static final ForgeConfigSpec.BooleanValue MIXIN_CONTAINERS;
     public static final ForgeConfigSpec.BooleanValue MIXIN_PLAYER_BREAKS;
+    public static final ForgeConfigSpec.BooleanValue MIXIN_BURNING_SHOTS;
 
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
@@ -164,6 +165,7 @@ public final class RegionGuardConfig {
         MIXIN_HUNGER = b.comment("natural-hunger-drain, natural-health-regen").define("hunger", true);
         MIXIN_CONTAINERS = b.comment("deny-carry: inside the region, banned items cannot be taken out of any container, the ender chest included").define("containers", true);
         MIXIN_PLAYER_BREAKS = b.comment("block-break and the world border for blocks other mods break for a player without Forge's break event (Just Hammers' extra blocks)").define("playerBreaks", true);
+        MIXIN_BURNING_SHOTS = b.comment("lighter for burning arrows and other projectiles that hit TNT, a campfire or a candle").define("burningShots", true);
         b.pop();
 
         SPEC = b.build();

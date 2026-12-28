@@ -31,7 +31,7 @@ Value types in `api`: `Cuboid` (a box of whole blocks, both corners inclusive: `
 | `regions().world(level)` | a `WorldView`: the world's heights, whether it is a PvP world and whether plots may be made there (API 10) |
 | `admin()` | admin edits, create and preview (API 10; see Admin edits below) |
 | `arenas()` | PvP arenas and extraction raids: every arena's settings and state, every in-game control, the raid stash tools (API 12; see Arenas below) |
-| `regions().registerFlag(flag)` | add your own flag before the server starts; it appears in the admin screen |
+| `regions().registerFlag(flag)` | add your own flag before the server starts; it appears in the admin screen. Near another player's placed totem a `StateFlag` counts as the built-in flag it falls back to: with the fallback `Flags.BUILD` a raider passes where they may build (since 0.11.3; see the Shatter Totem rule in `docs/FLAGS.md`) |
 | `regions().addExemption(exemption)` | lift region rules for a player in a spot (an `api.Exemption`, see below) |
 | `serverId()` | this server's name in the shared storage (`storage.serverId`), which must equal its Velocity server name; given even when shared storage is off, so a mod can check it against its own name for this server |
 | `claims()` | see Claims below |

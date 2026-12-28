@@ -4,6 +4,16 @@ All notable changes to BSP Region Guard. Format follows Keep a Changelog; versio
 
 ## [Unreleased]
 
+## [0.11.3] - 2026-12-28
+
+BSP-Weapons' requests WP-R6 and WP-R8. Server side only: no api or network change, so 0.11.3 works alongside 0.11.2 and players need nothing new.
+
+### Changed (WP-R6: the Shatter Totem rule and other mods' flags)
+- Near another player's placed totem, a flag another mod registered now counts as the built-in flag it falls back to. BSP-Weapons' `emp` falls back to `build`, so a raider's EMP works on the machines there wherever they may build, while `totem.exemptBuild` is on. Before, such a flag was always refused there. Region Guard's own flags answer as before: `ride`, `sleep` and the others that fall back to `build` stay refused.
+
+### Fixed (WP-R8: burning projectiles)
+- A burning projectile (a Flame arrow, an arrow shot through lava, a small fireball) that hits TNT, a campfire or a candle now asks the `lighter` flag there first, as flint and steel does: of the player behind it, who is told when it's refused, or of the world when there is none (a skeleton, a dispenser). Before, it lit them in any region. A refused block stays as it is; the arrow still hurts and lands as usual. The new config switch `mixins.burningShots` turns this off.
+
 ## [0.11.2] - 2026-12-17
 
 Server Utilities' requests SU-RG2 and SU-RG6. Client side and docs only: no api or network change, so 0.11.2 works alongside 0.11.1. Players need 0.11.2 for the new key order.

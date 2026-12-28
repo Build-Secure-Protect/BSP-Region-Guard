@@ -82,7 +82,10 @@ public interface RegionService {
     /** The world's heights, whether it counts as a PvP world and whether plots may be made there. API 10. */
     WorldView world(ServerLevel level);
 
-    /** Registers a flag of another mod; it then appears in the admin screen. Call it before the server starts. Returns the flag. */
+    /**
+     * Registers a flag of another mod; it then appears in the admin screen. Call it before the server starts. Returns the
+     * flag. Near another player's placed totem a state flag counts as the built-in flag it falls back to (since 0.11.3).
+     */
     <F extends Flag<?>> F registerFlag(F flag);
 
     /** Lets a mod lift region rules for a player in a spot, the way the Shatter Totem rule does. Register once, early. */

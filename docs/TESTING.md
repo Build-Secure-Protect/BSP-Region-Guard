@@ -1172,3 +1172,12 @@ Built and tested headless (the row arithmetic in `BannedButtonRowGameTests`, 4 n
 - [ ] The creative inventory: the same order, nothing over the tabs.
 - [ ] Staff close the conversation while the inventory is open (MESSAGE STAFF goes): BANNED moves back right after PERKS. It may stand in the old place for one frame; say if the jump is visible.
 - [ ] Without Server Utilities: BANNED right after KITS, as before.
+
+## 2026-12-28: other mods' flags near a totem, and burning arrows (BSP-Weapons' WP-R6 and WP-R8)
+
+Built and tested headless: 7 new GameTests (`TotemGameTests`, `BurningShotGameTests`), 255 in all. On a local Mohist server, summoned burning arrows primed TNT and lit a campfire and a candle, and did none of it with `lighter` denied on the world default. Not tried with a real player. Server side only.
+- [ ] As a visitor (no admin bypass), shoot a Flame bow at TNT, an unlit campfire, a candle and a candle cake in a protected region: none lights, the "can't do that here" message shows, and the arrow sticks in the block. The same shots outside a region light all four.
+- [ ] As a member of the region, and as a visitor where `lighter` is allowed: all four light.
+- [ ] A Flame arrow still hurts and burns a mob in the region where mobs may be hurt.
+- [ ] A skeleton whose arrow passes through lava or fire: nothing lights in a protected region.
+- [ ] With the BSP-Weapons version that tests for it: a raider within the steal radius of someone else's totem, in a protecting region, uses an EMP on a machine there: it works. Outside the radius it's refused.

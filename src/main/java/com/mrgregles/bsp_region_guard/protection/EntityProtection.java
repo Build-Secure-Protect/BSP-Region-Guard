@@ -1,5 +1,6 @@
 package com.mrgregles.bsp_region_guard.protection;
 
+import com.mrgregles.bsp_region_guard.RegionGuardConfig;
 import com.mrgregles.bsp_region_guard.flag.Flags;
 import com.mrgregles.bsp_region_guard.flag.State;
 import com.mrgregles.bsp_region_guard.flag.StateFlag;
@@ -29,6 +30,9 @@ import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ThrownPotion;
 import net.minecraft.world.entity.vehicle.AbstractMinecart;
 import net.minecraft.world.entity.vehicle.Boat;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraftforge.event.entity.EntityMountEvent;
 import net.minecraftforge.event.entity.EntityTeleportEvent;
@@ -202,6 +206,26 @@ public final class EntityProtection {
                 projectile.discard();
             }
         }
+    }
+
+    /**
+     * BSP-Weapons' WP-R8: whether a projectile may not light the block it hit. A burning one that hits TNT, a campfire or
+     * a candle asks {@code lighter} there, as flint and steel does: of the player behind it, who is told when it is
+     * refused, or of the world when there is none. Asked at the head of the three blocks' {@code onProjectileHit}, so the
+     * projectile itself hurts and lands as usual. A block that is lit already, or stands in water, asks nothing.
+     */
+    public static boolean refusesLighting(net.minecraft.world.level.Level world, BlockState state, BlockPos pos, Projectile projectile) {
+        ServerLevel level = Protection.server(world);
+        if (level == null || !projectile.isOnFire() || is(state, BlockStateProperties.LIT) || is(state, BlockStateProperties.WATERLOGGED)
+                || !RegionGuardConfig.getOr(RegionGuardConfig.MIXIN_BURNING_SHOTS, true)) {
+            return false;
+        }
+        Player player = Protection.playerBehind(projectile);
+        return player != null ? !Protection.checkPlayer(level, pos, Flags.LIGHTER, player) : !Protection.mayWorld(level, pos, Flags.LIGHTER);
+    }
+
+    private static boolean is(BlockState state, BooleanProperty property) {
+        return state.hasProperty(property) && state.getValue(property);
     }
 
     // ------------------------------------------------------------------ teleports

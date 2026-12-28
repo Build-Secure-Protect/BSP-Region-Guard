@@ -5,6 +5,7 @@ import com.mrgregles.bsp_region_guard.api.Cuboid;
 import com.mrgregles.bsp_region_guard.compat.BspCore;
 import com.mrgregles.bsp_region_guard.flag.Flags;
 import com.mrgregles.bsp_region_guard.flag.State;
+import com.mrgregles.bsp_region_guard.flag.StateFlag;
 import com.mrgregles.bsp_region_guard.protection.MovementTracker;
 import com.mrgregles.bsp_region_guard.protection.TotemRule;
 import com.mrgregles.bsp_region_guard.region.Region;
@@ -59,6 +60,55 @@ public class TotemGameTests {
             store(h).remove("tt_rule");
         }
         h.assertFalse(RegionQuery.allows(level, near, Flags.BLOCK_BREAK, raider) && store(h).has("tt_rule"), "cleanup");
+        h.succeed();
+    }
+
+    /**
+     * WP-R6: another mod's flag counts as the built-in flag it falls back to, so BSP-Weapons' {@code emp} (falling back to
+     * {@code build}) passes for a raider where building does. Built-in flags that fall back to {@code build} but are not
+     * the rule's own stay refused. Its own batch, since it turns totem.exemptBuild off for a moment.
+     */
+    @GameTest(template = EMPTY, batch = "totem-other-mods-flags")
+    public void another_mods_flag_follows_the_totem_rule_of_the_flag_it_falls_back_to(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        StateFlag emp = new StateFlag("tt-emp", null, true, Flags.BUILD), chained = new StateFlag("tt-chained", null, true, emp);
+        StateFlag asRide = new StateFlag("tt-ride", null, true, Flags.RIDE), asInteract = new StateFlag("tt-interact", null, true, Flags.INTERACT);
+        StateFlag alone = new StateFlag("tt-alone", null, true, null);
+        Player owner = h.makeMockPlayer();
+        Player raider = h.makeMockPlayer();
+        BlockPos totem = h.absolutePos(new BlockPos(5, 2, 5));
+        BlockPos near = h.absolutePos(new BlockPos(7, 2, 5));
+        BlockPos far = h.absolutePos(new BlockPos(5 + BspCore.stealRadius() + 3, 2, 5));
+        Region r = new Region("tt_flags", level.dimension(), Cuboid.of(h.absolutePos(new BlockPos(1, 1, 1)), h.absolutePos(new BlockPos(22, 8, 22))), RegionType.PROTECTED);
+        store(h).add(r);
+        var exemptBuild = com.mrgregles.bsp_region_guard.RegionGuardConfig.TOTEM_EXEMPT_BUILD;
+        boolean was = exemptBuild.get();
+        try {
+            exemptBuild.set(true);
+            h.assertFalse(RegionQuery.allows(level, near, emp, raider), "no totem yet: the region refuses the flag");
+            BspCore.recordPlacedTotem(level, owner.getUUID(), totem, 0);
+            h.assertTrue(RegionQuery.allows(level, near, emp, raider), "a raider near the totem passes, as for build");
+            h.assertTrue(RegionQuery.allows(level, near, chained, raider), "through a second flag of another mod too");
+            h.assertFalse(RegionQuery.allows(level, near, emp, owner), "the totem's own owner does not");
+            h.assertFalse(RegionQuery.allows(level, far, emp, raider), "nor a raider beyond the steal radius");
+            h.assertFalse(RegionQuery.allows(level, near, emp, null), "nor the world");
+            r.setFlag(emp, State.DENY);
+            h.assertTrue(RegionQuery.allows(level, near, emp, raider), "a deny on the flag itself does not stop a raider, as for build");
+            r.setFlag(emp, null);
+            for (StateFlag f : java.util.List.of(Flags.RIDE, Flags.SLEEP, Flags.RESPAWN_ANCHORS, Flags.BLOCK_TRAMPLING, Flags.ITEM_FRAME_ROTATION,
+                    Flags.USE_ANVIL, Flags.USE_DRIPLEAF, Flags.DAMAGE_ANIMALS)) {
+                h.assertFalse(RegionQuery.allows(level, near, f, raider), f.name() + " falls back to build but stays refused, as before");
+            }
+            h.assertFalse(RegionQuery.allows(level, near, asRide, raider), "a flag falling back to ride is refused as ride is");
+            h.assertFalse(RegionQuery.allows(level, near, alone, raider), "a flag with no built-in flag behind it is never exempt");
+            exemptBuild.set(false);
+            h.assertFalse(RegionQuery.allows(level, near, Flags.BUILD, raider) || RegionQuery.allows(level, near, emp, raider), "exemptBuild off: neither build nor the flag passes");
+            h.assertTrue(RegionQuery.allows(level, near, asInteract, raider), "a flag falling back to interact passes all the same, as interact does");
+        } finally {
+            exemptBuild.set(was);
+            BspCore.forgetPlacedTotem(level, totem);
+            store(h).remove("tt_flags");
+        }
         h.succeed();
     }
 

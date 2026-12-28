@@ -154,8 +154,28 @@ public final class Flags {
     /** D276, D277: read by BSP-InventorySync when it makes a grave; a running arena battle turns it on inside the arena. */
     public static final StateFlag GRAVES_OPEN = plain("graves-open", State.DENY, BSP, "BSP InventorySync: graves made here open to everyone at once (on in a running arena battle)");
 
+    /**
+     * Region Guard's own flags: everything registered by the time this class has loaded. A flag that falls back to one
+     * of them can only be made after that. Keep this below the last flag.
+     */
+    private static final java.util.Set<Flag<?>> BUILT_IN = java.util.Set.copyOf(FlagRegistry.all());
+
     /** Forces the class to load, registering every flag. */
     public static void init() {
+    }
+
+    /**
+     * The flag of Region Guard's own that a state flag stands for: a built-in flag is itself, another mod's flag is the
+     * first built-in one along its {@linkplain StateFlag#fallback() fallbacks}, or null when there is none (WP-R6). A
+     * built-in flag's own fallback is not followed: {@code ride} is {@code ride}, not {@code build}.
+     */
+    @Nullable
+    public static StateFlag builtIn(StateFlag flag) {
+        StateFlag f = flag;
+        while (f != null && !BUILT_IN.contains(f)) {
+            f = f.fallback();
+        }
+        return f;
     }
 
     private static StateFlag plain(String name, State defaultValue, String category, String hint) {
