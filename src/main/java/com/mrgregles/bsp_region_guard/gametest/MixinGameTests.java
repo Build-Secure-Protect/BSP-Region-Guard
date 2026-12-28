@@ -158,14 +158,18 @@ public class MixinGameTests {
         });
     }
 
-    @GameTest(template = EMPTY, timeoutTicks = 200)
+    @GameTest(template = EMPTY, timeoutTicks = 600)
     public void dispenser_does_not_fire_into_a_denying_region(GameTestHelper h) {
+        BlockPos in = new BlockPos(1, 2, 5), out = new BlockPos(15, 2, 5);
+        TestWorld.whenReady(h, () -> dispensers(h, in, out), in, out);
+    }
+
+    /** One dispenser just outside the west border facing in (x=1 -> fires at x=2, inside), one far outside facing east. */
+    private static void dispensers(GameTestHelper h, BlockPos in, BlockPos out) {
         Region r = define(h, "x_disp");
         r.setFlag(Flags.DISPENSER_USE, State.DENY);
         store(h).touch(r);
         ServerLevel level = h.getLevel();
-        // One dispenser just outside the west border facing in (x=1 -> fires at x=2, inside), one far outside facing east.
-        BlockPos in = new BlockPos(1, 2, 5), out = new BlockPos(15, 2, 5);
         for (BlockPos p : new BlockPos[]{in, out}) {
             h.setBlock(p, Blocks.DISPENSER.defaultBlockState().setValue(DispenserBlock.FACING, Direction.EAST));
             if (level.getBlockEntity(h.absolutePos(p)) instanceof DispenserBlockEntity be) {

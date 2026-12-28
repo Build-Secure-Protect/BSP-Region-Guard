@@ -165,8 +165,12 @@ public class BurningShotGameTests {
     }
 
     /** Its own batch: the switch is for the whole server. */
-    @GameTest(template = EMPTY, batch = "burning-shots-switch")
+    @GameTest(template = EMPTY, batch = "burning-shots-switch", timeoutTicks = 600)
     public void the_burning_shots_switch_turns_the_rule_off(GameTestHelper h) {
+        TestWorld.whenReady(h, () -> switchOff(h), SPOT);
+    }
+
+    private static void switchOff(GameTestHelper h) {
         region(h, "bs_switch");
         try {
             RegionGuardConfig.MIXIN_BURNING_SHOTS.set(false);

@@ -8,21 +8,31 @@ import com.mrgregles.bsp_region_guard.arena.ArenaProfileEdits;
 import com.mrgregles.bsp_region_guard.arena.ArenaProfiles;
 import com.mrgregles.bsp_region_guard.arena.ArenaStructures;
 import com.mrgregles.bsp_region_guard.arena.ArenaTerrain;
+import com.mrgregles.bsp_region_guard.arena.GeneratorView;
 import com.mrgregles.bsp_region_guard.command.RegionEdits;
 import com.mrgregles.bsp_region_guard.region.Region;
 import com.mrgregles.bsp_region_guard.region.RegionShape;
 import com.mrgregles.bsp_region_guard.region.RegionStore;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.entity.SpawnerBlockEntity;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
@@ -221,6 +231,106 @@ public class ArenaStructureGameTests {
             ArenaTerrain.clearAll();
             ArenaProfileEdits.delete(name);
             store.remove("st_grow");
+        }
+        h.succeed();
+    }
+
+    /** The world's generator, with all its natural land {@code above} blocks over sea level (under it when negative). */
+    private static ChunkGenerator land(ServerLevel level, int above) {
+        ChunkGenerator world = level.getChunkSource().getGenerator();
+        return new GeneratorView(world) {
+            @Override
+            public int getBaseHeight(int x, int z, Heightmap.Types type, LevelHeightAccessor heights, RandomState random) {
+                return world.getSeaLevel() + above;
+            }
+        };
+    }
+
+    /** What vanilla itself makes of a structure in a chunk over some land. */
+    private static StructureStart vanilla(ServerLevel level, ChunkGenerator gen, String id, long seed, BlockPos at) {
+        Structure s = level.registryAccess().registryOrThrow(Registries.STRUCTURE).get(new ResourceLocation(id));
+        return s.generate(level.registryAccess(), gen, gen.getBiomeSource(), level.getChunkSource().randomState(), level.getStructureManager(), seed,
+                new ChunkPos(at), 0, level, b -> true);
+    }
+
+    @GameTest(template = EMPTY, batch = "arena_temples")
+    public void a_temple_is_the_same_over_low_and_high_natural_land(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        ChunkGenerator low = land(level, -10), high = land(level, 10);
+        BlockPos mid = h.absolutePos(new BlockPos(16, 1, 16));
+        RegionStore store = RegionStore.get(level);
+        try {
+            Region r = box(h, "st_land", new BlockPos(0, 1, 0), new BlockPos(32, 30, 32));
+            for (String id : List.of("minecraft:desert_pyramid", "minecraft:jungle_pyramid")) {
+                for (long seed = 1; seed <= 8; seed++) {
+                    h.assertFalse(vanilla(level, low, id, seed, mid).isValid(), id + ": vanilla refuses land under sea level");
+                    StructureStart made = vanilla(level, high, id, seed, mid);
+                    h.assertTrue(made.isValid(), id + ": vanilla makes it on land over sea level");
+                    BoundingBox v = made.getPieces().get(0).getBoundingBox();
+                    ArenaStructures.Generated a = ArenaStructures.generate(level, r, id, mid.getX(), mid.getZ(), -1, seed, (x, z) -> mid.getY() + 5, low);
+                    ArenaStructures.Generated b = ArenaStructures.generate(level, r, id, mid.getX(), mid.getZ(), -1, seed, (x, z) -> mid.getY() + 5, high);
+                    h.assertTrue(a != null && b != null, id + ": made over both");
+                    h.assertTrue(a.box().equals(b.box()), id + ": the same box over both: " + a.box() + ", " + b.box());
+                    h.assertTrue(b.box().getXSpan() == v.getXSpan() && b.box().getYSpan() == v.getYSpan() && b.box().getZSpan() == v.getZSpan()
+                            && a.start().getPieces().get(0).getRotation() == made.getPieces().get(0).getRotation(), id + ": vanilla's own size and turn");
+                    h.assertTrue(a.box().minY() == mid.getY() + 5, id + ": on the arena's ground: " + a.box());
+                }
+            }
+        } finally {
+            store.remove("st_land");
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = "arena_temples", timeoutTicks = 600)
+    public void a_pyramid_and_a_jungle_temple_grow_over_land_under_sea_level(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        RegionStore store = RegionStore.get(level);
+        String name = "rg test temples";
+        ArenaProfileEdits.delete(name);
+        try {
+            h.assertTrue(ArenaProfileEdits.create(name).ok(), "profile made");
+            for (String s : List.of("hills flat", "depth 18", "plants off", "caves off")) {
+                h.assertTrue(ArenaProfileEdits.set(level.getServer(), name, s).ok(), s);
+            }
+            h.assertTrue(ArenaStructures.editRandom(level, ArenaProfiles.get(name).id(), "add", -1, "minecraft:jungle_pyramid").ok(), "a random jungle temple");
+            ArenaProfile prof = ArenaProfiles.get(name);
+            Region r = box(h, "st_temples", new BlockPos(0, 1, 0), new BlockPos(63, 44, 63));
+            BlockPos mid = h.absolutePos(new BlockPos(18, 1, 18)); // a corner, so the jungle temple has room
+            h.assertTrue(ArenaStructures.pin(level, store, r, "minecraft:desert_pyramid", mid.getX(), mid.getZ()).ok(), "a pinned pyramid");
+
+            long seed = ArenaTerrain.nextSeed(store, r);
+            ArenaTerrain.Job preview = ArenaTerrain.preview(level, r, prof, seed);
+            ArenaStructures.Plan low = ArenaStructures.plan(level, r, prof, seed, preview::surfaceAt, land(level, -10));
+            ArenaStructures.Plan here = ArenaStructures.plan(level, r, prof, seed, preview::surfaceAt);
+            h.assertTrue(low.placements().size() == 2 && low.skipped() == 0 && low.placements().stream().allMatch(ArenaStructures.Placement::fits),
+                    "both planned over land under sea level: " + low.placements() + ", skipped " + low.skipped());
+            for (int i = 0; i < 2; i++) {
+                h.assertTrue(low.placements().get(i).box().equals(here.placements().get(i).box()), "the same spots over this world's own land");
+            }
+
+            h.assertTrue(ArenaTerrain.regen(level, store, r, prof.id(), null).ok(), "growing");
+            for (int i = 0; i < 400 && ArenaTerrain.regrowing(r); i++) {
+                ArenaTerrain.work(level.getServer(), ALL_AT_ONCE);
+            }
+            h.assertFalse(ArenaTerrain.regrowing(r), "done");
+            int sandstone = 0, cobble = 0;
+            for (ArenaStructures.Placement pl : low.placements()) {
+                BoundingBox b = pl.box();
+                for (BlockPos p : BlockPos.betweenClosed(b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ())) {
+                    if (pl.pin() == 0 && level.getBlockState(p).is(Blocks.SANDSTONE)) {
+                        sandstone++;
+                    } else if (pl.entry() == 0 && (level.getBlockState(p).is(Blocks.COBBLESTONE) || level.getBlockState(p).is(Blocks.MOSSY_COBBLESTONE))) {
+                        cobble++;
+                    }
+                }
+            }
+            h.assertTrue(sandstone > 300, "the pyramid stands in its planned box: " + sandstone + " sandstone");
+            h.assertTrue(cobble > 200, "the jungle temple stands in its planned box: " + cobble + " cobblestone");
+        } finally {
+            ArenaTerrain.clearAll();
+            ArenaProfileEdits.delete(name);
+            store.remove("st_temples");
         }
         h.succeed();
     }

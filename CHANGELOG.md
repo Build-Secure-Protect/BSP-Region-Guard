@@ -4,6 +4,16 @@ All notable changes to BSP Region Guard. Format follows Keep a Changelog; versio
 
 ## [Unreleased]
 
+## [0.11.4] - 2026-12-28
+
+Server side only: no api, network or config change, so 0.11.4 works alongside 0.11.3 and players need nothing new.
+
+### Fixed (B53: desert pyramids and jungle temples in arenas)
+- An arena's desert pyramid or jungle temple, pinned or random, is no longer refused with "can't be made here" because the natural land there is below sea level. Vanilla makes neither over such land, whatever the arena's own ground is like. They now only have to fit the arena, as every other structure does. Temples that already worked keep the same boxes and heights, and no other structure changes. Woodland mansions and end cities still need natural land at y 60 or higher.
+
+### Tests
+- Two GameTests that could fail in a new world on a busy machine (`the_burning_shots_switch_turns_the_rule_off`, `dispenser_does_not_fire_into_a_denying_region`) now wait until their chunks tick. What they check is unchanged.
+
 ## [0.11.3] - 2026-12-28
 
 BSP-Weapons' requests WP-R6 and WP-R8. Server side only: no api or network change, so 0.11.3 works alongside 0.11.2 and players need nothing new.

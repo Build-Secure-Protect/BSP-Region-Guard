@@ -1181,3 +1181,11 @@ Built and tested headless: 7 new GameTests (`TotemGameTests`, `BurningShotGameTe
 - [ ] A Flame arrow still hurts and burns a mob in the region where mobs may be hurt.
 - [ ] A skeleton whose arrow passes through lava or fire: nothing lights in a protected region.
 - [ ] With the BSP-Weapons version that tests for it: a raider within the steal radius of someone else's totem, in a protecting region, uses an EMP on a machine there: it works. Outside the radius it's refused.
+
+## 2026-12-28: desert pyramids and jungle temples over low natural land (B53)
+
+Built and tested headless: 2 new GameTests in `ArenaStructureGameTests` (257 in all). One checks that both temples are made with the same box over natural land below and above sea level, where vanilla refuses the low land. The other grows a pinned pyramid and a random jungle temple. The tests bring their own land, so they check this in any world. All 257 passed in the dev world and in two new worlds. Untested in game. Server side only.
+- [ ] An arena over an ocean, a lake or a deep valley: + PIN `minecraft:desert_pyramid`, then `minecraft:jungle_pyramid`, each where it has room. Neither pin is red with "can't be made here".
+- [ ] GROW NOW: both stand on the arena's ground where the planner drew them, with loot in their chests.
+- [ ] + RANDOM either temple on the arena's profile: it finds a spot too.
+- [ ] A pin that is too big for its spot still shows red with the reason.

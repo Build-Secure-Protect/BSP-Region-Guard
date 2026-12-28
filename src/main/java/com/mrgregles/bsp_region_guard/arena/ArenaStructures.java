@@ -28,6 +28,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
+import net.minecraft.world.level.levelgen.structure.SinglePieceStructure;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
@@ -312,6 +313,11 @@ public final class ArenaStructures {
      * column, as the terrain will have it.
      */
     public static Plan plan(ServerLevel level, Region r, ArenaProfile profile, long seed, IntBinaryOperator surface) {
+        return plan(level, r, profile, seed, surface, level.getChunkSource().getGenerator());
+    }
+
+    /** As above, over the natural land {@code gen} makes (the GameTests plan over land of their own). */
+    public static Plan plan(ServerLevel level, Region r, ArenaProfile profile, long seed, IntBinaryOperator surface, ChunkGenerator gen) {
         List<Placement> out = new ArrayList<>();
         List<BoundingBox> taken = new ArrayList<>();
         List<Pin> pins = pins(r);
@@ -320,7 +326,7 @@ public final class ArenaStructures {
             if (!p.growsWith(profile.id())) {
                 continue;
             }
-            Generated g = generate(level, r, p.structure(), p.x(), p.z(), p.turn(), seed ^ (0x51ED27L * (i + 1)), surface, new int[]{PIN_TRIES});
+            Generated g = generate(level, r, p.structure(), p.x(), p.z(), p.turn(), seed ^ (0x51ED27L * (i + 1)), surface, new int[]{PIN_TRIES}, gen);
             if (g == null) {
                 out.add(new Placement(p.structure(), p.tier(), i, -1, null, false, "can't be made here", null));
                 continue;
@@ -347,7 +353,7 @@ public final class ArenaStructures {
                     if (!r.shape().containsColumn(b, x, z)) {
                         continue;
                     }
-                    Generated g = generate(level, r, e.structure(), x, z, -1, s0, surface, budget);
+                    Generated g = generate(level, r, e.structure(), x, z, -1, s0, surface, budget, gen);
                     if (g == null) {
                         continue;
                     }
@@ -423,25 +429,36 @@ public final class ArenaStructures {
      */
     @Nullable
     public static Generated generate(ServerLevel level, Region r, String id, int x, int z, int turn, long seed, IntBinaryOperator surface) {
-        return generate(level, r, id, x, z, turn, seed, surface, new int[]{PIN_TRIES});
+        return generate(level, r, id, x, z, turn, seed, surface, level.getChunkSource().getGenerator());
     }
 
-    /** As above, each generation attempt taken from {@code budget[0]}; none left, null. */
+    /** As above, over the natural land {@code gen} makes (the GameTests bring land of their own). */
     @Nullable
-    static Generated generate(ServerLevel level, Region r, String id, int x, int z, int turn, long seed, IntBinaryOperator surface, int[] budget) {
+    public static Generated generate(ServerLevel level, Region r, String id, int x, int z, int turn, long seed, IntBinaryOperator surface, ChunkGenerator gen) {
+        return generate(level, r, id, x, z, turn, seed, surface, new int[]{PIN_TRIES}, gen);
+    }
+
+    /**
+     * As above, each generation attempt taken from {@code budget[0]}; none left, null. A desert pyramid or jungle temple
+     * is made whether or not the natural land is under sea level: vanilla only asks to say yes or no, so its box and
+     * height are the same either way (B53).
+     */
+    @Nullable
+    static Generated generate(ServerLevel level, Region r, String id, int x, int z, int turn, long seed, IntBinaryOperator surface, int[] budget,
+                              ChunkGenerator gen) {
         ResourceLocation rl = ResourceLocation.tryParse(id);
         Registry<Structure> reg = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
         Structure structure = rl == null ? null : reg.get(rl);
         if (structure == null) {
             return null;
         }
-        ChunkGenerator gen = level.getChunkSource().getGenerator();
+        ChunkGenerator land = structure instanceof SinglePieceStructure ? GeneratorView.dry(gen) : gen;
         RandomState rs = level.getChunkSource().randomState();
         for (int t = 0; t < (turn < 0 ? 4 : 24) && budget[0] > 0; t++) {
             budget[0]--;
             StructureStart s;
             try {
-                s = structure.generate(level.registryAccess(), gen, gen.getBiomeSource(), rs, level.getStructureManager(), seed + t * 0x9E3779B97F4A7C15L,
+                s = structure.generate(level.registryAccess(), land, land.getBiomeSource(), rs, level.getStructureManager(), seed + t * 0x9E3779B97F4A7C15L,
                         new ChunkPos(x >> 4, z >> 4), 0, level, b -> true);
             } catch (RuntimeException | LinkageError e) {
                 BSPRegionGuard.LOGGER.debug("Arena structures: {} could not be generated: {}", id, e.toString());
